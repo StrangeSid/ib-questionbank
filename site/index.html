@@ -1,0 +1,2699 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Question Book — IB Question Bank</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='48' font-size='48' fill='%239a3b1c'%3E%E2%9D%A6%3C/text%3E%3C/svg%3E">
+<!-- Clerk JS v5 browser bundle (embedded modal): the v6 plain script has
+     no UI components ("Clerk was not loaded with Ui components"), so the
+     v5 UMD build — which bundles mountSignIn/openSignIn — is loaded and the
+     sign-in modal is themed to this site's paper/ink/rust tokens.
+     MUST stay a static script tag, not JS-injected: Clerk's webpack runtime
+     derives chunk URLs from document.currentScript, which Safari returns as
+     null for dynamically inserted scripts (verified in Safari locally:
+     window.Clerk never appears). On file:// the tag may fetch but is never
+     initialised (async, so it never blocks the page; offline it just fails). -->
+<script async data-clerk-publishable-key="pk_live_Y2xlcmsuc2lkZXZ2Lnh5eiQ" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>
+<!--
+  The Question Book — IB past-paper practice.
+  Almost single-file: no external fonts or images. Clerk JS loads async
+  from the jsDelivr CDN for sign-in (see the script tag above; initialised
+  on http(s) only — on file:// it is never initialised and the app works
+  offline/local-only).
+  Your answers, marks, bookmarks, working, subject set and filters are kept
+  in local storage, per question and per sub-part, and (when signed in over
+  http(s)) synced to /api/progress with a Clerk Bearer token.
+-->
+<style>
+  :root{
+    color-scheme: light;
+    /* warm paper / ink / one rust accent */
+    --paper:#faf7f2;
+    --paper-2:#f4eee3;
+    --paper-3:#efe7d7;
+    --ink:#2b2118;
+    --ink-soft:#4a3b2c;
+    --dim:#8a7663;
+    --dim-soft:#b8a48d;
+    --accent:#9a3b1c;          /* deep rust */
+    --accent-soft:#b85c38;
+    --line:#2b2118;
+    --hair:#ddd0bd;
+    --hair-2:#cbb99e;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",Times,serif;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --reading:700px;
+  }
+  html[data-theme="dark"]{
+    color-scheme: dark;
+    /* evening paper (overhauled): deep warm-neutral ground (stone-warm ramp,
+       not muddy brown-black), clear surface steps, cream primary text,
+       muted lifted for legibility, rust reserved for interactive accents.
+       Contrast on --paper: ink 15.0:1, ink-soft 12.1:1, dim 7.9:1,
+       dim-soft 5.3:1, accent 8.3:1, hair-2 3.5:1 (see Run log 19). */
+    --paper:#1e1b18;
+    --paper-2:#2a2521;
+    --paper-3:#37302a;
+    --ink:#f5efe4;
+    --ink-soft:#e3d7c3;
+    --dim:#bfae97;
+    --dim-soft:#9c8d76;
+    --accent:#f0a35e;
+    --accent-soft:#e08e4c;
+    --line:#efe6d4;
+    --hair:#554a3e;
+    --hair-2:#7d6f5e;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background-color:var(--paper);
+    /* faint paper grain, generated inline — no external asset */
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+    color:var(--ink);
+    font-family:var(--serif);
+    font-size:17px;
+    line-height:1.55;
+    transition:background-color .35s ease,color .35s ease;
+  }
+  ::selection{background:var(--accent);color:var(--paper)}
+  a{color:inherit}
+  button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* ---------- running head ---------- */
+  .runhead{
+    position:sticky;top:0;z-index:20;
+    background:color-mix(in srgb,var(--paper) 93%,transparent);
+    -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+    border-bottom:3px double var(--line);
+  }
+  .runhead-in{
+    max-width:1240px;margin:0 auto;
+    padding:12px 32px 10px;
+    display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;
+  }
+  .wordmark{font-size:19px;font-style:italic;text-decoration:none;white-space:nowrap}
+  .wordmark b{font-style:normal;font-weight:600}
+  .wordmark .fleur{color:var(--accent);font-style:normal;margin-right:7px}
+    .footline{border-top:3px double var(--line);padding-top:14px;text-align:center;font-size:13px;font-style:italic;color:var(--dim)}
+  .footline .fleur{color:var(--accent);font-style:normal}
+  .running-nav{margin-left:auto;display:flex;gap:20px;align-items:baseline;flex-wrap:wrap}
+  .running-nav button,.running-nav a{
+    font-size:13px;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--ink-soft);
+    padding:4px 0;border-bottom:1px solid transparent;transition:color .2s,border-color .2s;
+  }
+  .running-nav button:hover,.running-nav a:hover{color:var(--accent);border-bottom-color:currentColor}
+  .running-nav button[aria-current="page"]{color:var(--accent);border-bottom-color:var(--accent)}
+  #themeBtn .orb{color:var(--accent);font-size:11px;margin-right:5px}
+
+  /* ---------- finding strip (pinned contents-header slip) ---------- */
+  .findstrip{border-bottom:1px solid var(--hair);background:color-mix(in srgb,var(--paper-2) 55%,transparent)}
+  .findstrip-in{
+    max-width:1240px;margin:0 auto;padding:7px 32px 9px;
+    display:flex;gap:22px;align-items:flex-end;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
+  }
+  .findstrip-in::-webkit-scrollbar{display:none}
+  .fitem{display:flex;flex-direction:column;gap:1px;flex:0 0 auto}
+  .fitem>span{font-family:var(--mono);font-size:8.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
+  .fitem select{
+    appearance:none;-webkit-appearance:none;border:0;border-bottom:1px solid var(--hair-2);border-radius:0;
+    background-color:transparent;color:var(--ink);cursor:pointer;
+    font-family:var(--serif);font-size:15.5px;font-style:italic;
+    padding:2px 20px 4px 0;max-width:190px;min-height:26px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' stroke='%23b85c38' fill='none' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 2px center;background-size:10px;
+  }
+  .fitem select:focus{outline:none;border-bottom-color:var(--accent)}
+  .fitem select:disabled{opacity:.4;cursor:default}
+  .fitem.wide select{max-width:230px}
+  #clearFilters{flex:0 0 auto;font-size:13px;font-style:italic;color:var(--dim);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--hair-2);padding:6px 0;min-height:36px}
+  #clearFilters:hover{color:var(--accent)}
+  .fcheck-btn{
+    border:0;border-bottom:1px solid var(--hair-2);border-radius:0;background-color:transparent;
+    color:var(--ink);cursor:pointer;font-family:var(--serif);font-size:15.5px;font-style:italic;
+    padding:2px 20px 4px 0;max-width:190px;min-height:26px;text-align:left;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' stroke='%23b85c38' fill='none' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 2px center;background-size:10px;
+  }
+  .fcheck-btn:focus{outline:none;border-bottom-color:var(--accent)}
+  .fcheck-btn:disabled{opacity:.4;cursor:default}
+  .fpanel{
+    position:fixed;z-index:60;min-width:220px;max-width:300px;max-height:52vh;overflow:auto;
+    background:var(--paper-2);border:1px solid var(--hair-2);padding:8px 12px 10px;
+    box-shadow:0 14px 34px rgba(20,14,8,.28);
+  }
+  .fpanel label{display:flex;gap:8px;align-items:baseline;padding:4px 2px;font-size:14.5px;cursor:pointer}
+  .fpanel input[type="checkbox"]{accent-color:var(--accent);flex:0 0 auto}
+  .fpanel .fgroup{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin:10px 0 2px;border-top:1px solid var(--hair);padding-top:8px}
+  .fpanel .fgroup:first-child{border-top:0;margin-top:2px;padding-top:2px}
+  #gSearch{
+    border:0;border-bottom:1px solid var(--hair-2);border-radius:0;background:transparent;color:var(--ink);
+    font-family:var(--serif);font-style:italic;font-size:15.5px;padding:2px 0 4px;min-height:26px;
+    min-width:160px;max-width:220px;
+  }
+  #gSearch:focus{outline:none;border-bottom-color:var(--accent)}
+  #gSearch::placeholder{color:var(--dim-soft)}
+  .filtersummary{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;margin:12px 0 0;font-size:13.5px;font-style:italic;color:var(--dim)}
+  .filtersummary button{color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-style:italic}
+  .chip{border:1px solid var(--hair-2);border-radius:999px;padding:2px 10px;font-size:12.5px;font-style:italic;color:var(--ink);margin-right:4px}
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+  .gnote button{color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-style:italic}
+  .setempty{border-top:1px solid var(--line);padding:16px 2px 4px;margin-top:30px;font-style:italic;color:var(--dim);font-size:16.5px}
+  .setempty button{color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-style:italic}
+
+  /* ---------- page & reading column ---------- */
+  .page{max-width:1240px;margin:0 auto;padding:34px 32px 30px}
+  .layout{display:grid;grid-template-columns:minmax(0,var(--reading)) 238px;gap:64px;justify-content:start}
+  .layout.single{grid-template-columns:minmax(0,var(--reading))}
+  main{min-width:0}
+  .margin{font-size:13.5px;color:var(--dim);padding-top:8px}
+  .margin .mnote{border-top:1px solid var(--hair);padding:12px 0 4px;margin-bottom:14px}
+  .margin .mnote:first-child{border-top:3px double var(--hair-2)}
+  .margin h3{font-size:10.5px;font-family:var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:400;margin:0 0 7px}
+  .margin p{margin:0 0 8px;line-height:1.6}
+  .margin em{color:var(--ink-soft)}
+  .margin .stat{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft)}
+  .margin a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+  .margin .sticky{position:sticky;top:76px}
+
+  /* ---------- typographic furniture ---------- */
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
+  .eyebrow .sep{color:var(--dim-soft);margin:0 8px}
+  h1{font-size:clamp(36px,5.2vw,54px);font-weight:500;line-height:1.08;letter-spacing:-.012em;margin:0 0 16px}
+  h1 em{font-style:italic;color:var(--accent)}
+  h2{font-size:30px;font-weight:500;line-height:1.2;margin:0 0 10px}
+  h2 em{font-style:italic;color:var(--accent)}
+  .lede{font-size:19px;line-height:1.62;color:var(--ink-soft);margin:0 0 8px;max-width:38em}
+  .fineprint{font-size:13.5px;font-style:italic;color:var(--dim);margin:14px 0 0}
+  .crumbs{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0 0 18px}
+  .crumbs button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--dim);border-bottom:1px dotted var(--dim-soft)}
+  .crumbs button:hover{color:var(--accent)}
+  .crumbs .here{color:var(--ink-soft)}
+  .rule{border:0;border-top:1px solid var(--line);margin:26px 0}
+  .rule.double{border-top:3px double var(--line)}
+  .rule.hair{border-top-color:var(--hair)}
+  kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--hair-2);border-bottom-width:2px;border-radius:3px;padding:0 5px;background:var(--paper-2);color:var(--ink-soft)}
+
+  @keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+  .view-enter{animation:rise .45s ease both}
+  .rise{animation:rise .5s ease both}
+
+  /* ---------- search ---------- */
+  .searchrow{margin:26px 0 6px}
+  .searchbox{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .searchbox .mag{font-style:italic;color:var(--accent);font-size:19px}
+  #searchInput{
+    flex:1;min-width:0;border:0;background:transparent;color:var(--ink);
+    font-family:var(--serif);font-size:21px;font-style:italic;padding:2px 0;
+  }
+  #searchInput::placeholder{color:var(--dim-soft)}
+  #searchInput:focus{outline:none}
+  .searchbox:focus-within{border-bottom:2px solid var(--accent);margin-bottom:-1px}
+  .searchhint{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.08em}
+  .noresults{font-style:italic;color:var(--dim);padding:22px 0}
+
+  /* ---------- contents lists (dot leaders, no boxes) ---------- */
+  .group{margin-top:38px}
+  .group-head{display:flex;align-items:baseline;gap:14px;border-top:1px solid var(--line);padding-top:12px;margin-bottom:6px}
+  .group-head .numeral{font-size:22px;font-style:italic;color:var(--accent);min-width:34px}
+  .group-head h2{font-size:13px;font-family:var(--mono);font-weight:400;letter-spacing:.22em;text-transform:uppercase;margin:0;color:var(--ink)}
+  .group-head .gnote{margin-left:auto;font-size:12.5px;font-style:italic;color:var(--dim)}
+  .contents{list-style:none;margin:0;padding:0}
+  .contents li{border-bottom:1px solid var(--hair)}
+  .crow{
+    display:flex;align-items:baseline;width:100%;text-align:left;
+    padding:9px 2px;text-decoration:none;
+    transition:transform .18s ease,color .18s ease;
+  }
+  button.crow:hover{transform:translateX(4px)}
+  button.crow:hover .ctitle{color:var(--accent)}
+  .ctitle{font-size:18.5px;color:var(--ink)}
+  .ctitle .lvl{font-size:12.5px;font-style:italic;color:var(--dim);margin-left:9px}
+  .leader{flex:1 1 24px;min-width:24px;margin:0 12px;border-bottom:1px dotted var(--dim-soft);transform:translateY(-3px)}
+  .cright{font-family:var(--mono);font-size:11.5px;color:var(--dim);white-space:nowrap;letter-spacing:.03em}
+  .cright .later{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim-soft)}
+  li.is-later .ctitle{color:var(--dim);font-style:italic}
+  li.is-later .leader{border-bottom-color:var(--hair)}
+  li.is-later{cursor:default}
+
+  /* topic rows */
+  .tcode{font-family:var(--mono);font-size:12px;color:var(--accent);min-width:52px;letter-spacing:.02em}
+  .tcode.hl::after{content:" HL";font-size:9.5px;color:var(--dim);letter-spacing:.14em}
+  .dots{font-size:10px;letter-spacing:3px;color:var(--accent);margin-right:10px;white-space:nowrap}
+  .dots .off{color:var(--dim-soft)}
+  .markerword{font-style:italic;color:var(--dim);font-size:14px;margin-left:10px;white-space:nowrap}
+  .levels{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0 4px;border-bottom:1px solid var(--hair);padding-bottom:12px}
+  .levels button{font-size:14px;font-style:italic;color:var(--dim);padding:3px 0;border-bottom:1px solid transparent}
+  .levels button:hover{color:var(--accent)}
+  .levels button[aria-pressed="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+  .levels .l-note{font-size:12.5px;font-style:italic;color:var(--dim);align-self:center;margin-left:auto}
+
+  /* ---------- question list rows ---------- */
+  .qfilters{display:flex;gap:18px;flex-wrap:wrap;margin:16px 0 4px;padding-bottom:12px;border-bottom:1px solid var(--hair)}
+  .qfilters button{font-size:13px;font-style:italic;color:var(--dim);padding:3px 0;border-bottom:1px solid transparent}
+  .qfilters button:hover{color:var(--accent)}
+  .qfilters button[aria-pressed="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+  .qlist{list-style:none;margin:0;padding:0}
+  .qlist li{border-bottom:1px solid var(--hair)}
+  .qrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 22px;width:100%;text-align:left;padding:15px 2px 14px;transition:transform .18s ease}
+  .qrow:hover{transform:translateX(4px)}
+  .qrow:hover .qstem{color:var(--accent)}
+  .qprov{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 5px}
+  .qprov .tc{color:var(--accent)}
+  .qstem{display:block;font-size:17.5px;line-height:1.45;color:var(--ink);margin:0;transition:color .18s}
+  .qsub{font-size:13.5px;font-style:italic;color:var(--dim);margin:3px 0 0}
+  .qmeta{text-align:right;font-family:var(--mono);font-size:11px;color:var(--dim);line-height:1.9;white-space:nowrap;padding-top:2px}
+  .qmeta .marks{color:var(--ink-soft)}
+  .status{font-family:var(--serif);font-size:15px}
+  .status.got{color:var(--accent)}
+  .status.missed{color:var(--ink)}
+  .bmflag{color:var(--accent);font-size:12px}
+
+  /* ---------- practice: a page of text ---------- */
+  .practice-head{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+  .stem{font-size:19px;line-height:1.72;color:var(--ink)}
+  .stem p{margin:0 0 14px}
+  .stem .dropcap::first-letter{
+    float:left;font-size:3.35em;line-height:.82;padding:5px 6px 0 0;color:var(--accent);font-weight:500;
+  }
+  .part{clear:left;display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;margin:22px 0 0}
+  .part .plabel{font-style:italic;font-size:18px;color:var(--accent);padding-top:1px}
+  .part .ptext{font-size:18.5px;line-height:1.62;margin:0}
+  .part .pmarks{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;margin-left:10px;white-space:nowrap}
+  .keybtn{font-size:14px;font-style:italic;color:var(--accent);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--hair-2);margin-top:9px;padding:4px 0 4px}
+  .keybtn:hover{text-decoration-color:var(--accent)}
+  .qfig{margin:16px 0}
+  .qfig img{max-width:100%;height:auto;display:block;border:1px solid var(--hair);background:var(--paper-2)}
+  .answerkey{margin-top:12px;border-top:3px double var(--line);border-bottom:1px solid var(--line);padding:14px 2px 8px;background:var(--paper-2);padding-left:16px;padding-right:16px}
+  .answerkey h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);font-weight:400;margin:0 0 10px}
+  .answerkey ol{margin:0;padding-left:20px;font-size:16px;line-height:1.6}
+  .answerkey li{margin-bottom:5px}
+  .answerkey li::marker{color:var(--accent);font-style:italic}
+  .answerkey .aknote{font-size:13px;font-style:italic;color:var(--dim);margin:10px 0 4px}
+  .working-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin:34px 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+  .working-label .saved{letter-spacing:.04em;text-transform:none;font-style:italic;font-family:var(--serif);font-size:12.5px;color:var(--dim-soft)}
+  /* per-part working + marking */
+  .pworklabel{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 2px}
+  .pworklabel .savednote{letter-spacing:.02em;text-transform:none;font-family:var(--serif);font-style:italic;font-size:12px;color:var(--dim-soft)}
+  .pwork{
+    width:100%;border:0;resize:vertical;min-height:84px;
+    font-family:var(--serif);font-size:16.5px;line-height:28px;color:var(--ink);
+    background-color:transparent;background-attachment:local;
+    background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 27px,var(--hair) 27px,var(--hair) 28px);
+    padding:0 2px;
+  }
+  .pwork:focus{outline:none;border-bottom:2px solid var(--accent)}
+  .partmark{display:flex;gap:26px;flex-wrap:wrap;align-items:baseline;margin-top:10px;border-top:1px dotted var(--hair-2);padding-top:8px}
+  .partmark .textbtn{font-size:15px;min-height:32px;padding:4px 0}
+  /* your-set picker rows */
+  .settoggle{font-size:13.5px;font-style:italic;color:var(--dim);white-space:nowrap;padding:6px 0;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--hair-2)}
+  .settoggle:hover{color:var(--accent)}
+  .settoggle[aria-pressed="true"]{color:var(--accent);text-decoration-color:var(--accent)}
+  .setlevels{display:inline-flex;gap:14px;margin-left:16px;vertical-align:baseline}
+  .setlevels button{font-size:13px;font-style:italic;color:var(--dim);padding:3px 0;border-bottom:1px solid transparent}
+  .setlevels button:hover{color:var(--accent)}
+  .setlevels button[aria-pressed="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+  .selfmark{display:flex;gap:34px;flex-wrap:wrap;align-items:baseline;margin-top:30px;border-top:1px solid var(--line);padding-top:20px}
+  .textbtn{font-size:16.5px;font-style:italic;color:var(--ink-soft);text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--hair-2);padding:6px 0;min-height:36px;transition:color .18s}
+  .textbtn:hover{color:var(--accent);text-decoration-color:var(--accent)}
+  .textbtn[aria-pressed="true"]{color:var(--accent);text-decoration-color:var(--accent);text-decoration-thickness:2px}
+  .textbtn .glyph{font-style:normal;margin-left:6px;font-size:14px}
+  .bmbtn{margin-left:auto}
+  .pagenav{display:flex;justify-content:space-between;gap:18px;margin-top:36px;border-top:3px double var(--line);padding-top:16px}
+  .pagenav button{font-size:15px;font-style:italic;color:var(--ink-soft);padding:6px 0}
+  .pagenav button:hover{color:var(--accent)}
+  .pagenav .next{margin-left:auto;text-align:right}
+  .pagenav button:disabled{color:var(--dim-soft);cursor:default}
+  .pagenav button:disabled:hover{color:var(--dim-soft)}
+  .statusline{font-style:italic;font-size:14.5px;color:var(--dim);margin-top:12px;min-height:1.4em}
+  .statusline .got{color:var(--accent)}
+
+  /* ---------- progress in prose ---------- */
+  .progress-prose{font-size:19px;line-height:1.72;color:var(--ink-soft);max-width:41em}
+  .progress-prose a{color:var(--accent);text-underline-offset:3px}
+  .weaklist{list-style:none;margin:8px 0 0;padding:0}
+  .weaklist li{border-bottom:1px solid var(--hair);padding:13px 2px}
+  .weakrow{display:flex;align-items:baseline;gap:12px;width:100%;text-align:left;padding:0}
+  .weakrow:hover .ctitle{color:var(--accent)}
+  .track{height:2px;background:var(--hair);margin-top:10px;position:relative}
+  .track .fill{position:absolute;left:0;top:0;bottom:0;background:var(--accent)}
+  .weakmeta{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.06em;margin-top:7px;text-transform:uppercase}
+  .weakmeta b{color:var(--accent);font-weight:400}
+
+
+  /* ---------- Clerk sign-in gate (http(s) only; file:// stays local) ---------- */
+  .authgate{
+    position:fixed;inset:0;z-index:60;background:var(--paper);
+    display:flex;align-items:center;justify-content:center;padding:24px;
+  }
+  .authgate[hidden],.localnote[hidden],.authzone[hidden]{display:none!important}
+  .authgate-card{max-width:430px;width:100%;text-align:left}
+  .authgate-card h2{font-size:30px;margin:0 0 10px}
+  .authgate-card .lede{margin-bottom:22px}
+  .authbtn{
+    display:block;width:100%;text-align:center;margin:0 0 12px;padding:13px 18px;
+    border:1px solid var(--line);font-size:16px;font-style:italic;color:var(--ink);
+    background:transparent;transition:color .2s,border-color .2s;min-height:48px;
+  }
+  .authbtn.primary{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+  .authbtn.primary:hover{color:var(--paper)}
+  .authbtn:hover{color:var(--accent);border-color:var(--accent)}
+  .authbtn:disabled{opacity:.45;cursor:default}
+  .localnote{
+    text-align:center;font-size:12.5px;font-style:italic;color:var(--dim);
+    padding:6px 16px;border-bottom:1px solid var(--hair);background:var(--paper-2);
+  }
+  .authzone{display:inline-flex;align-items:baseline;gap:10px;font-size:13px;color:var(--ink-soft)}
+  .authzone .who{font-style:italic;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .authzone button{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+  .authzone button:hover{color:var(--accent)}
+
+  /* ---------- phone collapse ---------- */
+  @media (max-width:1000px){
+    .layout{grid-template-columns:minmax(0,var(--reading))}
+    .margin{border-top:1px solid var(--hair);margin-top:8px}
+    .margin .sticky{position:static}
+  }
+  @media (max-width:640px){
+    body{font-size:16.5px}
+    .runhead-in{padding:10px 18px 8px;gap:10px}
+    .wordmark{font-size:17px}
+    .running-nav{gap:16px}
+    .running-nav button,.running-nav a{font-size:12px;padding:8px 0}
+    .findstrip-in{padding:7px 18px 9px;gap:18px}
+    .fitem select{font-size:16px;min-height:40px;max-width:170px}
+    #clearFilters{min-height:44px}
+    .page{padding:24px 18px 20px}
+    footer{padding:0 18px 34px}
+    h1{font-size:34px}
+    .lede{font-size:17.5px}
+    .ctitle{font-size:17px}
+    .crow{padding:11px 2px}
+    .qrow{grid-template-columns:minmax(0,1fr);gap:4px;padding:14px 2px}
+    .qmeta{text-align:left;white-space:normal}
+    .part{grid-template-columns:48px minmax(0,1fr);gap:10px}
+    .textbtn{min-height:44px;padding:10px 0}
+    .bmbtn{margin-left:0}
+    .selfmark{gap:24px}
+    .dots{letter-spacing:2px}
+    .markerword{display:none}
+    .levels .l-note{margin-left:0;width:100%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+  @media print{
+    .runhead,.margin,.searchhint{display:none!important}
+    body{background:#fff}
+  }
+</style>
+</head>
+<body>
+
+<header class="runhead">
+  <div class="runhead-in">
+    <a class="wordmark" href="#/"><span class="fleur">❦</span><b>The Question Book</b></a>
+    <nav class="running-nav" aria-label="Book">
+      <button type="button" data-nav="home" id="navContents">Contents</button>
+      <button type="button" data-nav="set" id="navSet">Your set</button>
+      <button type="button" data-nav="progress" id="navProgress">Progress</button>
+      <span class="authzone" id="authZone" hidden></span>
+      <button type="button" id="themeBtn" aria-pressed="false"><span class="orb" id="themeOrb">○</span>Evening paper</button>
+    </nav>
+  </div>
+  <div class="findstrip">
+    <div class="findstrip-in" role="group" aria-label="Find questions — subject, unit, topic, level, paper, difficulty, status">
+      <label class="fitem wide"><span>Subject</span><select id="fSubject" aria-label="Subject"></select></label>
+      <div class="fitem" id="fUnitsWrap"><span>Units</span><button type="button" id="fUnitsBtn" class="fcheck-btn" aria-haspopup="true" aria-expanded="false">All units</button><div class="fpanel" id="fUnitsPanel" hidden></div></div>
+      <div class="fitem" id="fTopicsWrap"><span>Topics</span><button type="button" id="fTopicsBtn" class="fcheck-btn" aria-haspopup="true" aria-expanded="false">All topics</button><div class="fpanel" id="fTopicsPanel" hidden></div></div>
+      <label class="fitem"><span>Level</span>
+        <select id="fLevel" aria-label="Level">
+          <option value="">All levels</option><option value="SL">SL</option><option value="HL">HL</option><option value="ab initio">ab initio</option>
+        </select></label>
+      <label class="fitem"><span>Paper</span>
+        <select id="fPaper" aria-label="Paper">
+          <option value="">Any paper</option><option value="1">Paper 1</option><option value="2">Paper 2</option><option value="3">Paper 3</option>
+        </select></label>
+      <label class="fitem"><span>Difficulty</span>
+        <select id="fDiff" aria-label="Difficulty">
+          <option value="">Any difficulty</option><option value="core">Core</option><option value="hard">Hard</option><option value="enrichment">Enrichment</option>
+        </select></label>
+      <label class="fitem"><span>Status</span>
+        <select id="fStatus" aria-label="Status">
+          <option value="">Any status</option><option value="got">Got it right ✓</option><option value="missed">Got it wrong ✗</option><option value="partly">Partly marked</option><option value="none">Not yet</option><option value="bookmark">Bookmarked ★</option>
+        </select></label>
+      <div class="fitem"><span>Search</span><input id="gSearch" type="search" autocomplete="off" placeholder="Search questions…" aria-label="Search questions"></div>
+      <button type="button" id="clearFilters" hidden>Clear finding ×</button>
+    </div>
+  </div>
+</header>
+
+<div class="localnote" id="localNote" hidden>Local-only mode — open this page over http(s) to sign in and sync. Everything else works offline.</div>
+
+<div class="authgate" id="authGate" hidden role="dialog" aria-modal="true" aria-labelledby="authGateTitle">
+  <div class="authgate-card">
+    <p class="eyebrow">The Question Book</p>
+    <h2 id="authGateTitle">Sign in to continue</h2>
+    <p class="lede">Sign in once — your answers, working and bookmarks then sync across your devices.</p>
+    <button type="button" class="authbtn primary" id="signInGoogle">Continue with Google</button>
+    <button type="button" class="authbtn" id="signInEmail">Sign in with email</button>
+    <p class="fineprint" id="authGateNote">Loading sign-in…</p>
+  </div>
+</div>
+
+<div class="page">
+  <div class="layout" id="layout">
+    <main id="view" tabindex="-1"></main>
+    <aside class="margin" id="margin" aria-label="Marginal notes"></aside>
+  </div>
+</div>
+
+<footer>
+  <div class="footline"><span class="fleur">❦</span> &nbsp;The Question Book</div>
+</footer>
+
+<script src="data/sample-fallback.js"></script>
+<script>
+"use strict";
+/* ================================================================
+   Question bank data: subjects, topic codes, questions, formula booklets.
+   ================================================================ */
+
+/* topic: [code, title, total, attempted, secure, missed, HL-only?] */
+function T(code,title,total,attempted,secure,missed,hl){return{code,title,total,attempted,secure,missed,hl:!!hl};}
+
+const GROUPS = [
+  {n:"I",   name:"Language & literature"},
+  {n:"II",  name:"Language acquisition"},
+  {n:"III", name:"Individuals & societies"},
+  {n:"IV",  name:"Sciences"},
+  {n:"V",   name:"Mathematics"},
+  {n:"VI",  name:"The arts"}
+];
+
+/* in-scope subjects carry topics; everything else is a muted “later” row */
+const SUBJECTS = [
+  /* ---- Group I ---- */
+  {id:"english-a", group:0, name:"English A", sub:"Language & Literature", levels:["SL","HL"], topics:[
+    T("L1","Reading unseen texts",38,21,14,5),
+    T("L2","Close analysis of literary texts",44,26,17,7),
+    T("L3","Guided textual analysis — Paper 1 craft",36,18,11,6),
+    T("L4","Authorial style & comparison",29,12,8,3),
+    T("L5","The comparative essay",22,6,3,3,true),
+    T("L6","Global issues & the HL essay",17,4,2,2,true)]},
+  {id:"literature", group:0, name:"Literature", levels:["SL","HL"], later:true},
+  {id:"hindi-a", group:0, name:"Hindi A", levels:["SL","HL"], later:true},
+  {id:"other-g1", group:0, name:"Other Group 1 languages", levels:["SL","HL"], later:true},
+
+  /* ---- Group II ---- */
+  {id:"french-b", group:1, name:"French B", levels:["B SL","B HL"], topics:[
+    T("B1","Identities — reading & listening",42,19,13,5),
+    T("B2","Experiences — texts & transactions",38,16,11,4),
+    T("B3","Human ingenuity — reading strategies",31,12,8,3),
+    T("B4","Grammar in context",36,22,12,8),
+    T("B5","Social organisation — Paper 1 writing",27,9,5,4,true),
+    T("B6","Sharing the planet — HL extension",18,5,3,2,true)]},
+  {id:"french-ab", group:1, name:"French ab initio", levels:["SL"], topics:[
+    T("A1","Everyday life & school",30,14,10,3),
+    T("A2","Describing people & places",26,11,8,2),
+    T("A3","Past events & plans",24,9,6,3),
+    T("A4","Grammar essentials",28,16,9,6)]},
+  {id:"spanish-b", group:1, name:"Spanish B", levels:["B SL","B HL"], topics:[
+    T("B1","Identities — reading & listening",40,17,12,4),
+    T("B2","Experiences — texts & transactions",36,15,10,4),
+    T("B3","Grammar in context",34,20,11,7),
+    T("B4","Social organisation — Paper 1 writing",25,8,5,3,true),
+    T("B5","Sharing the planet — HL extension",17,4,2,2,true)]},
+  {id:"spanish-ab", group:1, name:"Spanish ab initio", levels:["SL"], topics:[
+    T("A1","Everyday life & school",29,13,9,3),
+    T("A2","Describing people & places",25,10,7,2),
+    T("A3","Past events & plans",23,8,5,3),
+    T("A4","Grammar essentials",27,15,8,6)]},
+  {id:"german-b", group:1, name:"German B", levels:["B SL","B HL"], topics:[
+    T("B1","Identities — reading & listening",37,14,10,3),
+    T("B2","Experiences — texts & transactions",33,12,8,3),
+    T("B3","Grammar in context",32,18,9,7),
+    T("B4","Social organisation — Paper 1 writing",23,7,4,3,true),
+    T("B5","Sharing the planet — HL extension",16,3,2,1,true)]},
+  {id:"german-ab", group:1, name:"German ab initio", levels:["SL"], topics:[
+    T("A1","Everyday life & school",27,12,9,2),
+    T("A2","Describing people & places",24,9,6,2),
+    T("A3","Past events & plans",21,7,5,2),
+    T("A4","Grammar essentials",25,14,7,6)]},
+  {id:"hindi-b", group:1, name:"Hindi B", levels:["B SL","B HL"], note:"no ab initio offered", topics:[
+    T("B1","Identities — reading & listening",35,13,9,3),
+    T("B2","Experiences — texts & transactions",32,11,7,3),
+    T("B3","Grammar in context",30,16,9,6),
+    T("B4","Social organisation — Paper 1 writing",22,6,4,2,true),
+    T("B5","Sharing the planet — HL extension",15,3,2,1,true)]},
+  {id:"latin", group:1, name:"Latin B", levels:["B SL","B HL"], later:true},
+  {id:"mandarin", group:1, name:"Mandarin B / ab initio", levels:["B SL","ab initio"], later:true},
+
+  /* ---- Group III ---- */
+  {id:"economics", group:2, name:"Economics", levels:["SL","HL"], topics:[
+    T("1.1","Introduction to economics & demand–supply",34,18,12,4),
+    T("2.1","Elasticities & market failure",31,15,8,6),
+    T("3.1","Macroeconomic objectives & the multiplier",36,20,9,9),
+    T("3.2","Fiscal & monetary policy",28,12,7,5),
+    T("4.1","International trade & exchange rates",26,10,7,3),
+    T("4.2","Development & HL extension",17,5,3,2,true)]},
+  {id:"bm", group:2, name:"Business Management", levels:["SL","HL"], topics:[
+    T("1.1","Business organisation & stakeholders",32,16,11,4),
+    T("2.1","Human resource management",29,13,9,3),
+    T("3.1","Finance & accounts",35,19,10,8),
+    T("4.1","Marketing & the marketing mix",30,14,10,3),
+    T("5.1","Operations management",23,9,6,3,true)]},
+  {id:"psychology", group:2, name:"Psychology", levels:["SL","HL"], note:"may also count in Group IV", topics:[
+    T("1.1","Cognitive approaches — memory models",30,17,11,5),
+    T("2.1","Biological approaches — brain & behaviour",28,13,8,4),
+    T("3.1","Learning — classical & operant",26,12,9,2),
+    T("4.1","Social–cultural approaches",25,10,6,4),
+    T("5.1","HL options — abnormal & relationships",24,7,4,3,true)]},
+  {id:"history", group:2, name:"History", levels:["SL","HL"], later:true},
+  {id:"geography", group:2, name:"Geography", levels:["SL","HL"], later:true},
+  {id:"philosophy", group:2, name:"Philosophy", levels:["SL","HL"], later:true},
+
+  /* ---- Group IV ---- */
+  {id:"physics", group:3, name:"Physics", levels:["SL","HL"], topics:[
+    T("A.1","Thermal concepts & heat",30,15,10,4),
+    T("B.1","Kinematics & Newton’s laws",36,21,15,5),
+    T("C.1","Electric & magnetic fields",33,14,8,6),
+    T("D.1","Oscillations & waves",29,11,7,4),
+    T("E.1","Nuclear & quantum physics",27,9,5,4),
+    T("F.1","HL extension — relativity & astrophysics",15,3,2,1,true)]},
+  {id:"chemistry", group:3, name:"Chemistry", levels:["SL","HL"], topics:[
+    T("1","Stoichiometric relationships",32,18,13,4),
+    T("2","Atomic structure & periodicity",29,15,11,3),
+    T("6","Acids & bases — pH and buffers",34,20,9,10),
+    T("8","Energy — enthalpy & rates",31,13,9,4),
+    T("10","Organic chemistry",33,14,8,6),
+    T("18","HL extension — spectra & mechanisms",15,4,2,2,true)]},
+  {id:"biology", group:3, name:"Biology", levels:["SL","HL"], topics:[
+    T("1","Cell biology",31,17,12,4),
+    T("2","Molecular biology",30,14,10,3),
+    T("3","Genetics & inheritance",34,19,11,7),
+    T("4","Ecology & conservation",28,12,9,2),
+    T("5","Evolution & biodiversity",26,10,7,3),
+    T("6","Human physiology — HL depth",24,8,5,3,true)]},
+  {id:"cs", group:3, name:"Computer Science", levels:["SL","HL"], topics:[
+    T("1","System fundamentals & computational thinking",29,15,11,3),
+    T("2","Computer organisation & networks",27,12,8,4),
+    T("3","Databases & SQL",26,13,9,3),
+    T("4","Object-oriented programming",31,17,10,6),
+    T("5","HL extension — algorithms & data structures",18,5,3,2,true)]},
+  {id:"ess", group:3, name:"Environmental Systems & Societies", levels:["SL"], later:true},
+  {id:"sports", group:3, name:"Sports, Exercise & Health Science", levels:["SL","HL"], later:true},
+
+  /* ---- Group V ---- */
+  {id:"maths-aa", group:4, name:"Mathematics AA", sub:"Analysis & Approaches", levels:["SL","HL"], topics:[
+    T("1.1","Algebra, sequences & the binomial theorem",38,24,17,6),
+    T("2.1","Functions & equations",36,20,13,6),
+    T("3.1","Geometry, trigonometry & vectors",35,16,10,6),
+    T("4.1","Statistics & probability",30,13,9,3),
+    T("5.1","Calculus — differentiation & integration",40,19,8,11),
+    T("5.6","Differential equations — HL",18,4,2,2,true)]},
+  {id:"maths-ai", group:4, name:"Mathematics AI", sub:"Applications & Interpretation", levels:["SL","HL"], topics:[
+    T("1.1","Number & algebra in context",34,18,13,4),
+    T("2.1","Functions & modelling",33,15,10,4),
+    T("3.1","Geometry & trigonometry",31,13,8,5),
+    T("4.1","Statistics — data & distributions",36,17,11,5),
+    T("5.1","Calculus in context",29,11,6,5),
+    T("5.5","HL extension — complex numbers & matrices",16,3,2,1,true)]},
+  {id:"further-maths", group:4, name:"Further Mathematics", levels:["HL"], later:true},
+
+  /* ---- Group VI ---- */
+  {id:"visual-arts", group:5, name:"Visual Arts", levels:["SL","HL"], later:true},
+  {id:"theatre", group:5, name:"Theatre", levels:["SL","HL"], later:true},
+  {id:"music", group:5, name:"Music", levels:["SL","HL"], later:true},
+  {id:"film", group:5, name:"Film", levels:["SL","HL"], later:true}
+];
+
+/* ---------- data layer: manifest first, subject chunks lazy-loaded ----------
+   Boot fetches only data/manifest.json (subject list, topics, counts, chunk
+   files per subject). A subject's chunks are fetched on first open of that
+   subject (or on a deep-linked practice route), never all upfront. Subjects
+   in the manifest are selectable regardless of the static catalogue below;
+   subjects absent from the manifest keep the muted “later” rows. */
+const QB = {loaded:false, error:"", subjects:{}, booklets:{}, questions:[], manifestById:{}, manifestOrder:[], loading:{}, searchIdx:{}, searchLoading:{}};
+let searchGen = 0; /* stale-search abort generation */
+let searchShownCount = 60;
+async function ensureSearchIndex(id){
+  if (QB.searchIdx[id]) return true;
+  if (QB.searchLoading[id]) return QB.searchLoading[id];
+  QB.searchLoading[id] = (async()=>{
+    try{
+      const r = await fetch("data/search-index__" + id + ".json");
+      if (!r.ok) return false;
+      const data = await r.json();
+      const tokens = data.tokens || {};
+      const byLenFirst = new Map();
+      for (const t of Object.keys(tokens)){
+        const k = t.length + "|" + t.charAt(0);
+        if (!byLenFirst.has(k)) byLenFirst.set(k, []);
+        byLenFirst.get(k).push(t);
+      }
+      QB.searchIdx[id] = {tokens, meta: data.meta || [], byLenFirst, vocab: Object.keys(tokens)};
+      return true;
+    }catch(e){ return false; }
+    finally{ delete QB.searchLoading[id]; }
+  })();
+  return QB.searchLoading[id];
+}
+function questionsForTopic(subject, topic){ return QB.questions.filter(q=>q.subject===subject.id && q.topic===topic.code); }
+function findQuestion(id){ return QB.questions.find(q=>q.id===id) || null; }
+const DYNAMIC_GROUPS = {"dt":3, "digital-society":2};
+function dynamicGroupFor(id){
+  if (DYNAMIC_GROUPS[id]!=null) return DYNAMIC_GROUPS[id];
+  if (!GROUPS.some(g=>g.n==="VII")) GROUPS.push({n:"VII", name:"More subjects"});
+  return GROUPS.length-1;
+}
+function recomputeTopicTotals(subj){
+  const counts = {};
+  for (const q of QB.questions){ if (q.subject===subj.id) counts[q.topic] = (counts[q.topic]||0)+1; }
+  subj.topics.forEach(t=>{ t.total = counts[t.code] || 0; });
+}
+function registerManifest(manifest){
+  QB.manifestById = {}; QB.manifestOrder = [];
+  for (const entry of (manifest.subjects || [])){
+    QB.manifestById[entry.id] = entry;
+    QB.manifestOrder.push(entry.id);
+    let subj = subjectById(entry.id);
+    if (!subj){
+      subj = {id:entry.id, group:dynamicGroupFor(entry.id), name:entry.name,
+              levels:(entry.levels && entry.levels.length)?entry.levels:["SL","HL"], topics:[]};
+      SUBJECTS.push(subj);
+    }
+    subj.hasData = true;
+    subj.later = false;
+    if (entry.topics) subj.topics = entry.topics.map(t=>Object.assign({}, t, {total:t.total||0}));
+  }
+}
+let searchIndex = null;
+function applyData(manifest, chunks, booklets){
+  searchIndex = null;
+  QB.booklets = booklets || {};
+  registerManifest(manifest);
+  if (chunks){
+    for (const id of Object.keys(chunks)){
+      const subj = subjectById(id);
+      const ch = chunks[id];
+      QB.subjects[id] = ch;
+      QB.questions.push(...(ch.questions || []));
+      if (subj){ subj.loaded = true; recomputeTopicTotals(subj); }
+    }
+  }
+  QB.loaded = true;
+}
+async function ensureSubjectLoaded(id){
+  const entry = QB.manifestById[id];
+  const subj = subjectById(id);
+  if (!entry || !subj || subj.loaded) return !!(subj && subj.loaded);
+  if (QB.loading[id]) return QB.loading[id];
+  QB.loading[id] = (async()=>{
+    try{
+      const parts = [];
+      for (const c of (entry.chunks || [])){
+        const r = await fetch(c.file);
+        if (!r.ok) throw new Error(c.file + " " + r.status);
+        parts.push(await r.json());
+      }
+      if (!parts.length) return false;
+      const merged = {subject:id, name:entry.name, levels:entry.levels, topics:[], questions:[]};
+      for (const p of parts) merged.questions.push(...(p.questions || []));
+      QB.subjects[id] = merged;
+      QB.questions.push(...merged.questions);
+      searchIndex = null; /* invalidate lazy search index */
+      subj.loaded = true;
+      recomputeTopicTotals(subj);
+      return true;
+    }catch(e){ QB.error = String(e); return false; }
+    finally{ delete QB.loading[id]; }
+  })();
+  return QB.loading[id];
+}
+async function loadData(){
+  try{
+    if (location.protocol.indexOf('http') === 0){
+      const manRes = await fetch('data/manifest.json');
+      if (!manRes.ok) throw new Error('manifest ' + manRes.status);
+      const manifest = await manRes.json();
+      const booklets = {};
+      if (manifest.booklets){
+        await Promise.all(Object.entries(manifest.booklets).map(async ([k,u])=>{
+          const r = await fetch(u);
+          if (r.ok) booklets[k] = await r.json();
+        }));
+      }
+      applyData(manifest, null, booklets);
+      return;
+    }
+  }catch(e){ /* fall through to embedded fallback */ }
+  if (window.QB_DATA){ applyData(window.QB_DATA.manifest, window.QB_DATA.chunks, window.QB_DATA.booklets || {}); return; }
+  QB.error = "unavailable";
+}
+
+function subjectById(id){ return SUBJECTS.find(s=>s.id===id); }
+function topicOf(subject, code){ return subject.topics.find(t=>t.code===code); }
+function totalOf(subject){ return subject.topics.reduce((a,t)=>a+t.total,0); }
+
+/* progress figures per topic = stored base + the user's own marks */
+function topicStats(subject, topic){
+  const qs = questionsForTopic(subject, topic);
+  let att=0, sec=0, mis=0;
+  for (const q of qs){
+    const st = qStatus(q);
+    if (st!=="none") att++;
+    if (st==="got") sec++;
+    if (st==="missed") mis++;
+  }
+  return {total:qs.length, attempted:att, secure:sec, missed:mis};
+}
+function markerWord(st){
+  if (st.attempted===0) return "not begun";
+  const rate = st.attempted? st.secure/st.attempted : 0;
+  if (st.attempted < 2) return "begun";
+  if (rate >= .72) return "mostly secure";
+  if (rate >= .45) return "under way";
+  return "needs work";
+}
+function dotsHTML(st){
+  /* five dots = how much of the topic is secure (secure ÷ total), plainly */
+  const shown = Math.max(0, Math.min(5, Math.round(5 * st.secure / Math.max(st.total,1))));
+  return '<span class="dots" aria-hidden="true">'+"●".repeat(shown)+'<span class="off">'+"○".repeat(5-shown)+"</span></span>";
+}
+
+/* ================================================================
+   STATE — localStorage only (v2: per-part marks/working, your set, finding filters)
+   ================================================================ */
+const LS_THEME = "qb-theme-v1";
+const LS_STATE = "qb-state-v1";
+function blankState(){ return { marksPart:{}, bookmarks:[], workParts:{}, level:{}, set:{}, filters:{subject:"",units:[],topics:[],level:"",paper:"",diff:"",status:""}, syncAt:{answers:0,notes:0,bookmarks:0,prefs:0} }; }
+function normalizeFilters(f){
+  /* legacy single unit/topic strings migrate to arrays; arrays serialize cleanly through SyncStore prefs JSON */
+  f = f || {};
+  const arr = (v, legacy)=>{ const src = (Array.isArray(v) && v.length) ? v : (legacy ? [legacy] : []); return [...new Set(src.map(x=>String(x)).filter(Boolean))]; };
+  return {
+    subject: String(f.subject || ""),
+    units: arr(f.units, f.unit),
+    topics: arr(f.topics, f.topic),
+    level: String(f.level || ""), paper: String(f.paper || ""),
+    diff: String(f.diff || ""), status: String(f.status || "")
+  };
+}
+let state = blankState();
+function seedFresh(){
+  state = blankState();
+}
+try{
+  const raw = localStorage.getItem(LS_STATE);
+  if (raw){
+    const parsed = JSON.parse(raw);
+    state = Object.assign(blankState(), parsed);
+    state.filters = normalizeFilters(parsed.filters || {});
+  } else { seedFresh(); }
+}catch(e){ seedFresh(); }
+function saveState(){ try{ localStorage.setItem(LS_STATE, JSON.stringify(state)); }catch(e){} try{ if (typeof SyncStore!=="undefined") SyncStore.dirty(); }catch(e){} }
+function levelBaseOf(lv){
+  if (!lv) return "";
+  if (String(lv).indexOf("ab initio")>=0) return "ab initio";
+  return /HL/.test(lv) ? "HL" : "SL";
+}
+function paperOf(q){ const m = /Paper (\d)/.exec(q.prov || ""); return m ? m[1] : ""; }
+function paperLabel(q){
+  const p = paperOf(q);
+  if (!p) return "Paper —";
+  /* 1A/1B splits where the provenance carries them */
+  const m = /Paper 1([AB])\b/.exec(q.prov || "");
+  return "P"+p+(m ? m[1] : "");
+}
+/* Difficulty tiers: Core = base/fundamental; Hard = demanding,
+   requires concept clarity; Enrichment = interdisciplinary, higher-order. */
+const TIER_LABEL = {core:"Core", hard:"Hard", enrichment:"Enrichment"};
+function diffLabel(tier){ return TIER_LABEL[tier] || tier; }
+function stableRand(seed){
+  /* deterministic 0..1 from a string seed (FNV-1a hash); each call returns
+     the same value for the same seed — used only as a stable fallback picker */
+  let h = 2166136261;
+  const str = String(seed || "");
+  for (let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const v = ((h >>> 0) % 100000) / 100000;
+  return ()=>v;
+}
+function diffOf(q){
+  if (q.difficulty) return q.difficulty;
+  const r = stableRand(q.id)();
+  return r < .45 ? "core" : (r < .90 ? "hard" : "enrichment"); /* fallback only when a record has no tier */
+}
+/* Question type, as applicable to subject/paper */
+function qtypeOf(q){
+  if (q.typeLabel) return q.typeLabel;
+    const s = subjectById(q.subject);
+  if (!s) return "Structured";
+  if (s.id==="economics") return stableRand(q.id+"t")() < .5 ? "Data response" : "Extended response";
+  if (s.id==="bm") return "Case study";
+  if (s.id==="english-a") return stableRand(q.id+"t")() < .6 ? "Unseen text analysis" : "Essay";
+  if (s.id.indexOf("-b")>0 || s.id.indexOf("-ab")>0) return "Reading comprehension";
+  if (s.id==="biology" || s.id==="chemistry") return stableRand(q.id+"t")() < .4 ? "Data response" : "Structured";
+  const p = paperOf(q);
+  if (p==="3") return "Extended response";
+  return stableRand(q.id+"t")() < .18 ? "Short answer" : "Structured";
+}
+/* Assessment objectives (AO1/AO2/AO3-style, per subject family), by tier/type */
+function aoOf(q){
+  if (q.ao && q.ao.length) return q.ao;
+  const s = subjectById(q.subject);
+  const tier = diffOf(q);
+  const type = qtypeOf(q);
+  if (s && (s.id.indexOf("-b")>0 || s.id.indexOf("-ab")>0 || s.id==="hindi-b")){
+    return type==="Reading comprehension"
+      ? ["AO1 Reading comprehension","AO2 Language in context"]
+      : ["AO1","AO2 Language in context"];
+  }
+  if (s && s.id==="english-a"){
+    return type==="Essay"
+      ? ["AO1 Responding to texts","AO2 Organising ideas & evidence","AO3 Language & style"]
+      : ["AO1 Responding to the text","AO2 Analysing language & context"];
+  }
+  if (s && ["economics","bm","psychology"].indexOf(s.id)>=0){
+    const base = ["AO1 Knowledge & understanding","AO2 Application"];
+    if (tier==="enrichment") return base.concat(["AO3 Analysis","AO4 Evaluation"]);
+    if (tier==="hard") return base.concat(["AO3 Analysis"]);
+    return base;
+  }
+  /* sciences / maths / CS */
+  if (tier==="enrichment") return ["AO2 Application","AO3 Analysis & evaluation"];
+  if (tier==="hard") return ["AO1 Knowledge","AO2 Application","AO3 Analysis"];
+  return ["AO1 Knowledge","AO2 Application"];
+}
+function aoShort(q){
+  return aoOf(q).map(a=>a.split(" ")[0]).join(" · ");
+}
+function unitOf(topic){
+  const c = topic.code || "";
+  const pm = /^(SL|AHL)\s*(\d+)/.exec(c);
+  if (pm) return pm[1] + " " + pm[2];
+  const dot = c.indexOf(".");
+  if (dot > 0) return c.slice(0, dot);
+  if (/^\d+$/.test(c)) return c; /* numeric topic numbers: 6, 10, 18 stay whole */
+  const m = /^[A-Za-z]+/.exec(c);
+  return m ? m[0] : (c.charAt(0) || "—");
+}
+function partMark(qid, pi){ return state.marksPart[qid+"#"+pi] || ""; }
+function qStatus(q){
+  let got = 0, missed = 0;
+  q.parts.forEach((_, pi)=>{ const m = partMark(q.id, pi); if (m==="got") got++; else if (m==="missed") missed++; });
+  if (missed) return "missed";
+  if (got === q.parts.length && got > 0) return "got";
+  if (got) return "partly";
+  return "none";
+}
+function matchesFilters(q, ignorePaper){
+  const f = state.filters;
+  if (f.units && f.units.length && !f.units.includes(unitOf({code:q.topic}))) return false;
+  if (f.topics && f.topics.length && !f.topics.includes(q.topic)) return false;
+  if (f.paper && !ignorePaper && paperOf(q) !== f.paper) return false;
+  if (f.diff && diffOf(q) !== f.diff) return false;
+  if (f.level && levelBaseOf(q.level) !== f.level) return false;
+  if (f.status){
+    if (f.status === "bookmark"){ if (!state.bookmarks.includes(q.id)) return false; }
+    else if (qStatus(q) !== f.status) return false;
+  }
+  return true;
+}
+function filteredQuestions(subject, topic){
+  return questionsForTopic(subject, topic).filter(q=>matchesFilters(q));
+}
+function subjectQuestions(subject, topics){
+  const pool = [];
+  for (const t of topics) pool.push(...filteredQuestions(subject, t));
+  pool.sort((a,b)=>{
+    if (a.topic !== b.topic) return a.topic < b.topic ? -1 : 1;
+    const sa = a.session || "", sb = b.session || "";
+    if (sa !== sb) return sa < sb ? 1 : -1;
+    return (parseInt(a.qNo||"0",10)||0) - (parseInt(b.qNo||"0",10)||0);
+  });
+  return pool;
+}
+let practiceNavIds = null; /* ids of the Matching-questions list last shown, for practice prev/next */
+function qrowHTML(q){
+  const s = statusOf(q);
+  const bm = state.bookmarks.includes(q.id);
+  const preview = q.parts[0] ? q.parts[0][1] : q.stem;
+  return '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+q.id+'" aria-label="Practise: '+esc(q.prov)+'">'
+    + '<span><span class="qprov">'+esc(q.prov)+' · <span class="tc">'+esc(q.topic)+'</span>'+(bm?' <span class="bmflag">★</span>':'')+'</span>'
+    + '<span class="qstem">'+esc(preview)+'</span>'
+    + '<span class="qsub" style="display:block">'+(q.parts.length>1 ? (q.parts.length+' parts · ') : '')+'first part '+esc(q.parts[0]?q.parts[0][0]:"")+'</span></span>'
+    + '<span class="qmeta"><span class="marks">'+q.total+(q.total===1?' mark':' marks')+'</span><br><span class="status '+s.cls+'" title="'+s.word+'">'+s.glyph+'</span> '+esc(s.word)+'<br><span style="font-style:italic;font-family:var(--serif);font-size:12px;text-transform:none;letter-spacing:0">'+esc(paperLabel(q))+' · '+esc(qtypeOf(q))+'<br>'+esc(diffLabel(diffOf(q)))+' · '+esc(aoShort(q))+'</span></span>'
+    + '</button></li>';
+}
+function activeFilterLabels(){
+  const f = state.filters; const out = [];
+  if (f.units && f.units.length) out.push("Units "+f.units.join(", "));
+  if (f.topics && f.topics.length) out.push("Topics "+f.topics.join(", "));
+  if (f.level) out.push(f.level);
+  if (f.paper) out.push("Paper "+f.paper);
+  if (f.diff) out.push(diffLabel(f.diff));
+  if (f.status) out.push({got:"Got it right",missed:"Got it wrong",partly:"Partly marked",none:"Not yet",bookmark:"Bookmarked ★"}[f.status] || f.status);
+  return out;
+}
+
+
+/* ---------- Clerk auth (http(s) only; file:// = local-only, no network) ----------
+   Publishable key is public by design (frontend only). The secret key
+   lives ONLY in the Pages secret store (wrangler pages secret put
+   CLERK_SECRET_KEY) — never in this file. Clerk JS is the static async
+   script in <head>; it is initialised on http(s) only. If Clerk is absent/offline
+   or fails to initialise, the gate lifts and sync silently stays
+   local-only (existing behaviour); file:// additionally shows the small
+   local-only note. */
+const CLERK_PUBLISHABLE_KEY = "pk_live_Y2xlcmsuc2lkZXZ2Lnh5eiQ";
+/* Clerk JS is the static async <script> in <head> (see note there); here we
+   only wait for its global to appear. Timeout => caller falls back to
+   silent local-only mode. */
+function waitForClerk(timeoutMs){
+  return new Promise((resolve)=>{
+    const start = Date.now();
+    (function poll(){
+      if (window.Clerk && window.Clerk.load) return resolve(true);
+      if (Date.now() - start > timeoutMs) return resolve(false);
+      setTimeout(poll, 100);
+    })();
+  });
+}
+const ClerkAuth = {
+  ready:false, user:null, _listening:false,
+  isHttp(){ return location.protocol.indexOf('http') === 0; },
+  gateEl(){ return document.getElementById("authGate"); },
+  userLabel(){
+    const u = this.user; if (!u) return "";
+    const email = (u.primaryEmailAddress && u.primaryEmailAddress.emailAddress)
+      || (u.emailAddresses && u.emailAddresses[0] && u.emailAddresses[0].emailAddress) || "";
+    return email || u.username || "Signed in";
+  },
+  apply(){
+    const gate = this.gateEl();
+    const zone = document.getElementById("authZone");
+    if (this.user){
+      if (gate) gate.hidden = true;
+      if (zone){
+        zone.hidden = false;
+        zone.innerHTML = '<span class="who" title="'+esc(this.userLabel())+'">'+esc(this.userLabel())+'</span>'
+          + '<button type="button" id="signOutBtn">Sign out</button>';
+        const b = document.getElementById("signOutBtn");
+        if (b) b.addEventListener("click", ()=>{ try{ window.Clerk.signOut(); }catch(e){} });
+      }
+    } else {
+      if (gate) gate.hidden = false;
+      if (zone){ zone.hidden = true; zone.innerHTML = ""; }
+    }
+  },
+  async getToken(){
+    if (!this.ready || !this.user || !window.Clerk || !window.Clerk.session) return null;
+    try{
+      const t = await window.Clerk.session.getToken();
+      if (t && typeof SyncStore!=="undefined"){ SyncStore._token = t; SyncStore._tokenExp = Date.now() + 50000; }
+      return t || null;
+    }catch(e){ return null; }
+  },
+  /* Sign-in uses Clerk's hosted sign-in page (environment.displayConfig
+     .signInUrl, e.g. https://<slug>.accounts.dev/sign-in) with
+     redirect_url back to this origin. Why not the modal/mountSignIn:
+     with the plain v6 browser script the UI bundle is absent and both
+     throw "Clerk was not loaded with Ui components"; and a direct
+     client.signIn.authenticateWithRedirect callback returned without
+     creating a session in local Safari testing. The hosted page offers
+     Google first, then email — and its return handshake reliably
+     establishes the session (verified end-to-end locally). */
+  hostedSignInUrl(){
+    let base = "";
+    try{
+      base = (window.Clerk && window.Clerk.environment && window.Clerk.environment.displayConfig
+        && window.Clerk.environment.displayConfig.signInUrl) || "";
+    }catch(e){}
+    if (!base || base.indexOf(".accounts.dev") >= 0) base = "https://accounts.sidevv.xyz/sign-in";
+    const back = location.origin + location.pathname;
+    return base + (base.indexOf("?")>=0 ? "&" : "?") + "redirect_url=" + encodeURIComponent(back);
+  },
+  goHostedSignIn(){
+    try{ location.href = this.hostedSignInUrl(); }catch(e){}
+  },
+  appearance(){
+    const dark = document.documentElement.getAttribute("data-theme") === "dark";
+    const SERIF = '"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif';
+    return {
+      variables:{
+        colorPrimary: dark ? "#efa268" : "#9a3b1c",
+        colorBackground: dark ? "#241a10" : "#faf7f2",
+        colorText: dark ? "#f4e8d2" : "#2b2118",
+        colorTextSecondary: dark ? "#bfa07d" : "#8a7663",
+        colorInputBackground: dark ? "#171009" : "#fffdf9",
+        colorInputText: dark ? "#f4e8d2" : "#2b2118",
+        colorNeutral: dark ? "#f4e8d2" : "#2b2118",
+        fontFamily: SERIF,
+        borderRadius: "4px"
+      },
+      elements:{
+        card:{borderRadius:"4px", boxShadow:"0 18px 50px rgba(43,33,24,.20)", border:"1px solid " + (dark ? "#4d3a26" : "#ddd0bd")},
+        headerTitle:{fontFamily:SERIF},
+        headerSubtitle:{fontFamily:SERIF},
+        formButtonPrimary:{borderRadius:"2px"},
+        socialButtonsBlockButton:{borderRadius:"2px"},
+        formFieldInput:{borderRadius:"2px"}
+      }
+    };
+  },
+  async openSignInModal(){
+    try{
+      if (this._loadPromise) await this._loadPromise;
+      if (this.ready && window.Clerk && typeof window.Clerk.openSignIn === "function"){
+        window.Clerk.openSignIn({appearance:this.appearance()});
+        return;
+      }
+    }catch(e){ /* fall through to hosted page */ }
+    this.goHostedSignIn();
+  },
+  async signInWithGoogle(){
+    /* Explicit OAuth strategy — never reopen the generic modal here, or
+       Clerk restores the last-used (email) flow even when the user picked
+       Google after abandoning an email attempt. Falls back to the hosted
+       page only if the embedded redirect cannot start. */
+    try{
+      if (this._loadPromise) await this._loadPromise;
+      if (this.ready && window.Clerk && window.Clerk.client && window.Clerk.client.signIn
+          && typeof window.Clerk.client.signIn.authenticateWithRedirect === "function"){
+        await window.Clerk.client.signIn.authenticateWithRedirect({
+          strategy: "oauth_google",
+          redirectUrl: location.origin + location.pathname,
+          redirectUrlComplete: location.origin + location.pathname + "#/"
+        });
+        return;
+      }
+    }catch(e){ /* fall through to hosted page */ }
+    this.goHostedSignIn();
+  },
+  wireGateButtons(){
+    const g = document.getElementById("signInGoogle");
+    const e = document.getElementById("signInEmail");
+    if (g) g.addEventListener("click", ()=>{ this.signInWithGoogle(); });
+    if (e) e.addEventListener("click", ()=>{ this.openSignInModal(); });
+  },
+  async init(){
+    /* Capture return params BEFORE Clerk.load(): v6 load() strips
+       __clerk_handshake from search (history.replaceState) before its
+       promise resolves, so reading them afterwards misses OAuth returns. */
+    const retBeforeLoad = location.search + location.hash;
+    const hadClerkParams = retBeforeLoad.indexOf("__clerk_status") >= 0
+      || retBeforeLoad.indexOf("__clerk_handshake") >= 0
+      || retBeforeLoad.indexOf("__clerk_ticket") >= 0;
+    this.wireGateButtons();
+    if (!this.isHttp()){
+      const n = document.getElementById("localNote");
+      if (n) n.hidden = false;
+      return false;
+    }
+    const gate = this.gateEl();
+    if (gate) gate.hidden = false; /* show loading gate immediately; lifted on any failure below */
+    try{
+      await waitForClerk(12000);
+      if (!window.Clerk || !window.Clerk.load) throw new Error("Clerk unavailable");
+      this._loadPromise = window.Clerk.load({publishableKey:CLERK_PUBLISHABLE_KEY, appearance:this.appearance()});
+      await this._loadPromise;
+      this.ready = true;
+      if (window.Clerk.addListener && !this._listening){
+        this._listening = true;
+        window.Clerk.addListener(({user})=>{
+          this.user = user || null;
+          this.apply();
+          if (this.user){ SyncStore.enableAndPull(); }
+          else { SyncStore.enabled = false; }
+        });
+      }
+      /* Completing an OAuth redirect back to this page establishes the session
+         (incl. first-time Google users via sign-up transfer). ONLY on a real
+         return — params captured before load, or a pending transferable/
+         complete attempt on the client — calling this on a plain load makes
+         Clerk redirect to the accounts portal (observed on exams.sidevv.xyz:
+         bare /sign-in redirect within ~3s of load). Errors are logged, not
+         swallowed, and not surfaced in the UI beyond the gate staying up. */
+      const cc = window.Clerk.client;
+      /* Pending-only trigger must exclude protect-gated attempts: the callback
+         checks protectCheck before transfer and would navigate to the portal
+         protect-check page on a plain load. Genuine returns are covered by
+         hadClerkParams above regardless of attempt state. */
+      const protectGated = !!(cc && ((cc.signIn && (cc.signIn.protectCheck || cc.signIn.status === "needs_protect_check"))
+        || (cc.signUp && cc.signUp.protectCheck)));
+      const pendingTransfer = !protectGated && !!(cc && (
+        (cc.signIn && (cc.signIn.status === "complete"
+          || (cc.signIn.firstFactorVerification && cc.signIn.firstFactorVerification.status === "transferable")))
+        || (cc.signUp && (cc.signUp.status === "complete"
+          || (cc.signUp.verifications && cc.signUp.verifications.externalAccount
+              && cc.signUp.verifications.externalAccount.status === "transferable")))
+      ));
+      if (window.Clerk.handleRedirectCallback && (hadClerkParams || pendingTransfer)){
+        try{
+          await window.Clerk.handleRedirectCallback({
+            signInForceRedirectUrl: location.origin + location.pathname + "#/",
+            signUpForceRedirectUrl: location.origin + location.pathname + "#/",
+          });
+        }catch(e){ console.error("Clerk handleRedirectCallback failed", e); }
+      }
+      this.user = window.Clerk.user || null;
+      const note = document.getElementById("authGateNote");
+      if (note) note.textContent = "Use Google, or sign in with an emailed code.";
+      this.apply();
+      if (this.user) SyncStore.enableAndPull();
+      return true;
+    }catch(e){
+      /* Clerk absent/offline/init-failed: silent local-only fallback (no gate). */
+      this.ready = false; this.user = null;
+      if (gate) gate.hidden = true;
+      return false;
+    }
+  }
+};
+
+/* ---------- sync layer (feature-detected; silent local-only fallback) ---------- */
+const SyncStore = {
+  enabled:false, dirtyTimer:null, suppress:false, _token:null, _tokenExp:0,
+  sections(){
+    return {
+      answers:{marksPart:state.marksPart},
+      notes:{workParts:state.workParts},
+      bookmarks:{bookmarks:state.bookmarks},
+      prefs:{set:state.set, filters:state.filters, level:state.level}
+    };
+  },
+  async authHeaders(){
+    try{
+      const t = await ClerkAuth.getToken();
+      return t ? {Authorization:"Bearer " + t} : {};
+    }catch(e){ return {}; }
+  },
+  async enableAndPull(){
+    if (!ClerkAuth.isHttp()) return;
+    this.enabled = true;
+    await this.pull();
+  },
+  async init(){
+    /* Kept for compatibility: ClerkAuth.init() drives enablement now. */
+    if (ClerkAuth.ready && ClerkAuth.user) await this.enableAndPull();
+  },
+  async pull(){
+    if (!this.enabled) return;
+    try{
+      const r = await fetch('/api/progress', {headers: await this.authHeaders()});
+      if (!r.ok) return;
+      const data = await r.json();
+      const secs = data.sections || data || {};
+      let changed = false;
+      const apply = (name, val)=>{
+        if (name==="answers") state.marksPart = val.marksPart || {};
+        else if (name==="notes") state.workParts = val.workParts || {};
+        else if (name==="bookmarks") state.bookmarks = val.bookmarks || [];
+        else if (name==="prefs"){ state.set = val.set || {}; state.filters = normalizeFilters(Object.assign({}, state.filters, val.filters || {})); state.level = val.level || {}; }
+      };
+      for (const name of Object.keys(secs)){
+        const sec = secs[name];
+        if (sec && typeof sec.updatedAt==="number" && sec.updatedAt > (state.syncAt[name]||0) && sec.value){
+          apply(name, sec.value); state.syncAt[name] = sec.updatedAt; changed = true;
+        }
+      }
+      if (changed){ this.suppress = true; saveState(); this.suppress = false; render(); }
+    }catch(e){ /* local-only */ }
+  },
+  dirty(){
+    if (this.suppress || !this.enabled) return;
+    clearTimeout(this.dirtyTimer);
+    this.dirtyTimer = setTimeout(()=>this.flush(), 3000);
+  },
+  async flush(){
+    if (!this.enabled) return;
+    const secs = this.sections();
+    const auth = await this.authHeaders();
+    for (const name of Object.keys(secs)){
+      const updatedAt = Date.now();
+      try{
+        const r = await fetch('/api/progress', {method:'PUT', headers:Object.assign({'content-type':'application/json'}, auth), body:JSON.stringify({section:name, value:secs[name], updatedAt})});
+        if (r.ok) state.syncAt[name] = updatedAt;
+      }catch(e){ /* local-only */ }
+    }
+  }
+};
+window.addEventListener('pagehide', ()=>{
+  try{
+    if (SyncStore.enabled){
+      /* getToken() is async; reuse the last fresh token for the keepalive flush. */
+      const headers = {'content-type':'application/json'};
+      if (SyncStore._token && SyncStore._tokenExp > Date.now()) headers.Authorization = "Bearer " + SyncStore._token;
+      fetch('/api/progress', {method:'PUT', headers, body:JSON.stringify({section:'answers', value:{marksPart:state.marksPart}, updatedAt:Date.now()}), keepalive:true}).catch(()=>{});
+    }
+  }catch(e){}
+});
+
+/* theme */
+function applyTheme(t){
+  document.documentElement.setAttribute("data-theme", t);
+  document.getElementById("themeOrb").textContent = t==="dark" ? "●" : "○";
+  document.getElementById("themeBtn").setAttribute("aria-pressed", t==="dark" ? "true":"false");
+  document.getElementById("themeBtn").childNodes[1].textContent = t==="dark" ? "Daylight paper" : "Evening paper";
+}
+function currentTheme(){ return document.documentElement.getAttribute("data-theme"); }
+function toggleTheme(){
+  const next = currentTheme()==="dark" ? "light" : "dark";
+  applyTheme(next);
+  try{ localStorage.setItem(LS_THEME, next); }catch(e){}
+}
+(function initTheme(){
+  /* Default = light (daylight paper). A saved choice always wins;
+     prefers-color-scheme no longer overrides the default to dark. */
+  let saved = null;
+  try{ saved = localStorage.getItem(LS_THEME); }catch(e){}
+  applyTheme(saved==="dark" ? "dark":"light");
+})();
+
+/* ================================================================
+   ROUTING — hash routes: #/  #/subject/:id  #/topic/:id/:code
+   #/practice/:qid  #/progress
+   ================================================================ */
+let route = {name:"home"};
+let homeQuery = "";
+let topicFilter = "all"; /* all | revisit | bookmarked */
+
+function parseHash(){
+  const h = decodeURIComponent(location.hash.replace(/^#/,"")) || "/";
+  const seg = h.split("?")[0].split("/").filter(Boolean);
+  if (seg.length===0) return {name:"home"};
+  if (seg[0]==="search"){
+    const raw = location.hash || "";
+    const m = /[?&]q=([^&]*)/.exec(raw);
+    let qv = "";
+    try{ qv = m ? decodeURIComponent(m[1].replace(/\+/g," ")) : ""; }catch(e){ qv = ""; }
+    return {name:"search", q:qv};
+  }
+  if (seg[0]==="progress") return {name:"progress"};
+  if (seg[0]==="yourset") return {name:"set"};
+  if (seg[0]==="booklet" && seg[1] && subjectById(seg[1])) return {name:"booklet", subjectId:seg[1]};
+  if (seg[0]==="subject" && seg[1] && seg[2]==="questions" && subjectById(seg[1])) return {name:"subjectQuestions", subjectId:seg[1]};
+  if (seg[0]==="subject" && seg[1] && subjectById(seg[1])) return {name:"subject", subjectId:seg[1]};
+  if (seg[0]==="topic" && seg[1] && seg[2] && subjectById(seg[1])) return {name:"topic", subjectId:seg[1], topicCode:seg[2]};
+  if (seg[0]==="practice" && seg[1]) return {name:"practice", qid:seg[1]};
+  return {name:"home"};
+}
+function go(hash){ if (location.hash === hash){ render(); } else { location.hash = hash; } }
+
+/* ================================================================
+   RENDERING
+   ================================================================ */
+const view = document.getElementById("view");
+const marginEl = document.getElementById("margin");
+const layoutEl = document.getElementById("layout");
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function levelOf(subject){
+  const inSet = state.set[subject.id];
+  if (inSet && subject.levels.includes(inSet)) return inSet;
+  const saved = state.level[subject.id];
+  if (saved && subject.levels.includes(saved)) return saved;
+  return subject.levels[subject.levels.length-1]; /* HL / B HL when offered */
+}
+function setLevel(subjectId, lv){
+  const s = subjectById(subjectId);
+  if (!s || !s.levels.includes(lv)) return;
+  state.level[subjectId] = lv;
+  if (state.set[subjectId]) state.set[subjectId] = lv;
+  saveState();
+}
+function genericToSubjectLevel(subject, generic){
+  /* strip level “SL”/“HL” → this subject's spelling (“B SL”, “SL”, …) */
+  for (const lv of subject.levels){ if (levelBaseOf(lv) === generic) return lv; }
+  return null;
+}
+function visibleTopics(subject, level){
+  const isSL = level==="SL" || level==="B SL";
+  return subject.topics.filter(t=> !(isSL && t.hl));
+}
+function setNav(){
+  const map = {home:"navContents", subject:"navContents", topic:"navContents", subjectQuestions:"navContents", practice:"navContents", booklet:"navContents", set:"navSet", progress:"navProgress", search:"navContents"};
+  ["navContents","navSet","navProgress"].forEach(id=>{
+    const el = document.getElementById(id);
+    if (map[route.name] === id) el.setAttribute("aria-current","page"); else el.removeAttribute("aria-current");
+  });
+}
+/* ---------- finding strip (top bar) ---------- */
+function stripSubject(){
+  if (route.subjectId && subjectById(route.subjectId)) return subjectById(route.subjectId);
+  if (route.qid){ const q = findQuestion(route.qid); if (q) return subjectById(q.subject); }
+  if (state.filters.subject) return subjectById(state.filters.subject) || null;
+  return null;
+}
+let openPanel = null; /* "units" | "topics" | null — survives render() rebuilds */
+function positionPanel(btn, panel){
+  if (!btn || !panel) return;
+  const r = btn.getBoundingClientRect();
+  panel.style.top = (r.bottom + 6) + "px";
+  panel.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 320)) + "px";
+}
+function syncPanelVisibility(){
+  const ub = document.getElementById("fUnitsBtn"), tb = document.getElementById("fTopicsBtn"),
+        up = document.getElementById("fUnitsPanel"), tp = document.getElementById("fTopicsPanel");
+  if (up) up.hidden = openPanel !== "units";
+  if (tp) tp.hidden = openPanel !== "topics";
+  if (ub) ub.setAttribute("aria-expanded", openPanel === "units" ? "true" : "false");
+  if (tb) tb.setAttribute("aria-expanded", openPanel === "topics" ? "true" : "false");
+  if (openPanel === "units") positionPanel(ub, up);
+  if (openPanel === "topics") positionPanel(tb, tp);
+}
+function updateFindStrip(){
+  /* Central strip sync — called at the end of EVERY render(), so selects,
+     checkbox panels and the global search always reflect state.filters /
+     current route query on every page (home/subject/topic/practice/search). */
+  const fS = document.getElementById("fSubject"),
+        fL = document.getElementById("fLevel"),
+        fP = document.getElementById("fPaper"), fD = document.getElementById("fDiff"),
+        fSt = document.getElementById("fStatus"), clr = document.getElementById("clearFilters");
+  if (!fS) return;
+  const subj = stripSubject();
+  fS.innerHTML = '<option value="">All subjects</option>' + SUBJECTS.filter(s=>s.hasData)
+    .map(s=>'<option value="'+s.id+'"'+(subj && subj.id===s.id ? " selected" : "")+'>'+esc(s.name)+'</option>').join("");
+  const visTopics = subj ? visibleTopics(subj, levelOf(subj)) : [];
+  const unitList = [...new Set(visTopics.map(unitOf))];
+  const uBtn = document.getElementById("fUnitsBtn"), tBtn = document.getElementById("fTopicsBtn"),
+        uPanel = document.getElementById("fUnitsPanel"), tPanel = document.getElementById("fTopicsPanel");
+  if (uPanel && tPanel){
+    if (subj){
+      uPanel.innerHTML = unitList.map(u=>{
+        const c = visTopics.filter(t=>unitOf(t)===u).reduce((a,t)=>a+t.total,0);
+        return '<label><input type="checkbox" class="fcheck" data-kind="unit" value="'+esc(u)+'"'+(state.filters.units.includes(u)?" checked":"")+'><span>Unit '+esc(u)+' <span style="color:var(--dim)">· '+c+' q</span></span></label>';
+      }).join("") || '<p class="noresults" style="padding:4px 0">No units</p>';
+      let th = "";
+      unitList.forEach(u=>{
+        th += '<div class="fgroup">Unit '+esc(u)+'</div>';
+        visTopics.filter(t=>unitOf(t)===u).forEach(t=>{
+          th += '<label><input type="checkbox" class="fcheck" data-kind="topic" value="'+esc(t.code)+'"'+(state.filters.topics.includes(t.code)?" checked":"")+'><span><b style="font-weight:400;color:var(--accent)">'+esc(t.code)+'</b> '+esc(t.title)+' <span style="color:var(--dim)">· '+t.total+' q</span></span></label>';
+        });
+      });
+      tPanel.innerHTML = th || '<p class="noresults" style="padding:4px 0">No topics</p>';
+    } else {
+      uPanel.innerHTML = '<p class="noresults" style="padding:4px 0">Select a subject first</p>';
+      tPanel.innerHTML = '<p class="noresults" style="padding:4px 0">Select a subject first</p>';
+    }
+  }
+  if (uBtn){
+    uBtn.disabled = !subj;
+    uBtn.textContent = !state.filters.units.length ? "All units" : (state.filters.units.length === 1 ? "Unit "+state.filters.units[0] : state.filters.units.length+" units");
+  }
+  if (tBtn){
+    tBtn.disabled = !subj;
+    tBtn.textContent = !state.filters.topics.length ? "All topics" : (state.filters.topics.length === 1 ? state.filters.topics[0] : state.filters.topics.length+" topics");
+  }
+  syncPanelVisibility();
+  fL.value = state.filters.level || "";
+  fP.value = state.filters.paper || "";
+  fD.value = state.filters.diff || "";
+  fSt.value = state.filters.status || "";
+  const gS = document.getElementById("gSearch");
+  if (gS && document.activeElement !== gS){
+    gS.value = route.name === "search" ? (route.q || "") : (route.name === "home" ? homeQuery : gS.value);
+  }
+  const anyQ = !!(state.filters.units.length || state.filters.topics.length || state.filters.level || state.filters.paper || state.filters.diff || state.filters.status);
+  clr.hidden = !anyQ;
+}
+
+/* ---------- marginalia (functional only: counts, links, metadata) ---------- */
+function marginHome(){
+  const o = overallStats();
+  const revisits = revisitQuestions().length;
+  const pct = o.attempted ? Math.round(100*o.secure/o.attempted) : 0;
+  return '<div class="sticky">'
+    + '<div class="mnote"><h3>Progress</h3>'
+    + '<p class="stat">'+o.attempted+' answered · '+pct+'% got it right · '+revisits+' to revisit</p>'
+    + '<p><a href="#/progress">Progress →</a></p></div>'
+    + '<div class="mnote"><h3>Your set</h3>'
+    + '<p class="stat">'+Object.keys(state.set).length+(Object.keys(state.set).length===1?' subject':' subjects')+'</p>'
+    + '<p><a href="#/yourset">Change →</a></p></div>'
+    + '</div>';
+}
+function marginSubject(subject, level){
+  const topics = visibleTopics(subject, level);
+  const ordered = topics.slice().sort((a,b)=>{
+    const sa=topicStats(subject,a), sb=topicStats(subject,b);
+    const ra = sa.attempted>=5 ? sa.secure/sa.attempted : 1;
+    const rb = sb.attempted>=5 ? sb.secure/sb.attempted : 1;
+    return ra-rb;
+  })[0];
+  let html = '<div class="sticky">'
+    + '<div class="mnote"><h3>Level</h3><p class="stat">'+esc(level)+'</p></div>';
+  if (ordered) html += '<div class="mnote"><h3>Weakest topic</h3><p><a href="#/topic/'+subject.id+'/'+encodeURIComponent(ordered.code)+'">'+esc(ordered.code)+' · '+esc(ordered.title)+' →</a></p></div>';
+  if (QB.booklets[subject.id]) html += '<div class="mnote"><h3>Formula booklet</h3><p><a href="#/booklet/'+subject.id+'">Open →</a></p></div>';
+  html += '</div>';
+  return html;
+}
+function marginTopic(subject, topic){
+  const st = topicStats(subject, topic);
+  return '<div class="sticky">'
+    + '<div class="mnote"><h3>'+esc(topic.code)+'</h3>'
+    + '<p class="stat">'+st.attempted+' answered · '+st.secure+' right · '+st.missed+' wrong</p>'
+    + '<p>'+esc(markerWord(st))+'</p></div>'
+    + '</div>';
+}
+function marginPractice(q, subject){
+  let html = '<div class="sticky">'
+    + '<div class="mnote"><h3>'+esc(subject.name)+'</h3>'
+    + '<p class="stat">Topic '+esc(q.topic)+(q.level?(' · '+esc(q.level)):'')+'</p>'
+    + '<p class="stat">'+esc(q.prov)+'</p>'
+    + '<p class="stat">'+esc(paperLabel(q))+' · '+esc(qtypeOf(q))+'</p>'
+    + '<p class="stat">'+esc(diffLabel(diffOf(q)))+' · '+esc(aoShort(q))+'</p></div>';
+  if (QB.booklets[subject.id]) html += '<div class="mnote"><h3>Formula booklet</h3><p><a href="#/booklet/'+subject.id+'">Open →</a></p></div>';
+  html += '</div>';
+  return html;
+}
+function marginProgress(){
+  const weak = weakestTopics(3);
+  if (!weak.length) return '<div class="sticky"></div>';
+  return '<div class="sticky"><div class="mnote"><h3>Weakest topics</h3>'
+    + weak.map(w=>'<p><a href="#/topic/'+w.subject.id+'/'+encodeURIComponent(w.topic.code)+'">'+esc(w.subject.name)+' '+esc(w.topic.code)+' →</a></p>').join("")
+    + '</div></div>';
+}
+
+/* ---------- Screen 1: subjects home (contents) ---------- */
+function renderHome(){
+  const q = homeQuery.trim().toLowerCase();
+  const o = overallStats();
+  const pctRight = o.attempted ? Math.round(100*o.secure/o.attempted) : 0;
+  const qMatches = q ? QB.questions.filter(qq=>{
+    const s = subjectById(qq.subject);
+    const hay = (qq.prov+" "+qq.stem+" "+qq.parts.map(p=>p[1]).join(" ")+" "+(s?s.name:"")+" "+qq.topic).toLowerCase();
+    return hay.includes(q);
+  }).slice(0,8) : [];
+  let html = '<div class="view-enter">'
+    + '<p class="eyebrow">IB Question Bank</p>'
+    + '<h1>Choose a <em>subject</em></h1>'
+    + '<p class="lede">'+o.attempted+' answered of '+o.total+' · '+pctRight+'% got it right · '+revisitQuestions().length+' to revisit</p>'
+    + '<div class="searchrow"><div class="searchbox"><span class="mag" aria-hidden="true">¶</span>'
+    + '<label class="sr" for="searchInput">Search</label>'
+    + '<input id="searchInput" type="search" autocomplete="off" placeholder="Search subjects and questions…" value="'+esc(homeQuery)+'">'
+    + '<span class="searchhint">press <kbd>/</kbd></span></div></div>'
+    + '<div id="homeResults">';
+
+  let anyVisible = false;
+  function matchesQuery(s){
+    if (!q) return true;
+    const g = GROUPS[s.group];
+    const hay = (s.name+" "+(s.sub||"")+" "+s.levels.join(" ")+" "+g.name+" "+(s.note||"")).toLowerCase();
+    /* everyday short forms should find the long names (“maths” → “mathematics”) */
+    const ALIAS = {"maths":"mathematics","math":"mathematics","econ":"economics","bio":"biology","chem":"chemistry","psych":"psychology"};
+    return hay.includes(q) || (ALIAS[q] ? hay.includes(ALIAS[q]) : false);
+  }
+  if (qMatches.length){
+    anyVisible = true;
+    html += '<section class="group" aria-label="Matching questions"><div class="group-head"><span class="numeral">§</span><h2>Questions</h2><span class="gnote">'+qMatches.length+' match'+(qMatches.length>1?'es':'')+'</span></div><ul class="qlist">';
+    for (const qq of qMatches){
+      const s = subjectById(qq.subject);
+      html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+qq.id+'">'
+        + '<span><span class="qprov">'+esc(qq.prov)+' · <span class="tc">'+esc(qq.topic)+'</span> · '+esc(s?s.name:"")+'</span>'
+        + '<span class="qstem">'+esc(qq.parts[0]?qq.parts[0][1]:"")+'</span></span>'
+        + '<span class="qmeta"><span class="marks">'+qq.total+(qq.total===1?' mark':' marks')+'</span><br>'+esc(paperLabel(qq))+' · '+esc(qtypeOf(qq))+'</span>'
+        + '</button></li>';
+    }
+    html += '</ul></section>';
+  }
+  /* Your set leads; all other subjects follow by group */
+  const setSubjects = Object.keys(state.set).map(subjectById).filter(s=>s && s.hasData && matchesQuery(s));
+  if (setSubjects.length){
+    anyVisible = true;
+    html += '<section class="group rise" style="animation-delay:0ms" aria-label="Your set">'
+      + '<div class="group-head"><span class="numeral">❦</span><h2>Your set</h2>'
+      + '<span class="gnote"><button type="button" data-goto="set">Change →</button></span></div>'
+      + '<ul class="contents">';
+    for (const s of setSubjects){
+      html += '<li><button type="button" class="crow" data-goto="subject" data-subject="'+s.id+'" aria-label="Open '+esc(s.name)+' contents">'
+        + '<span class="ctitle">'+esc(s.name)+'<span class="lvl">'+esc(state.set[s.id])+'</span></span>'
+        + '<span class="leader"></span><span class="cright">'+totalOf(s)+' questions</span>'
+        + '</button></li>';
+    }
+    html += '</ul></section>';
+  } else if (!Object.keys(state.set).length && !q){
+    html += '<p class="setempty">Your set is empty. '
+      + '<button type="button" data-goto="set">Choose subjects →</button></p>';
+  }
+  GROUPS.forEach((g, gi)=>{
+    const rows = SUBJECTS.filter(s=>s.group===gi && !state.set[s.id]).filter(matchesQuery);
+    if (!rows.length) return;
+    anyVisible = true;
+    const inScope = rows.filter(s=>!s.later).length;
+    const inSetCount = SUBJECTS.filter(s=>s.group===gi && state.set[s.id]).length;
+    html += '<section class="group rise" style="animation-delay:'+(gi*70)+'ms" aria-label="'+esc(g.name)+'">'
+      + '<div class="group-head"><span class="numeral">'+g.n+'</span><h2>'+esc(g.name)+'</h2>'
+      + (inSetCount ? '<span class="gnote">'+inSetCount+' in your set ↑</span>'
+        : (inScope ? '<span class="gnote">'+inScope+' subject'+(inScope>1?'s':'')+'</span>' : '<span class="gnote">to come later</span>'))
+      + '</div><ul class="contents">';
+    for (const s of rows){
+      if (s.later || !s.hasData){
+        html += '<li class="is-later"><span class="crow" aria-disabled="true"><span class="ctitle">'+esc(s.name)
+          + '<span class="lvl">'+esc(s.levels.join(" · "))+'</span></span><span class="leader"></span>'
+          + '<span class="cright"><span class="later">'+(s.later?"Later":"Soon")+'</span></span></span></li>';
+      } else {
+        html += '<li><button type="button" class="crow" data-goto="subject" data-subject="'+s.id+'" aria-label="Open '+esc(s.name)+' contents">'
+          + '<span class="ctitle">'+esc(s.name)+(s.sub?'<span class="lvl">'+esc(s.sub)+'</span>':'<span class="lvl">'+esc(s.levels.join(" · "))+'</span>')+'</span>'
+          + '<span class="leader"></span>'
+          + '<span class="cright">'+totalOf(s)+' questions'+(s.note?(' · <em>'+esc(s.note)+'</em>'):'')+'</span>'
+          + '</button></li>';
+      }
+    }
+    html += '</ul></section>';
+  });
+  if (!anyVisible){
+    html += '<p class="noresults">No matches.</p>';
+  }
+  html += '</div></div>';
+  view.innerHTML = html;
+  marginEl.innerHTML = marginHome();
+  layoutEl.classList.remove("single");
+  const inp = document.getElementById("searchInput");
+  if (window.innerWidth < 640) inp.placeholder = "Search…";
+  inp.addEventListener("input", ()=>{
+    homeQuery = inp.value;
+    const caret = inp.selectionStart;
+    renderHome(); updateFindStrip();
+    const ni = document.getElementById("searchInput");
+    ni.focus(); try{ ni.setSelectionRange(caret,caret); }catch(e){}
+  });
+}
+
+/* ---------- Screen 2: subject + topic contents ---------- */
+function renderSubject(subjectId){
+  const subject = subjectById(subjectId);
+  if (!subject || !subject.hasData || !subject.loaded){ go("#/"); return; }
+  const level = levelOf(subject);
+  const levelTopics = visibleTopics(subject, level);
+  const hiddenHL = subject.topics.length - levelTopics.length;
+  const f = state.filters;
+  const unitTopics = f.units.length ? levelTopics.filter(t=>f.units.includes(unitOf(t))) : levelTopics;
+  const topics = f.topics.length ? unitTopics.filter(t=>f.topics.includes(t.code)) : unitTopics;
+  const filterActive = !!(f.paper || f.diff || f.status || f.topics.length || f.units.length);
+  const hideZero = filterActive || !!f.level;
+  const rows = topics.map(t=>{
+    const st = topicStats(subject, t);
+    const filtered = filteredQuestions(subject, t).length;
+    return {t, st, filtered, count:(hideZero ? filtered : st.total)};
+  });
+  const visibleRows = hideZero ? rows.filter(r=>r.filtered>0) : rows;
+  const shownTot = visibleRows.reduce((a,r)=>a+r.filtered, 0);
+  const baseTot = unitTopics.reduce((a,t)=>a+t.total, 0);
+  const att = unitTopics.reduce((a,t)=>a+topicStats(subject,t).attempted, 0);
+  const g = GROUPS[subject.group];
+  const activeLabels = activeFilterLabels();
+
+  let html = '<div class="view-enter">'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> <span class="here">Group '+g.n+' · '+esc(g.name)+'</span></p>'
+    + '<p class="eyebrow">Group '+g.n+'<span class="sep">·</span>'+esc(g.name)+'</p>'
+    + '<h2>'+esc(subject.name)+(subject.sub?(' <em>— '+esc(subject.sub)+'</em>'):'')+'</h2>'
+    + '<p class="lede">'+(filterActive
+        ? shownTot+' of '+baseTot+' shown · '+visibleRows.length+' topics · '+esc(level)+' · '+att+' answered'
+        : baseTot+' questions · '+topics.length+' topics · '+esc(level)+' · '+att+' answered')+'</p>'
+    + (QB.booklets[subject.id] ? '<p style="margin:2px 0 4px"><button type="button" class="textbtn" data-goto="booklet" data-subject="'+subject.id+'">Formula booklet →</button></p>' : '')
+    + (filterActive && activeLabels.length
+        ? '<p class="filtersummary">Finding: '+esc(activeLabels.join(" · "))+' — <button type="button" data-clear="all">clear finding</button></p>'
+        : '')
+    + '<div class="levels" role="group" aria-label="Level">';
+  for (const lv of subject.levels){
+    html += '<button type="button" data-level="'+esc(lv)+'" data-subject="'+subject.id+'" aria-pressed="'+(lv===level)+'">'+esc(lv)+'</button>';
+  }
+  if (hiddenHL>0) html += '<span class="l-note">+ '+hiddenHL+' HL topic'+(hiddenHL>1?'s':'')+' set aside at this level</span>';
+  html += '</div><ul class="contents" style="margin-top:6px">';
+  for (const r of visibleRows){
+    const t = r.t, st = r.st;
+    html += '<li><button type="button" class="crow" data-goto="topic" data-subject="'+subject.id+'" data-topic="'+esc(t.code)+'" aria-label="Open topic '+esc(t.code)+' '+esc(t.title)+'">'
+      + '<span class="tcode'+(t.hl?" hl":"")+'">'+esc(t.code)+'</span>'
+      + '<span class="ctitle">'+esc(t.title)+'</span>'
+      + '<span class="leader"></span>'
+      + dotsHTML(st)
+      + '<span class="cright">'+r.count+' q</span>'
+      + '<span class="markerword">'+esc(markerWord(st))+'</span>'
+      + '</button></li>';
+  }
+  html += '</ul>';
+  if (!visibleRows.length){
+    if (hideZero){
+      html += '<p class="noresults">No matches. <button type="button" data-clear="all" style="color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-style:italic">Clear finding</button></p>';
+    } else {
+      html += '<p class="noresults">No topics. <button type="button" data-clear="all" style="color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-style:italic">Clear finding</button></p>';
+    }
+  }
+  if (filterActive && shownTot>0){
+    html += '<section class="group" aria-label="Matching questions"><div class="group-head"><span class="numeral">§</span><h2>Matching questions</h2><span class="gnote">'+shownTot+' shown</span></div>'
+      + '<ul class="contents"><li><button type="button" class="crow" data-goto="subjectQuestions" data-subject="'+subject.id+'" aria-label="View all '+shownTot+' matching questions">'
+      + '<span class="ctitle">View all matching questions</span><span class="leader"></span><span class="cright">'+shownTot+' questions</span></button></li></ul></section>';
+  }
+  /* By paper — counts honour level/difficulty/status, not the paper filter itself */
+  const paperCounts = {"1":0,"2":0,"3":0};
+  for (const t of levelTopics){ for (const qq of questionsForTopic(subject,t)){ if (!matchesFilters(qq, true)) continue; const pp = paperOf(qq); if (paperCounts[pp]!=null) paperCounts[pp]++; } }
+  const paperNames = {"1":"Paper 1","2":"Paper 2","3":"Paper 3"};
+  const availPapers = Object.keys(paperCounts).filter(pp=>paperCounts[pp]>0);
+  if (availPapers.length){
+    html += '<section class="group" aria-label="By paper"><div class="group-head"><span class="numeral">§</span><h2>By paper</h2></div><ul class="contents">';
+    for (const pp of availPapers){
+      html += '<li><button type="button" class="crow" data-goto="paperjump" data-subject="'+subject.id+'" data-paper="'+pp+'" aria-label="Show '+esc(paperNames[pp])+' questions">'
+        + '<span class="ctitle">P'+pp+'</span><span class="leader"></span><span class="cright">'+paperCounts[pp]+' questions</span></button></li>';
+    }
+    html += '</ul></section>';
+  }
+  html += '</div>';
+  view.innerHTML = html;
+  marginEl.innerHTML = marginSubject(subject, level);
+  layoutEl.classList.remove("single");
+}
+
+/* ---------- Screen 2b: matching questions across the subject ---------- */
+function renderSubjectQuestions(subjectId){
+  const subject = subjectById(subjectId);
+  if (!subject || !subject.hasData || !subject.loaded){ go("#/"); return; }
+  const level = levelOf(subject);
+  let topics = visibleTopics(subject, level);
+  if (state.filters.units.length) topics = topics.filter(t=>state.filters.units.includes(unitOf(t)));
+  if (state.filters.topics.length) topics = topics.filter(t=>state.filters.topics.includes(t.code));
+  const list = subjectQuestions(subject, topics);
+  practiceNavIds = list.map(q=>q.id);
+  const activeLabels = activeFilterLabels();
+  const g = GROUPS[subject.group];
+
+  let html = '<div class="view-enter">'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> '
+    + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">/</span> <span class="here">Matching questions</span></p>'
+    + '<p class="eyebrow">Group '+g.n+'<span class="sep">·</span>'+esc(g.name)+'<span class="sep">·</span>'+esc(level)+'</p>'
+    + '<h2>Matching <em>questions</em></h2>'
+    + '<p class="lede">'+list.length+' shown · '+esc(level)+'</p>'
+    + (activeLabels.length ? '<p class="filtersummary">Finding: '+esc(activeLabels.join(" · "))+' — <button type="button" data-clear="all">clear finding</button></p>' : '')
+    + '<ul class="qlist" style="margin-top:14px">';
+  if (!list.length){
+    html += '<li><p class="noresults">No matches. <button type="button" data-clear="all" style="color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-style:italic">Clear finding</button></p></li>';
+  }
+  for (const q of list) html += qrowHTML(q);
+  html += '</ul></div>';
+  view.innerHTML = html;
+  marginEl.innerHTML = marginSubject(subject, level);
+  layoutEl.classList.remove("single");
+}
+
+/* ---------- Screen 3: question list ---------- */
+function statusOf(q){
+  const s = qStatus(q);
+  if (s==="got") return {cls:"got", glyph:"✓", word:"got it right"};
+  if (s==="missed") return {cls:"missed", glyph:"✗", word:"got it wrong"};
+  if (s==="partly") return {cls:"", glyph:"◐", word:"partly marked"};
+  return {cls:"", glyph:"—", word:"not yet"};
+}
+function renderTopic(subjectId, topicCode){
+  const subject = subjectById(subjectId);
+  const topic = topicOf(subject, topicCode);
+  if (!topic){ go("#/subject/"+subjectId); return; }
+  const level = levelOf(subject);
+  const st = topicStats(subject, topic);
+  const allInTopic = questionsForTopic(subject, topic);
+  const list = filteredQuestions(subject, topic);
+  const activeLabels = activeFilterLabels();
+
+  let html = '<div class="view-enter">'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> '
+    + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">/</span> <span class="here">'+esc(topic.code)+' · '+esc(topic.title)+'</span></p>'
+    + '<p class="eyebrow">Topic '+esc(topic.code)+'<span class="sep">·</span>'+esc(level)+'</p>'
+    + '<h2>'+esc(topic.title)+'</h2>'
+    + '<p class="lede">'+list.length+' of '+allInTopic.length+' shown · '+topic.total+' questions · '+st.attempted+' answered · '+st.secure+' right · '+st.missed+' wrong</p>'
+    + (activeLabels.length ? '<p class="filtersummary">Finding: '+esc(activeLabels.join(" · "))+' — <button type="button" data-clear="all">clear finding</button></p>' : '')
+    + '<ul class="qlist" style="margin-top:14px">';
+  if (!list.length){
+    html += '<li><p class="noresults">No matches. <button type="button" data-clear="all" style="color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-style:italic">Clear finding</button></p></li>';
+  }
+  for (const q of list) html += qrowHTML(q);
+  html += '</ul></div>';
+  view.innerHTML = html;
+  marginEl.innerHTML = marginTopic(subject, topic);
+  layoutEl.classList.remove("single");
+}
+
+/* ---------- question figures (assets) ---------- */
+function assetLane(a, q){
+  const k = String((a && a.key) || "").split(":")[0];
+  if (k) return k;
+  if (q && q.canonicalLane) return q.canonicalLane;
+  return (q && q.subject) || "assets";
+}
+function assetUrl(a, q){
+  if (!a) return null;
+  const u = String(a.url || "");
+  if (/^https?:\/\//i.test(u) || u.indexOf("data:") === 0) return u;
+  if (u.indexOf("/img/") === 0) return u;
+  if (a.embedded && !u) return null;
+  const ref = String(a.ref || u || "");
+  const base = ref.split("/").pop().trim();
+  if (!base) return null;
+  return "/img/" + assetLane(a, q) + "/" + encodeURIComponent(base);
+}
+function normPartKey(s){ return String(s||"").replace(/[()\s]/g,"").toLowerCase(); }
+function assetBucket(a){
+  const fp = String((a && a.for_part) || "").trim().toLowerCase();
+  if ((a && a.location === "markscheme") || /scheme|markscheme/.test(fp) || fp === "ms") return "scheme";
+  if (fp === "" || fp === "stem" || fp === "all") return "stem";
+  return "part:" + normPartKey(fp);
+}
+function figureHTML(a, q){
+  const url = assetUrl(a, q);
+  if (!url) return "";
+  const alt = esc(((a.kind || "Figure") + (a.for_part ? " " + a.for_part : "")).trim());
+  return '<figure class="qfig"><img loading="lazy" src="'+esc(url)+'" alt="'+alt+'" onerror="this.closest(\'figure\').remove()"></figure>';
+}
+function figuresHTML(list, q){ return (list||[]).map(a=>figureHTML(a,q)).join(""); }
+
+/* ---------- Screen 4: practice ---------- */
+let openKeys = {}; /* qid -> {partIndex:true} revealed answer keys, session-only */
+function renderPractice(qid){
+  const q = findQuestion(qid);
+  if (!q){ go("#/"); return; }
+  const subject = subjectById(q.subject);
+  const topic = topicOf(subject, q.topic);
+  /* prev/next follow the matching list when arriving from it, else the finding strip in this topic */
+  let list;
+  if (practiceNavIds && practiceNavIds.includes(q.id)){
+    list = practiceNavIds.map(id=>findQuestion(id)).filter(Boolean);
+  } else {
+    list = filteredQuestions(subject, topic);
+  }
+  if (!list.some(x=>x.id===q.id)) list = questionsForTopic(subject, topic);
+  const idx = list.findIndex(x=>x.id===q.id);
+  const prev = idx>0 ? list[idx-1] : null;
+  const next = idx>=0 && idx<list.length-1 ? list[idx+1] : null;
+  const overall = qStatus(q);
+  const partsGot = q.parts.filter((_,pi)=>partMark(q.id,pi)==="got").length;
+  const partsMissed = q.parts.filter((_,pi)=>partMark(q.id,pi)==="missed").length;
+  const bm = state.bookmarks.includes(q.id);
+  const revealed = openKeys[q.id] || {};
+  const qAssets = q.assets || [];
+  const stemAssets = [];
+  const schemeAssets = [];
+  const partAssets = {};
+  for (const a of qAssets){
+    const b = assetBucket(a);
+    if (b === "scheme") schemeAssets.push(a);
+    else if (b === "stem") stemAssets.push(a);
+    else { const k = b.slice(5); (partAssets[k] = partAssets[k] || []).push(a); }
+  }
+  const partLabelKeys = q.parts.map(pt=>normPartKey(pt[0]));
+  for (const a of qAssets){
+    const b = assetBucket(a);
+    if (b.indexOf("part:") === 0 && !partLabelKeys.includes(b.slice(5))) stemAssets.push(a);
+  }
+
+  let html = '<div class="view-enter">'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> '
+    + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">/</span> '
+    + '<button type="button" data-goto="topic" data-subject="'+subject.id+'" data-topic="'+esc(q.topic)+'">'+esc(q.topic)+'</button> <span aria-hidden="true">/</span> <span class="here">Practice</span></p>'
+    + '<div class="practice-head">'
+    + '<p class="eyebrow">'+esc(q.prov)+'<span class="sep">·</span>'+esc(q.total)+' marks'+(q.level?('<span class="sep">·</span>'+esc(q.level)):'')+'<span class="sep">·</span>'+esc(paperLabel(q))+'<span class="sep">·</span>'+esc(qtypeOf(q))+'<span class="sep">·</span>'+esc(diffLabel(diffOf(q)))+'</p>'
+    + '<p class="eyebrow" style="margin-top:-8px">'+esc(aoOf(q).join(" · "))+'</p>'
+    + '<h2>'+esc(topic?topic.title:"")+'</h2>'
+    + (QB.booklets[subject.id] ? '<p style="margin:2px 0 0"><button type="button" class="textbtn" data-goto="booklet" data-subject="'+subject.id+'">Formula booklet →</button></p>' : '')
+    + '</div>'
+    + '<article class="stem" aria-label="Question stem">';
+
+  /* stem paragraphs (blank line = new paragraph); single line breaks stay as breaks */
+  const paras = q.stem.split("\n\n");
+  paras.forEach((p, pi)=>{
+    const text = esc(p).replace(/\n/g,"<br>");
+    const useDrop = pi===0 && /^[A-Za-zÀ-ÖØ-öø-ÿ“‘'"]/.test(p); /* never split a numeral like “25.0” */
+    html += '<p class="'+(useDrop?'dropcap':'')+'">'+text+'</p>';
+  });
+  html += '</article>' + figuresHTML(stemAssets, q);
+
+  q.parts.forEach((part, pi)=>{
+    const label = part[0], text = esc(part[1]).replace(/\n/g,"<br>"), marks = part[2], scheme = part[3];
+    const pm = partMark(q.id, pi);
+    const savedVal = state.workParts[q.id+"#"+pi] || "";
+    html += '<div class="part"><div class="plabel">'+esc(label)+'</div>'
+      + '<div><p class="ptext">'+text+'</p>'
+      + (marks ? '<span class="pmarks" style="margin-left:0;display:inline-block;margin-top:4px">['+marks+' mark'+(marks>1?"s":"")+']</span><br>' : '')
+      + figuresHTML(partAssets[normPartKey(label)] || [], q)
+      + '<label class="pworklabel" for="work-'+pi+'"><span>Working</span><span class="savednote">'+(savedVal?"Saved ✓":"")+'</span></label>'
+      + '<textarea class="pwork" id="work-'+pi+'" data-qid="'+q.id+'" data-part="'+pi+'" rows="3" placeholder="Answer for '+esc(label)+'">'+esc(savedVal)+'</textarea>';
+    if (scheme.length){
+      html += '<button type="button" class="keybtn" data-key="'+pi+'" data-qid="'+q.id+'" aria-expanded="'+(!!revealed[pi])+'">'
+        + (revealed[pi] ? "Hide markscheme ↑" : "View markscheme ↓") + '</button>';
+    }
+    if (revealed[pi]){
+      html += '<div class="answerkey"><h3>Markscheme · '+esc(label)+'</h3><ol>';
+      for (const point of scheme) html += '<li>'+point+'</li>';
+      html += '</ol>' + figuresHTML(schemeAssets, q) + '</div>';
+    }
+    html += '<div class="partmark" role="group" aria-label="Mark part '+esc(label)+'">'
+      + '<button type="button" class="textbtn" data-selfmark="got" data-part="'+pi+'" data-qid="'+q.id+'" aria-pressed="'+(pm==="got")+'">Got it right<span class="glyph">✓</span></button>'
+      + '<button type="button" class="textbtn" data-selfmark="missed" data-part="'+pi+'" data-qid="'+q.id+'" aria-pressed="'+(pm==="missed")+'">Got it wrong<span class="glyph">✗</span></button>'
+      + '</div></div></div>';
+  });
+
+  html += '<div class="selfmark" role="group" aria-label="Question">'
+    + '<button type="button" class="textbtn bmbtn" style="margin-left:0" data-bookmark="'+q.id+'" aria-pressed="'+bm+'">'+(bm?"★ Bookmarked":"☆ Bookmark")+'</button>'
+    + '</div>'
+    + '<p class="statusline" id="statusLine" aria-live="polite">'
+    + (overall==="got" ? '<span class="got">✓</span> All parts: got it right'
+      : overall==="missed" ? '✗ '+partsGot+' right · '+partsMissed+' wrong'
+      : overall==="partly" ? '◐ '+partsGot+' right · '+partsMissed+' wrong'
+      : 'Not yet marked')
+    + '</p>'
+    + '<nav class="pagenav" aria-label="More questions in this topic">'
+    + '<button type="button" data-goto="practice" data-qid="'+(prev?prev.id:"")+'" '+(prev?"":"disabled")+'>← Previous question</button>'
+    + '<button type="button" class="next" data-goto="practice" data-qid="'+(next?next.id:"")+'" '+(next?"":"disabled")+'>Next question →</button>'
+    + '</nav>'
+    + '</div>';
+
+  view.innerHTML = html;
+  marginEl.innerHTML = marginPractice(q, subject);
+  layoutEl.classList.remove("single");
+}
+
+/* ---------- Screen 5: progress, in prose ---------- */
+function overallStats(){
+  let att=0, sec=0, mis=0, tot=0;
+  for (const s of SUBJECTS){ if (!s.hasData) continue;
+    for (const t of s.topics){ const st=topicStats(s,t); att+=st.attempted; sec+=st.secure; mis+=st.missed; tot+= (s.loaded ? st.total : (t.total||0)); }
+  }
+  return {attempted:att, secure:sec, missed:mis, total:tot};
+}
+function weakestTopics(limit){
+  const rows = [];
+  for (const s of SUBJECTS){ if (s.later || !s.loaded) continue;
+    for (const t of s.topics){
+      const st = topicStats(s,t);
+      const rate = st.attempted>=1 ? st.secure/st.attempted : 1;
+      rows.push({subject:s, topic:t, st, rate});
+    }
+  }
+  rows.sort((a,b)=>{
+    if (a.rate!==b.rate) return a.rate-b.rate;
+    return b.st.missed-a.st.missed;
+  });
+  return rows.filter(r=>r.st.attempted>=1).slice(0, limit||3);
+}
+function revisitQuestions(){
+  const out = [];
+  for (const q of QB.questions){
+    const missed = qStatus(q)==="missed";
+    const bm = state.bookmarks.includes(q.id);
+    if (missed || bm){
+      out.push({q, subject:subjectById(q.subject), missed, bm});
+    }
+  }
+  return out;
+}
+function renderProgress(){
+  const o = overallStats();
+  const weak = weakestTopics(4);
+  const rev = revisitQuestions();
+  const pct = o.total? Math.round(100*o.attempted/o.total):0;
+
+  const pctRight = o.attempted ? Math.round(100*o.secure/o.attempted) : 0;
+  let html = '<div class="view-enter">'
+    + '<p class="crumbs"><span class="here">Progress</span></p>'
+    + '<h1 style="font-size:clamp(30px,4vw,42px)">Progress</h1>'
+    + '<p class="lede">'+o.attempted+' answered of '+o.total+' · '+pct+'% · '+pctRight+'% got it right · '+o.missed+' got it wrong</p>';
+
+  html += '<hr class="rule double" style="margin:30px 0 6px">';
+  html += '<p class="eyebrow" style="margin-bottom:4px">Weakest topics</p>';
+  if (!weak.length){
+    html += '<p class="progress-prose">No data yet.</p>';
+  } else {
+    html += '<ul class="weaklist">';
+    weak.forEach((w,i)=>{
+      const securePct = w.st.attempted? Math.round(100*w.st.secure/w.st.attempted):0;
+      html += '<li><button type="button" class="weakrow" data-goto="topic" data-subject="'+w.subject.id+'" data-topic="'+esc(w.topic.code)+'" aria-label="Open '+esc(w.topic.title)+'">'
+        + '<span class="tcode">'+esc(w.topic.code)+'</span>'
+        + '<span class="ctitle">'+esc(w.topic.title)+'</span>'
+        + '<span class="leader"></span>'
+        + '<span class="cright">'+esc(w.subject.name)+'</span></button>'
+        + '<div class="track" role="img" aria-label="'+securePct+' percent of attempted questions secure"><div class="fill" style="width:'+securePct+'%"></div></div>'
+        + '<div class="weakmeta">'+w.st.secure+' right of '+w.st.attempted+' answered · <b>'+w.st.missed+' wrong</b></div></li>';
+    });
+    html += '</ul>';
+  }
+
+  html += '<hr class="rule" style="margin:30px 0 6px">';
+  html += '<p class="eyebrow" style="margin-bottom:4px">To revisit</p>';
+  if (!rev.length){
+    html += '<p class="progress-prose">None.</p>';
+  } else {
+    html += '<ul class="qlist">';
+    for (const r of rev){
+      html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+r.q.id+'">'
+        + '<span><span class="qprov">'+esc(r.q.prov)+' · <span class="tc">'+esc(r.q.topic)+'</span> · '+esc(r.subject.name)+'</span>'
+        + '<span class="qstem">'+esc(r.q.parts[0]?r.q.parts[0][1]:"")+'</span></span>'
+        + '<span class="qmeta"><span class="marks">'+r.q.total+(r.q.total===1?' mark':' marks')+'</span><br>'
+        + (r.missed?'<span class="status missed">✗</span> got it wrong':'')+(r.missed&&r.bm?' · ':'')+(r.bm?'<span class="bmflag">★</span>':'')
+        + '</span></button></li>';
+    }
+    html += '</ul>';
+  }
+  html += '</div>';
+  view.innerHTML = html;
+  marginEl.innerHTML = marginProgress();
+  layoutEl.classList.remove("single");
+}
+
+/* ---------- Screen 6: your set (subject combination picker) ---------- */
+function marginSet(){
+  return '<div class="sticky"><div class="mnote"><h3>Your set</h3>'
+    + '<p class="stat">'+Object.keys(state.set).length+(Object.keys(state.set).length===1?' subject':' subjects')+'</p></div></div>';
+}
+function renderSet(){
+  const entries = Object.keys(state.set);
+  let html = '<div class="view-enter">'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> <span class="here">Your set</span></p>'
+    + '<p class="eyebrow">Your set<span class="sep">·</span>Subject combination</p>'
+    + '<h2>Your set</h2>'
+    + '<p class="lede">'+entries.length+' subject'+(entries.length===1?'':'s')+'</p>';
+  GROUPS.forEach((g, gi)=>{
+    const rows = SUBJECTS.filter(s=>s.group===gi);
+    html += '<section class="group rise" style="animation-delay:'+(gi*60)+'ms" aria-label="'+esc(g.name)+'">'
+      + '<div class="group-head"><span class="numeral">'+g.n+'</span><h2>'+esc(g.name)+'</h2></div><ul class="contents">';
+    for (const s of rows){
+      if (s.later || !s.hasData){
+        html += '<li class="is-later"><span class="crow" aria-disabled="true"><span class="ctitle">'+esc(s.name)
+          + '<span class="lvl">'+esc(s.levels.join(" · "))+'</span></span><span class="leader"></span>'
+          + '<span class="cright"><span class="later">'+(s.later?"Later":"Soon")+'</span></span></span></li>';
+        continue;
+      }
+      const inSet = !!state.set[s.id];
+      html += '<li><div class="crow" style="flex-wrap:wrap;cursor:default">'
+        + '<span class="ctitle">'+esc(s.name)+(s.sub?'<span class="lvl">'+esc(s.sub)+'</span>':'<span class="lvl">'+esc(s.levels.join(" · "))+((s.note)?(' · '+esc(s.note)):'')+'</span>')+'</span>'
+        + '<span class="leader"></span>'
+        + '<span class="setlevels" role="group" aria-label="Level for '+esc(s.name)+'">'
+        + s.levels.map(lv=>'<button type="button" data-setlevel="'+esc(lv)+'" data-subject="'+s.id+'" aria-pressed="'+(inSet && state.set[s.id]===lv)+'">'+esc(lv)+'</button>').join("")
+        + '</span>'
+        + '<button type="button" class="settoggle" data-settoggle="'+s.id+'" aria-pressed="'+inSet+'" style="margin-left:18px">'+(inSet?"✓ In your set":"+ Add")+'</button>'
+        + '</div></li>';
+    }
+    html += '</ul></section>';
+  });
+  html += '<div class="selfmark" style="border-top-color:var(--hair)">'
+    + '<button type="button" class="textbtn" data-clearset="1">Clear your set</button>'
+    + '<button type="button" class="textbtn" data-goto="home">Contents →</button>'
+    + '</div></div>';
+  view.innerHTML = html;
+  marginEl.innerHTML = marginSet();
+  layoutEl.classList.remove("single");
+}
+
+/* ---------- Formula booklet ---------- */
+function marginBooklet(subject){
+  const b = QB.booklets[subject.id];
+  if (!b) return '<div class="sticky"></div>';
+  return '<div class="sticky"><div class="mnote"><h3>'+esc(subject.name)+'</h3>'
+    + '<p><a href="#/subject/'+subject.id+'">Topics →</a></p></div></div>';
+}
+function renderBooklet(subjectId){
+  const subject = subjectById(subjectId);
+  const b = subject ? QB.booklets[subject.id] : null;
+  if (!subject){ go("#/"); return; }
+  if (!b){
+    view.innerHTML = '<div class="view-enter"><p class="crumbs"><button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">/</span> <span class="here">Formula booklet</span></p>'
+      + '<h2>Formula booklet</h2><p class="lede">No booklet for '+esc(subject.name)+'.</p></div>';
+    marginEl.innerHTML = marginBooklet(subject);
+    layoutEl.classList.remove("single");
+    return;
+  }
+  let html = '<div class="view-enter">'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> '
+    + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">/</span> <span class="here">Formula booklet</span></p>'
+    + '<p class="eyebrow">'+esc(b.title)+'</p>'
+    + '<h2>'+esc(subject.name)+' <em>— '+esc(b.intro.split("— ")[1] || b.intro)+'</em></h2>';
+  b.sections.forEach((sec, si)=>{
+    html += '<section class="group" aria-label="'+esc(sec[0])+'">'
+      + '<div class="group-head"><span class="numeral">'+(si+1)+'</span><h2>'+esc(sec[0])+'</h2></div>'
+      + '<ul class="qlist">';
+    for (const row of sec[1]){
+      html += '<li style="border-bottom:1px solid var(--hair)"><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 22px;padding:12px 2px;align-items:baseline">'
+        + '<span><span class="qprov">'+esc(row[0])+'</span><span class="qstem" style="font-size:18px">'+esc(row[1])+'</span></span>'
+        + (row[2] ? '<span class="qsub" style="display:block;font-style:italic;color:var(--dim);font-size:13.5px;max-width:280px;text-align:right">'+esc(row[2])+'</span>' : '<span></span>')
+        + '</div></li>';
+    }
+    html += '</ul></section>';
+  });
+  html += '<p style="margin-top:22px"><button type="button" class="textbtn" data-goto="subject" data-subject="'+subject.id+'">← '+esc(subject.name)+' topics</button></p></div>';
+  view.innerHTML = html;
+  marginEl.innerHTML = marginBooklet(subject);
+  layoutEl.classList.remove("single");
+}
+
+/* ---------- global search: intent-aware, flexible yet specific ----------
+   Parsing (plain typing, no syntax burden):
+   - structured intent tokens are auto-detected and shown as removable chips:
+     topic/subunit codes (2.11, SL 2.1, A.1), paper (p2, paper 1a, "paper 2"),
+     session (may 2023, m23, 2023), tz (tz2), marks (6 marks), difficulty words
+     (easy->Core, stretch->Enrichment), type words (mcq/essay/data response/case),
+     subject names/aliases (eco, maths aa...), bare unit numbers when a subject
+     is scoped. Structured tokens become filters, AND-combined with the strip.
+   - remaining free tokens stemmed + ranked text search (see stemWord).
+   Stemmer (lightweight, applied to index AND query so consistency matters):
+   ies->i, iciti->ic, ation->"", iate->i, ative->"", ity->"" (len>5),
+   al->"" (len>6), trailing e->"" (len>4), then ing/ed/es/s strip (guarded). Examples:
+   elasticity/elasticities->elastic, differentiation/differentiate->differenti,
+   integration/integral->integr. Limits: no thesaurus/synonyms — derivative
+   stems to "deriv" and will not match "differentiation" unless the stem also
+   contains a differentiate-family word. */
+function stemWord(w){
+  let s = String(w || "");
+  if (s.length <= 3) return s;
+  s = s.replace(/ies$/, "i");
+  s = s.replace(/iciti$/, "ic");
+  s = s.replace(/ation$/, "");
+  s = s.replace(/iate$/, "i");
+  s = s.replace(/ative$/, "");
+  if (s.length > 5) s = s.replace(/ity$/, "");
+  if (s.length > 6) s = s.replace(/al$/, "");
+  if (s.length > 4 && s.endsWith("e") && !s.endsWith("ee")) s = s.slice(0, -1);
+  if (s.length > 4) s = s.replace(/(ing|edly|ed|es|s)$/, "");
+  return s;
+}
+const SEARCH_STOP = new Set(["the","a","an","and","or","of","to","in","on","for","with","is","are","what","which","how"]);
+const SUBJ_ALIAS = [
+  ["mathematics aa",["maths-aa"],"Maths AA"],["mathematics ai",["maths-ai"],"Maths AI"],
+  ["maths aa",["maths-aa"],"Maths AA"],["maths ai",["maths-ai"],"Maths AI"],
+  ["business management",["bm"],"Business Management"],["environmental systems",["ess"],"ESS"],
+  ["sports exercise",["sports"],"Sports"],["design technology",["dt"],"Design Technology"],
+  ["digital society",["digital-society"],"Digital Society"],["computer science",["cs"],"Computer Science"],
+  ["french ab initio",["french-ab"],"French ab initio"],["spanish ab initio",["spanish-ab"],"Spanish ab initio"],
+  ["german ab initio",["german-ab"],"German ab initio"],["economics",["economics"],"Economics"],
+  ["mathematics",["maths-aa","maths-ai"],"Mathematics"],["psychology",["psychology"],"Psychology"],
+  ["biology",["biology"],"Biology"],["chemistry",["chemistry"],"Chemistry"],["physics",["physics"]],
+  ["english a",["english-a"],"English A"],["french b",["french-b"],"French B"],["french",["french-b","french-ab"],"French"],
+  ["spanish",["spanish-b","spanish-ab"],"Spanish"],["german",["german-b","german-ab"],"German"],["hindi",["hindi-b"],"Hindi"],
+  ["english",["english-a","literature"],"English"],["history",["history"],"History"],["geography",["geography"],"Geography"],
+  ["maths",["maths-aa","maths-ai"],"Maths"],["eco",["economics"],"Economics"],["bio",["biology"],"Biology"],
+  ["chem",["chemistry"],"Chemistry"],["psych",["psychology"],"Psychology"],["bm",["bm"],"BM"],["cs",["cs"],"CS"],["dt",["dt"],"DT"]
+];
+function parseSearchQuery(raw){
+  let text = " " + String(raw || "").toLowerCase() + " ";
+  const chips = [];
+  const F = {topics:[], units:[], paper:"", paperSub:"", month:"", year:"", tz:"", marks:null, diff:"", types:[], subjects:[]};
+  const grab = (re, fn)=>{
+    text = text.replace(re, (m)=>{
+      const res = fn(m);
+      if (res){ chips.push(res); return " "; }
+      return m;
+    });
+  };
+  /* topic / subunit codes */
+  grab(/\b(?:sl|ahl)\s*\d+\.\d+\b/g, m=>{ const code=m.trim().toUpperCase().replace(/\s+/g," "); if(!F.topics.includes(code)) F.topics.push(code); return {kind:"topic", label:"Topic "+code, raw:m.trim()}; });
+  grab(/\b\d+\.\d+\b/g, m=>{ if(!F.topics.includes(m)) F.topics.push(m); return {kind:"topic", label:"Topic "+m, raw:m}; });
+  grab(/\b[a-e]\.\d+(?:\.\d+)?\b/g, m=>{ const code=m.toUpperCase(); if(!F.topics.includes(code)) F.topics.push(code); return {kind:"topic", label:"Topic "+code, raw:m}; });
+  /* paper */
+  grab(/\bpaper\s*1([ab])\b/g, m=>{ F.paper="1"; F.paperSub=m.trim().slice(-1).toUpperCase(); return {kind:"paper", label:"Paper 1"+F.paperSub, raw:m.trim()}; });
+  grab(/\bpaper\s*([123])\b/g, m=>{ F.paper=m.slice(-1); return {kind:"paper", label:"Paper "+F.paper, raw:m.trim()}; });
+  grab(/\bp([123])([ab])?\b/g, m=>{ F.paper=m[1]; F.paperSub=(m[2]||"").toUpperCase(); return {kind:"paper", label:"Paper "+F.paper+F.paperSub, raw:m}; });
+  /* session: month+year, year+month, m23/n23, bare year */
+  const MON = {may:"May", march:"March", november:"November", nov:"November", october:"October"};
+  grab(/\b(may|march|november|nov|october)\s*(20\d\d)\b/g, m=>{ const mm=/^\s*(\w+)\s*(20\d\d)/.exec(m); F.month=MON[mm[1]]; F.year=mm[2]; return {kind:"session", label:F.month+" "+F.year, raw:m.trim()}; });
+  grab(/\b(20\d\d)\s*(may|march|november|nov|october)\b/g, m=>{ const mm=/^\s*(20\d\d)\s*(\w+)/.exec(m); F.year=mm[1]; F.month=MON[mm[2]]; return {kind:"session", label:F.month+" "+F.year, raw:m.trim()}; });
+  grab(/\b([mn])(2[0-9]|3[0-9])\b/g, m=>{ const mm=/^([mn])(2[0-9]|3[0-9])$/.exec(m.trim()); F.month=mm[1]==="m"?"May":"November"; F.year="20"+mm[2]; return {kind:"session", label:F.month+" "+F.year, raw:m.trim()}; });
+  /* tz */
+  grab(/\b(?:tz|time\s*zone)\s*([123])\b/g, m=>{ F.tz=m.slice(-1); return {kind:"tz", label:"TZ"+F.tz, raw:m.trim()}; });
+  /* marks */
+  grab(/\b(\d{1,2})\s*(?:marks?|mk)\b/g, m=>{ const mm=/^\s*(\d{1,2})/.exec(m); F.marks=parseInt(mm[1],10); return {kind:"marks", label:F.marks+" marks", raw:m.trim()}; });
+  grab(/\b(\d{1,2})-marks?\b/g, m=>{ const mm=/^\s*(\d{1,2})/.exec(m); F.marks=parseInt(mm[1],10); return {kind:"marks", label:F.marks+" marks", raw:m.trim()}; });
+  /* difficulty synonyms */
+  grab(/\b(core|easy|basic|fundamental)\b/g, m=>{ F.diff="core"; return {kind:"diff", label:"Core", raw:m}; });
+  grab(/\b(enrichment|stretch|advanced)\b/g, m=>{ F.diff="enrichment"; return {kind:"diff", label:"Enrichment", raw:m}; });
+  grab(/\b(hard|difficult|challenging)\b/g, m=>{ F.diff="hard"; return {kind:"diff", label:"Hard", raw:m}; });
+  /* type words */
+  const TYPEMAP = [["data response","data","Data response"],["data-response","data","Data response"],["case study","case","Case study"],["multiple choice","mcq","MCQ"],["short answer","short","Short answer"],["structured","structured","Structured"],["extended response","extended","Extended"],["essay","essay","Essay"],["mcq","mcq","MCQ"]];
+  for (const [pat,key,label] of TYPEMAP){
+    const re = new RegExp("\\b" + pat.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + "\\b", "g");
+    grab(re, m=>{ if(!F.types.includes(key)) F.types.push(key); return {kind:"type", label:label, raw:m}; });
+  }
+  /* subject aliases (longest first) */
+  const sortedAliases = SUBJ_ALIAS.slice().sort((a,b)=>b[0].length-a[0].length);
+  for (const [alias, ids, label] of sortedAliases){
+    const re = new RegExp("\\b" + alias.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + "\\b", "g");
+    grab(re, m=>{
+      ids.forEach(id=>{ if(!F.subjects.includes(id)) F.subjects.push(id); });
+      return {kind:"subject", label:label, raw:m};
+    });
+  }
+  /* bare unit number only when a subject is scoped (alias or strip subject) */
+  if (F.subjects.length || state.filters.subject){
+    grab(/\bunit\s*([1-9])\b/g, m=>{ const mm=/([1-9])\s*$/.exec(m.trim()); const u=mm[1]; if(!F.units.includes(u)) F.units.push(u); return {kind:"unit", label:"Unit "+u, raw:m.trim()}; });
+    grab(/(^|\s)([1-9])(\s|$)/g, m=>{ const u=m.trim(); if(/^\d$/.test(u) && !F.units.includes(u)){ F.units.push(u); return {kind:"unit", label:"Unit "+u, raw:u}; } return null; });
+  }
+  /* bare year left over (session year without month) */
+  if (!F.year){
+    grab(/\b(20\d\d)\b/g, m=>{ F.year=m.trim(); return {kind:"session", label:F.year, raw:m.trim()}; });
+  }
+  const freeRaw = text.replace(/[^a-z0-9]+/g," ").trim();
+  const freeTokens = freeRaw.split(/\s+/).filter(t=>t.length>=2 && !SEARCH_STOP.has(t)).map(stemWord);
+  return {chips, filters:F, freeTokens, freeRaw};
+}
+function structuredOk(q, F){
+  if (F.topics.length && !F.topics.includes(q.topic)) return false;
+  if (F.units.length && !F.units.includes(unitOf({code:q.topic}))) return false;
+  if (F.paper && paperOf(q) !== F.paper) return false;
+  if (F.paperSub && !(q.prov||"").includes("Paper 1"+F.paperSub)) return false;
+  if (F.month && !(q.prov||"").toLowerCase().includes(F.month.toLowerCase())) return false;
+  if (F.year && !(q.prov||"").includes(F.year)) return false;
+  if (F.tz && !(q.prov||"").includes("TZ"+F.tz)) return false;
+  if (F.marks != null && q.total !== F.marks) return false;
+  if (F.diff && diffOf(q) !== F.diff) return false;
+  if (F.types.length){
+    const hay = ((q.type||"")+" "+(q.typeLabel||"")+" "+qtypeOf(q)).toLowerCase();
+    const hit = F.types.some(t=>hay.includes(t));
+    if (!hit) return false;
+  }
+  if (F.subjects.length && !F.subjects.includes(q.subject)) return false;
+  return true;
+}
+function buildSearchIndex(){
+  if (searchIndex) return searchIndex;
+  const byToken = new Map(), byLen = new Map(), qTokens = [], fields = [];
+  QB.questions.forEach((qq, qi)=>{
+    const s = subjectById(qq.subject);
+    const tp = s ? (s.topics || []).find(t=>t.code===qq.topic) : null;
+    let aoText = "";
+    try{ aoText = aoOf(qq).join(" "); }catch(e){ aoText = ""; }
+    const text = (qq.prov+" "+qq.stem+" "+qq.parts.map(p=>p[1]).join(" ")+" "+qq.topic+" "+(tp?tp.title:"")+" "+(s?s.name:"")+" "+(qq.typeLabel||"")+" "+aoText).toLowerCase();
+    const toks = new Set(text.replace(/[^a-z0-9]+/g," ").split(/\s+/).filter(t=>t.length>=2).map(stemWord));
+    qTokens.push(toks);
+    fields.push((qq.prov+" "+qq.stem+" "+qq.parts.map(p=>p[1]).join(" ")).toLowerCase());
+    toks.forEach(t=>{
+      if (!byToken.has(t)) byToken.set(t, new Set());
+      byToken.get(t).add(qi);
+      const L = t.length;
+      if (!byLen.has(L)) byLen.set(L, []);
+      byLen.get(L).push(t);
+    });
+  });
+  searchIndex = {byToken, byLen, qTokens, fields};
+  return searchIndex;
+}
+function editDist1(a, b){
+  if (Math.abs(a.length-b.length) > 1) return false;
+  let i=0,j=0,edits=0;
+  while (i<a.length && j<b.length){
+    if (a[i]===b[j]){ i++; j++; }
+    else { edits++; if (edits>1) return false; if (a.length>b.length) i++; else if (b.length>a.length) j++; else { i++; j++; } }
+  }
+  if (i<a.length || j<b.length) edits++;
+  return edits<=1;
+}
+async function renderSearchPrebuilt(qraw, interp, shownCount){
+  const gen = ++searchGen;
+  const F = interp.filters;
+  const scopeIds = F.subjects.length ? F.subjects : (state.filters.subject ? [state.filters.subject] : QB.manifestOrder);
+  const yieldNow = ()=>new Promise(r=>setTimeout(r,0));
+  const allScored = [];
+  for (const sid of scopeIds){
+    if (gen !== searchGen) return;
+    const idx = QB.searchIdx[sid];
+    if (!idx) continue;
+    const metaArr = idx.meta;
+    const scores = new Map();
+    if (interp.freeTokens.length){
+      for (const qt of interp.freeTokens){
+        const exact = idx.tokens[qt] || [];
+        const pts = new Map();
+        exact.forEach(i=>pts.set(i,5));
+        if (qt.length >= 4 && exact.length <= 2000){
+          for (const vt of idx.vocab){
+            if (vt !== qt && vt.startsWith(qt)){
+              (idx.tokens[vt]||[]).forEach(i=>{ if (!pts.has(i)) pts.set(i,2); });
+            }
+          }
+        }
+        if (qt.length >= 6 && exact.length <= 2000 && pts.size < 50){
+          const cand = [
+            ...(idx.byLenFirst.get(qt.length+"|"+qt.charAt(0))||[]),
+            ...(idx.byLenFirst.get((qt.length-1)+"|"+qt.charAt(0))||[]),
+            ...(idx.byLenFirst.get((qt.length+1)+"|"+qt.charAt(0))||[])
+          ];
+          for (const ct of cand){
+            if (ct !== qt && editDist1(qt, ct)){
+              (idx.tokens[ct]||[]).forEach(i=>{ if (!pts.has(i)) pts.set(i,1); });
+            }
+          }
+        }
+        pts.forEach((ptsVal,i)=>{ scores.set(i,(scores.get(i)||0)+ptsVal); });
+      }
+    }
+    const candIdxs = interp.freeTokens.length ? [...scores.keys()] : metaArr.map((_,i)=>i);
+    for (const li of candIdxs){
+      const m = metaArr[li];
+      const mq = {id:m[0], subject:sid, topic:m[1], level:m[2], prov:m[3], total:m[4], difficulty:m[5], type:m[6], typeLabel:m[7], parts:new Array(m[8]).fill(null), session:m[10], qNo:m[11]};
+      if (!matchesFilters(mq)) continue;
+      if (!structuredOk(mq, F)) continue;
+      allScored.push({sid, mq, score: scores.get(li) || 0, phraseHit:false, preview:m[9]});
+    }
+    await yieldNow();
+  }
+  if (gen !== searchGen) return;
+  /* two-phase: phrase bonus only for the cheap-score top 200, only when the
+     full record text is already loaded (documented limit) */
+  allScored.sort((a,b)=>b.score-a.score);
+  if (interp.freeRaw){
+    const loadedById = new Map(QB.questions.map(q=>[q.id,q]));
+    for (const it of allScored.slice(0,200)){
+      const rq = loadedById.get(it.mq.id);
+      if (rq){
+        const field = (rq.prov+" "+rq.stem+" "+rq.parts.map(p=>p[1]).join(" ")).toLowerCase();
+        if (field.includes(interp.freeRaw)){ it.score += 10; it.phraseHit = true; }
+      }
+    }
+  }
+  allScored.sort((a,b)=>{
+    if (b.score !== a.score) return b.score - a.score;
+    const sa = a.mq.session || "", sb = b.mq.session || "";
+    if (sa !== sb) return sa < sb ? 1 : -1;
+    const na = (subjectById(a.sid)||{}).name || a.sid, nb = (subjectById(b.sid)||{}).name || b.sid;
+    if (na !== nb) return na < nb ? -1 : 1;
+    return (parseInt(a.mq.qNo||"0",10)||0) - (parseInt(b.mq.qNo||"0",10)||0);
+  });
+  const phraseCount = allScored.filter(x=>x.phraseHit).length;
+  const shownAll = allScored.slice(0, shownCount);
+  /* load full records only for subjects on this page (meta preview otherwise) */
+  if (location.protocol.indexOf('http') === 0){
+    const needSubjs = [...new Set(shownAll.map(x=>x.sid))].filter(id=>{ const ms = subjectById(id); return ms && !ms.loaded; });
+    if (needSubjs.length){
+      await Promise.all(needSubjs.map(id=>ensureSubjectLoaded(id)));
+      if (gen !== searchGen) return;
+    }
+  }
+  practiceNavIds = shownAll.map(x=>x.mq.id);
+  const activeLabels = activeFilterLabels();
+  const freeChip = interp.freeTokens.length ? [{kind:"text", label:"'"+interp.freeRaw+"'", raw:interp.freeRaw}] : [];
+  const allChips = interp.chips.concat(freeChip);
+  let html = '<div class="view-enter">'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> <span class="here">Search</span></p>'
+    + '<p class="eyebrow">Search</p>'
+    + '<h2>Results for <em>“'+esc(qraw)+'”</em></h2>'
+    + '<p class="lede">'+allScored.length+' matches of '+scopeIds.reduce(function(a,id){return a+(QB.searchIdx[id]?QB.searchIdx[id].meta.length:0);},0)+' shown'+(interp.freeTokens.length ? ' — exact phrase '+phraseCount+' · stemmed '+(allScored.length-phraseCount) : '')+'</p>'
+    + (allChips.length ? '<p class="filtersummary">Searching: '+allChips.map(c=>'<button type="button" class="chip" data-chipraw="'+esc(c.raw)+'" aria-label="Remove '+esc(c.label)+'">'+esc(c.label)+' ×</button>').join(" ") +'</p>' : '')
+    + (activeLabels.length ? '<p class="filtersummary">Finding: '+esc(activeLabels.join(" · "))+' — <button type="button" data-clear="all">clear finding</button></p>' : '')
+    + '<ul class="qlist" style="margin-top:14px">';
+  if (!allScored.length){
+    html += '<li><p class="noresults">No matches.</p></li>';
+  }
+  for (const it of shownAll){
+    const rq = findQuestion(it.mq.id);
+    const qq = rq || it.mq;
+    const s = subjectById(it.sid);
+    const st = statusOf(qq);
+    const preview = rq ? (rq.parts[0]?rq.parts[0][1]:"") : it.preview;
+    html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+qq.id+'" aria-label="Practise: '+esc(qq.prov)+'">'
+      + '<span><span class="qprov">'+esc(qq.prov)+' · <span class="tc">'+esc(qq.topic)+'</span> · '+esc(s?s.name:"")+(state.bookmarks.includes(qq.id)?' <span class="bmflag">★</span>':'')+'</span>'
+      + '<span class="qstem">'+esc(preview)+'</span></span>'
+      + '<span class="qmeta"><span class="marks">'+qq.total+(qq.total===1?' mark':' marks')+'</span><br><span class="status '+st.cls+'" title="'+st.word+'">'+st.glyph+'</span> '+esc(st.word)+'<br><span style="font-style:italic;font-family:var(--serif);font-size:12px;text-transform:none;letter-spacing:0">'+esc(paperLabel(qq))+' · '+esc(qtypeOf(qq))+'<br>'+esc(diffLabel(diffOf(qq)))+' · '+esc(aoShort(qq))+'</span></span>'
+      + '</button></li>';
+  }
+  html += '</ul>';
+  if (allScored.length > shownCount){
+    html += '<p style="margin-top:18px"><button type="button" class="chip" data-showmore="1">Show more ('+shownCount+' of '+allScored.length+')</button></p>';
+  }
+  html += '</div>';
+  view.innerHTML = html;
+  marginEl.innerHTML = marginHome();
+  layoutEl.classList.remove("single");
+}
+async function renderSearch(qraw, shownCount){
+  if (!shownCount || shownCount < 1) shownCount = 60;
+  searchShownCount = shownCount;
+  const interp = parseSearchQuery(qraw);
+  const scopeIds = interp.filters.subjects.length ? interp.filters.subjects : (state.filters.subject ? [state.filters.subject] : QB.manifestOrder);
+  const http = location.protocol.indexOf('http') === 0;
+  if (http && scopeIds.every(id=>QB.searchIdx[id])){
+    return renderSearchPrebuilt(qraw, interp, shownCount);
+  }
+  if (http){
+    const missing = scopeIds.filter(id=>{ const ms = subjectById(id); return ms && !ms.loaded; });
+    if (missing.length) await Promise.all(missing.map(id=>ensureSubjectLoaded(id)));
+  }
+  return renderSearchLegacy(qraw, interp, shownCount);
+}
+
+function renderSearchLegacy(qraw, interpIn, shownCount){
+  const interp = interpIn || parseSearchQuery(qraw);
+  if (!shownCount || shownCount < 1) shownCount = 60;
+  const F = interp.filters;
+  const idx = buildSearchIndex();
+  const subjScope = state.filters.subject || "";
+  const searchable = QB.questions.length;
+  const scored = [];
+  QB.questions.forEach((qq, qi)=>{
+    if (subjScope && qq.subject !== subjScope) return;
+    if (!matchesFilters(qq)) return;
+    if (!structuredOk(qq, F)) return;
+    let score = 0, phraseHit = false;
+    if (interp.freeTokens.length){
+      const toks = idx.qTokens[qi];
+      if (interp.freeRaw && idx.fields[qi].includes(interp.freeRaw)){ score += 10; phraseHit = true; }
+      let anyHit = false;
+      for (const qt of interp.freeTokens){
+        if (toks.has(qt)){ score += 5; anyHit = true; continue; }
+        let hit = false;
+        if (qt.length >= 4){
+          for (const t of toks){ if (t.startsWith(qt)){ hit = true; break; } }
+          if (hit){ score += 2; anyHit = true; }
+        }
+        if (!hit && qt.length >= 6){
+          const cand = [...(idx.byLen.get(qt.length)||[]), ...(idx.byLen.get(qt.length-1)||[]), ...(idx.byLen.get(qt.length+1)||[])];
+          for (const ct of cand){ if (editDist1(qt, ct) && toks.has(ct)){ score += 1; anyHit = true; break; } }
+        }
+        if (score === 0 && !anyHit && !phraseHit) { /* token missed entirely */ }
+      }
+      if (!anyHit && !phraseHit) return;
+      if (phraseHit) score += 0; /* phrase bonus already added */
+    }
+    scored.push({q:qq, score, phraseHit});
+  });
+  scored.sort((a,b)=>{
+    if (b.score !== a.score) return b.score - a.score;
+    const sa = a.q.session || "", sb = b.q.session || "";
+    if (sa !== sb) return sa < sb ? 1 : -1;
+    const na = (subjectById(a.q.subject)||{}).name || a.q.subject, nb = (subjectById(b.q.subject)||{}).name || b.q.subject;
+    if (na !== nb) return na < nb ? -1 : 1;
+    return (parseInt(a.qNo||"0",10)||0) - (parseInt(b.qNo||"0",10)||0);
+  });
+  const phraseCount = scored.filter(x=>x.phraseHit).length;
+  practiceNavIds = scored.slice(0,shownCount).map(x=>x.q.id);
+  const shown = scored.slice(0, shownCount);
+  const activeLabels = activeFilterLabels();
+  const freeChip = interp.freeTokens.length ? [{kind:"text", label:"'"+interp.freeRaw+"'", raw:interp.freeRaw}] : [];
+  const allChips = interp.chips.concat(freeChip);
+  let html = '<div class="view-enter">'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> <span class="here">Search</span></p>'
+    + '<p class="eyebrow">Search</p>'
+    + '<h2>Results for <em>“'+esc(qraw)+'”</em></h2>'
+    + '<p class="lede">'+scored.length+' matches of '+searchable+' shown'+(interp.freeTokens.length ? ' — exact phrase '+phraseCount+' · stemmed '+(scored.length-phraseCount) : '')+'</p>'
+    + (allChips.length ? '<p class="filtersummary">Searching: '+allChips.map(c=>'<button type="button" class="chip" data-chipraw="'+esc(c.raw)+'" aria-label="Remove '+esc(c.label)+'">'+esc(c.label)+' ×</button>').join(" ") +'</p>' : '')
+    + (activeLabels.length ? '<p class="filtersummary">Finding: '+esc(activeLabels.join(" · "))+' — <button type="button" data-clear="all">clear finding</button></p>' : '')
+    + '<ul class="qlist" style="margin-top:14px">';
+  if (!scored.length){
+    html += '<li><p class="noresults">No matches.</p></li>';
+  }
+  for (const {q:qq} of shown){
+    const s = subjectById(qq.subject);
+    const st = statusOf(qq);
+    html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+qq.id+'" aria-label="Practise: '+esc(qq.prov)+'">'
+      + '<span><span class="qprov">'+esc(qq.prov)+' · <span class="tc">'+esc(qq.topic)+'</span> · '+esc(s?s.name:"")+(state.bookmarks.includes(qq.id)?' <span class="bmflag">★</span>':'')+'</span>'
+      + '<span class="qstem">'+esc(qq.parts[0]?qq.parts[0][1]:"")+'</span></span>'
+      + '<span class="qmeta"><span class="marks">'+qq.total+(qq.total===1?' mark':' marks')+'</span><br><span class="status '+st.cls+'" title="'+st.word+'">'+st.glyph+'</span> '+esc(st.word)+'<br><span style="font-style:italic;font-family:var(--serif);font-size:12px;text-transform:none;letter-spacing:0">'+esc(paperLabel(qq))+' · '+esc(qtypeOf(qq))+'<br>'+esc(diffLabel(diffOf(qq)))+' · '+esc(aoShort(qq))+'</span></span>'
+      + '</button></li>';
+  }
+  if (scored.length > shownCount){
+    html += '<p style="margin-top:18px"><button type="button" class="chip" data-showmore="1">Show more ('+shownCount+' of '+scored.length+')</button></p>';
+  }
+  html += '</ul></div>';
+  view.innerHTML = html;
+  marginEl.innerHTML = marginHome();
+  layoutEl.classList.remove("single");
+}
+
+/* ---------- render dispatcher ---------- */
+let renderGen = 0;
+async function render(){
+  if (!QB.loaded) return;
+  const gen = ++renderGen;
+  searchGen++; /* invalidate any in-flight search render */
+  route = parseHash();
+  setNav();
+  /* lazy-load the subject this route needs (deep-linked practice routes
+     load subjects in manifest order until the question is found) */
+  let needId = (route.name==="subject" || route.name==="topic" || route.name==="subjectQuestions") ? (route.subjectId || null) : null;
+  if (route.name==="practice" && !findQuestion(route.qid)){
+    for (const id of QB.manifestOrder){ await ensureSubjectLoaded(id); if (gen !== renderGen) return; if (findQuestion(route.qid)) break; }
+  }
+  if (route.name==="practice"){ const qq = findQuestion(route.qid); if (qq) needId = qq.subject; }
+  const needSubj = needId ? subjectById(needId) : null;
+  if (needSubj && !needSubj.loaded){
+    view.innerHTML = '<p class="noresults">Opening '+esc(needSubj.name)+'…</p>';
+    await ensureSubjectLoaded(needId);
+    if (gen !== renderGen) return;
+  }
+  if (route.name==="search"){
+    if (!route.q || !route.q.trim()){ go("#/"); return; }
+    if (location.protocol.indexOf('http') === 0){
+      const interp0 = parseSearchQuery(route.q);
+      const scopeIds = interp0.filters.subjects.length ? interp0.filters.subjects : (state.filters.subject ? [state.filters.subject] : QB.manifestOrder);
+      const missingIdx = scopeIds.filter(id=>!QB.searchIdx[id]);
+      if (missingIdx.length){
+        view.innerHTML = '<div class="view-enter"><p class="eyebrow">Search</p><p class="noresults">Searching library…</p></div>';
+        marginEl.innerHTML = "";
+        await Promise.all(missingIdx.map(id=>ensureSearchIndex(id)));
+        if (gen !== renderGen) return;
+        const stillIdx = scopeIds.filter(id=>!QB.searchIdx[id]);
+        if (stillIdx.length) await Promise.all(stillIdx.map(id=>ensureSearchIndex(id)));
+        if (gen !== renderGen) return;
+      }
+    }
+    await renderSearch(route.q);
+    if (gen !== renderGen) return;
+    updateFindStrip();
+    window.scrollTo({top:0});
+    return;
+  }
+  if (route.name==="home") renderHome();
+  else if (route.name==="subject") renderSubject(route.subjectId);
+  else if (route.name==="subjectQuestions") renderSubjectQuestions(route.subjectId);
+  else if (route.name==="topic") renderTopic(route.subjectId, route.topicCode);
+  else if (route.name==="practice") renderPractice(route.qid);
+  else if (route.name==="set") renderSet();
+  else if (route.name==="booklet") renderBooklet(route.subjectId);
+  else if (route.name==="progress") renderProgress();
+  else renderHome();
+  updateFindStrip();
+  window.scrollTo({top:0});
+}
+
+/* ================================================================
+   EVENTS
+   ================================================================ */
+function clearFinding(which){
+  if (which==="unit"){ state.filters.units = []; }
+  else {
+    state.filters.units = []; state.filters.topics = []; state.filters.level = "";
+    state.filters.paper = ""; state.filters.diff = ""; state.filters.status = "";
+  }
+  saveState();
+}
+document.addEventListener("click", (e)=>{
+  if (e.target.closest("#fUnitsBtn")){ openPanel = openPanel === "units" ? null : "units"; syncPanelVisibility(); return; }
+  if (e.target.closest("#fTopicsBtn")){ openPanel = openPanel === "topics" ? null : "topics"; syncPanelVisibility(); return; }
+  if (openPanel && !e.target.closest("#fUnitsWrap") && !e.target.closest("#fTopicsWrap")){ openPanel = null; syncPanelVisibility(); }
+  if (e.target.closest("#themeBtn")){ toggleTheme(); return; }
+  if (e.target.closest("#clearFilters")){ clearFinding("all"); render(); return; }
+  const t = e.target.closest("[data-goto],[data-nav],[data-level],[data-key],[data-selfmark],[data-bookmark],[data-settoggle],[data-setlevel],[data-clearset],[data-clear]");
+  if (!t) return;
+
+  if (t.hasAttribute("data-nav")){
+    const d = t.getAttribute("data-nav");
+    go(d==="progress" ? "#/progress" : (d==="set" ? "#/yourset" : "#/"));
+    return;
+  }
+  if (t.hasAttribute("data-level")){
+    setLevel(t.getAttribute("data-subject"), t.getAttribute("data-level"));
+    state.filters.level = levelBaseOf(t.getAttribute("data-level")) || "";
+    saveState();
+    renderSubject(t.getAttribute("data-subject")); updateFindStrip(); return;
+  }
+  if (t.hasAttribute("data-setlevel")){
+    const sid = t.getAttribute("data-subject");
+    if (!state.set[sid]) state.set[sid] = t.getAttribute("data-setlevel");
+    setLevel(sid, t.getAttribute("data-setlevel"));
+    renderSet(); return;
+  }
+  if (t.hasAttribute("data-settoggle")){
+    const sid = t.getAttribute("data-settoggle");
+    const s = subjectById(sid);
+    if (state.set[sid]) delete state.set[sid];
+    else if (s) state.set[sid] = levelOf(s);
+    saveState(); renderSet(); return;
+  }
+  if (t.hasAttribute("data-clearset")){
+    state.set = {}; saveState(); renderSet(); return;
+  }
+  if (t.hasAttribute("data-clear")){
+    clearFinding(t.getAttribute("data-clear")); render(); return;
+  }
+  if (t.hasAttribute("data-key")){
+    const qid = t.getAttribute("data-qid"), pi = t.getAttribute("data-key");
+    openKeys[qid] = openKeys[qid] || {};
+    openKeys[qid][pi] = !openKeys[qid][pi];
+    renderPractice(qid); return;
+  }
+  if (t.hasAttribute("data-selfmark")){
+    const qid = t.getAttribute("data-qid"), val = t.getAttribute("data-selfmark"), pi = t.getAttribute("data-part");
+    const key = qid+"#"+pi;
+    state.marksPart[key] = (state.marksPart[key]===val) ? "" : val;
+    if (!state.marksPart[key]) delete state.marksPart[key];
+    saveState(); renderPractice(qid); return;
+  }
+  if (t.hasAttribute("data-bookmark")){
+    const qid = t.getAttribute("data-bookmark");
+    const i = state.bookmarks.indexOf(qid);
+    if (i>=0) state.bookmarks.splice(i,1); else state.bookmarks.push(qid);
+    saveState(); renderPractice(qid); return;
+  }
+  if (t.hasAttribute && t.hasAttribute("data-showmore")){
+    renderSearch(route.q || "", (searchShownCount || 60) + 60);
+    return;
+  }
+  if (t.classList && t.classList.contains("chip")){
+    const rawTerm = t.getAttribute("data-chipraw") || "";
+    const cur = (route.name === "search" ? (route.q || "") : "");
+    let next = cur;
+    const low = cur.toLowerCase();
+    const idx = low.indexOf(rawTerm.toLowerCase());
+    if (idx >= 0) next = (cur.slice(0, idx) + " " + cur.slice(idx + rawTerm.length)).replace(/\s+/g," ").trim();
+    if (next) go("#/search?q=" + encodeURIComponent(next)); else go("#/");
+    return;
+  }
+  const dest = t.getAttribute("data-goto");
+  if (dest==="home"){ go("#/"); }
+  else if (dest==="set"){ go("#/yourset"); }
+  else if (dest==="subject"){ go("#/subject/"+t.getAttribute("data-subject")); }
+  else if (dest==="topic"){ go("#/topic/"+t.getAttribute("data-subject")+"/"+encodeURIComponent(t.getAttribute("data-topic"))); }
+  else if (dest==="practice"){ const qid=t.getAttribute("data-qid"); if (qid) go("#/practice/"+qid); }
+  else if (dest==="booklet"){ go("#/booklet/"+t.getAttribute("data-subject")); }
+  else if (dest==="subjectQuestions"){ go("#/subject/"+t.getAttribute("data-subject")+"/questions"); }
+  else if (dest==="paperjump"){
+    const sid = t.getAttribute("data-subject"), pap = t.getAttribute("data-paper");
+    const s = subjectById(sid);
+    if (s){
+      state.filters.subject = sid; state.filters.paper = pap; state.filters.units = []; state.filters.topics = [];
+      const first = visibleTopics(s, levelOf(s))[0];
+      saveState();
+      if (first) go("#/topic/"+sid+"/"+encodeURIComponent(first.code)); else go("#/subject/"+sid);
+    }
+  }
+});
+
+/* finding-strip selects */
+document.addEventListener("change", (e)=>{
+  const sel = e.target;
+  if (sel && sel.classList && sel.classList.contains("fcheck")){
+    const kind = sel.getAttribute("data-kind"), val = sel.value;
+    const arr = kind === "unit" ? state.filters.units : state.filters.topics;
+    const i = arr.indexOf(val);
+    if (sel.checked && i<0) arr.push(val); else if (!sel.checked && i>=0) arr.splice(i,1);
+    const subj0 = stripSubject();
+    if (subj0){
+      const order = subj0.topics.map(t=>kind==="unit" ? unitOf(t) : t.code);
+      arr.sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+    }
+    saveState(); render(); return;
+  }
+  if (!sel || !sel.id || sel.id.indexOf("f")!==0) return;
+  const subj = stripSubject();
+  if (sel.id==="fSubject"){
+    state.filters.subject = sel.value; state.filters.units = []; state.filters.topics = [];
+    openPanel = null;
+    saveState();
+    if (sel.value) go("#/subject/"+sel.value); else go("#/");
+    return;
+  }
+  if (sel.id==="fLevel"){
+    state.filters.level = sel.value;
+    if (subj && sel.value){
+      const lv = genericToSubjectLevel(subj, sel.value);
+      if (lv) setLevel(subj.id, lv);
+    }
+    saveState(); render(); return;
+  }
+  if (sel.id==="fPaper"){ state.filters.paper = sel.value; saveState(); render(); return; }
+  if (sel.id==="fDiff"){ state.filters.diff = sel.value; saveState(); render(); return; }
+  if (sel.id==="fStatus"){ state.filters.status = sel.value; saveState(); render(); return; }
+});
+
+/* per-part working boxes — save on input, debounced */
+let workTimer = null;
+document.addEventListener("input", (e)=>{
+  const el = e.target;
+  if (!el.classList || !el.classList.contains("pwork")) return;
+  const key = el.getAttribute("data-qid")+"#"+el.getAttribute("data-part");
+  const partEl = el.closest ? el.closest(".part") : null;
+  const note = partEl ? partEl.querySelector(".savednote") : null;
+  if (note) note.textContent = "Saving…";
+  clearTimeout(workTimer);
+  workTimer = setTimeout(()=>{
+    state.workParts[key] = el.value;
+    saveState();
+    if (note) note.textContent = "Saved ✓";
+  }, 350);
+});
+
+/* global search: debounced live (≥3 chars) + Enter; syncs with home search */
+let gSearchTimer = null;
+document.addEventListener("input", (e)=>{
+  if (e.target.id !== "gSearch") return;
+  const v = e.target.value;
+  clearTimeout(gSearchTimer);
+  gSearchTimer = setTimeout(()=>{
+    const qv = v.trim();
+    if (qv.length >= 3){
+      const dest = "#/search?q=" + encodeURIComponent(qv);
+      if (location.hash !== dest) go(dest); else render();
+    } else if (!qv && route.name === "search"){ go("#/"); }
+  }, 250);
+});
+document.addEventListener("keydown", (e)=>{
+  if (e.target.id === "gSearch" && e.key === "Enter"){
+    e.preventDefault();
+    const qv = e.target.value.trim();
+    if (qv){
+      const dest = "#/search?q=" + encodeURIComponent(qv);
+      if (location.hash !== dest) go(dest); else render();
+    }
+  }
+});
+
+/* keyboard: / focuses search, d toggles evening paper, Esc clears/goes home */
+document.addEventListener("keydown", (e)=>{
+  const el = e.target;
+  const typing = el && (el.tagName==="INPUT" || el.tagName==="TEXTAREA" || el.tagName==="SELECT" || el.isContentEditable);
+  if (e.key==="/" && !typing){
+    e.preventDefault();
+    const g = document.getElementById("gSearch");
+    if (g){ g.focus(); g.select(); }
+    else { const i=document.getElementById("searchInput"); if (i){ i.focus(); i.select(); } }
+    return;
+  }
+  if ((e.key==="d" || e.key==="D") && !typing){ toggleTheme(); return; }
+  if (e.key==="Escape" && openPanel){ openPanel = null; syncPanelVisibility(); return; }
+  if (e.key==="Escape" && typing && el.id==="searchInput"){
+    homeQuery=""; renderHome(); updateFindStrip();
+    const i=document.getElementById("searchInput"); if (i) i.focus();
+  }
+  if (e.key==="Escape" && typing && el.id==="gSearch"){
+    el.value = "";
+    if (route.name==="search") go("#/");
+    el.focus();
+  }
+});
+
+window.addEventListener("hashchange", render);
+
+(async()=>{
+  const clerkInit = ClerkAuth.init(); /* http(s): gate until signed in; file://: local-only note */
+  await loadData();
+  if (!QB.loaded){
+    view.innerHTML = '<div class="view-enter"><p class="eyebrow">The Question Book</p><h1>Questions unavailable</h1><p class="lede">Serve this folder over HTTP — see README.</p></div>';
+    marginEl.innerHTML = "";
+    return;
+  }
+  render();
+  await clerkInit;
+  if (ClerkAuth.ready && ClerkAuth.user) SyncStore.enableAndPull();
+})();
+</script>
+</body>
+</html>

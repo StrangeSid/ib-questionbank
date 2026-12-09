@@ -1,0 +1,10 @@
+{
+  "name": "the-question-book",
+  "private": true,
+  "version": "1.0.0",
+  "description": "The Question Book — IB past-paper practice (exams.sidevv.xyz). Static site, no build step.",
+  "scripts": {
+    "serve": "python3 -m http.server 8000",
+    "deploy": "wrangler pages deploy . --project-name=ib-questionbook"
+  }
+}
