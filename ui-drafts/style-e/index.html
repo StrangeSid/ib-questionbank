@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus — IB practice (Draft E)</title>
+<script>
+/* theme before first paint */
+try{var t=localStorage.getItem('focusE-theme-v1');if(t)document.documentElement.dataset.theme=t;}catch(e){}
+</script>
+<style>
+:root{
+  --bg:#f6f4ee; --panel:#fffdf8; --panel2:#efece2; --ink:#211e19; --dim:#716c5f;
+  --line:#cfc8b4; --hair:#e4dfd0; --accent:#a34a24; --on-accent:#fff7ee;
+  --accent-soft:#f4e3d3; --got:#3e7a4c; --got-soft:#e1ecdc; --miss-soft:#f7e4d7;
+  --radius:10px; --shadow:0 10px 30px rgba(33,30,25,.14);
+}
+html[data-theme="dark"]{
+  --bg:#242320; --panel:#2d2c28; --panel2:#35342f; --ink:#ede8db; --dim:#aaa28f;
+  --line:#4d4b42; --hair:#3c3b35; --accent:#e0955f; --on-accent:#2a1d11;
+  --accent-soft:#4c3928; --got:#93cba0; --got-soft:#2f4634; --miss-soft:#4d3629;
+  --shadow:0 10px 30px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:17px; line-height:1.55; -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--accent-soft)}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- slim top bar ---------- */
+header.bar{
+  position:sticky;top:0;z-index:30;background:var(--bg);
+  border-bottom:1px solid var(--hair);
+}
+.bar-row{display:flex;align-items:flex-end;gap:10px;padding:10px 16px 8px;max-width:1240px;margin:0 auto}
+.bar-row.sub{padding:2px 16px 10px;align-items:center;flex-wrap:wrap;row-gap:6px}
+.brand{flex:0 0 auto;padding-bottom:5px;line-height:1.1}
+.brand b{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.brand span{display:block;font-size:10.5px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;margin-top:2px}
+.controls{display:flex;gap:8px;flex:1;min-width:0;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.controls::-webkit-scrollbar{display:none}
+.ctl{flex:0 0 auto;display:flex;flex-direction:column;gap:2px}
+.ctl>span{font-size:9.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);padding-left:2px}
+.selwrap{position:relative}
+.selwrap::after{content:"▾";position:absolute;right:9px;top:50%;transform:translateY(-52%);font-size:11px;color:var(--dim);pointer-events:none}
+select{
+  appearance:none;-webkit-appearance:none;font:inherit;font-size:14.5px;color:var(--ink);
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;
+  padding:7px 26px 7px 10px;max-width:190px;cursor:pointer;
+}
+select:hover{border-color:var(--dim)}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{padding:7px 11px;font-size:14px;color:var(--dim);border-right:1px solid var(--hair)}
+.seg button:last-child{border-right:none}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:600}
+html[data-theme="dark"] .seg button[aria-pressed="true"]{background:var(--ink);color:#242320}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+.bar-actions{flex:0 0 auto;display:flex;gap:8px;padding-bottom:2px}
+.pillbtn{
+  display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;
+  border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 13px;white-space:nowrap;
+}
+.pillbtn:hover{border-color:var(--ink)}
+.pillbtn.accent{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.pillbtn.accent:hover{filter:brightness(1.07)}
+.iconbtn{
+  width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);
+  display:inline-flex;align-items:center;justify-content:center;font-size:17px;flex:0 0 auto;
+}
+.iconbtn:hover{border-color:var(--ink)}
+.sub-left{flex:1;min-width:200px;font-size:13px;color:var(--dim)}
+.sub-left b{color:var(--ink);font-weight:600}
+.tag{
+  display:inline-block;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  border:1px solid var(--accent);color:var(--accent);border-radius:4px;padding:1px 5px;margin-left:7px;vertical-align:1px;
+}
+.viewlinks{display:flex;gap:4px;align-items:center}
+.viewlinks button{font-size:13.5px;color:var(--dim);padding:5px 9px;border-radius:6px}
+.viewlinks button:hover{color:var(--ink)}
+.viewlinks button[aria-current="page"]{color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:5px}
+.searchbox{position:relative;flex:0 1 230px;min-width:150px}
+.searchbox input{
+  width:100%;font:inherit;font-size:13.5px;color:var(--ink);background:var(--panel);
+  border:1px solid var(--line);border-radius:999px;padding:6px 30px 6px 12px;
+}
+.searchbox input::placeholder{color:var(--dim)}
+.searchbox kbd{
+  position:absolute;right:9px;top:50%;transform:translateY(-50%);font-family:inherit;font-size:11px;color:var(--dim);
+  border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--panel2);
+}
+.qprogress{height:3px;background:var(--hair)}
+.qprogress i{display:block;height:100%;background:var(--accent);transition:width .25s ease}
+
+/* ---------- practice ---------- */
+main{max-width:760px;margin:0 auto;padding:26px 20px 90px}
+.qwrap{animation:none}
+@media (prefers-reduced-motion:reduce){.qprogress i{transition:none}}
+h1.stem{font-size:1.42rem;line-height:1.45;font-weight:600;letter-spacing:-.005em;margin:6px 0 4px;white-space:pre-line}
+.qmeta{font-size:13.5px;color:var(--dim);margin:0 0 18px}
+.qmeta .dot{margin:0 5px;opacity:.6}
+.statuschip{font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:1px}
+.statuschip.none{background:var(--panel2);color:var(--dim)}
+.statuschip.part{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.statuschip.got{background:var(--got-soft);color:var(--got)}
+.statuschip.missed{background:var(--miss-soft);color:var(--accent)}
+.part{border-top:1px solid var(--hair);padding:16px 0 4px}
+.part:first-of-type{border-top:none}
+.part-head{display:flex;align-items:baseline;gap:10px}
+.plab{font-weight:700;font-size:1.05rem}
+.pmarks{font-size:12.5px;color:var(--dim)}
+.ptext{margin:5px 0 10px;font-size:1.07rem;white-space:pre-line}
+.scheme{
+  background:var(--panel);border:1px solid var(--hair);border-left:3px solid var(--accent);
+  border-radius:0 var(--radius) var(--radius) 0;padding:12px 15px;margin:4px 0 12px;
+}
+.scheme .slabel{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:5px}
+.scheme p{margin:0;font-size:1rem;white-space:pre-line}
+.part-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.revealbtn{font-size:13.5px;font-weight:600;color:var(--accent);padding:4px 2px;text-decoration:underline;text-underline-offset:3px}
+.revealbtn:hover{color:var(--ink)}
+.markbtns{margin-left:auto;display:flex;gap:6px}
+.markbtn{font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;color:var(--dim)}
+.markbtn:hover{border-color:var(--ink);color:var(--ink)}
+.markbtn.is-got{background:var(--got-soft);border-color:var(--got);color:var(--got)}
+.markbtn.is-missed{background:var(--miss-soft);border-color:var(--accent);color:var(--accent)}
+.workbox{margin-top:22px}
+.workbox label{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:7px}
+.workbox textarea{
+  width:100%;min-height:150px;resize:vertical;font:inherit;font-size:1.02rem;line-height:1.6;color:var(--ink);
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;
+}
+.workbox textarea::placeholder{color:var(--dim)}
+.workhint{font-size:12.5px;color:var(--dim);margin:6px 2px 0}
+.qnav{display:flex;gap:10px;margin-top:28px;align-items:center}
+.qnav .prevbtn{font-size:15px;font-weight:600;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:11px 18px}
+.qnav .prevbtn:disabled{opacity:.35;cursor:not-allowed}
+.qnav .nextbtn{margin-left:auto;font-size:15px;font-weight:700;border-radius:999px;padding:12px 24px;background:var(--ink);color:var(--bg)}
+html[data-theme="dark"] .qnav .nextbtn{color:#242320}
+.qnav .nextbtn:disabled{background:var(--panel2);color:var(--dim);cursor:default}
+.qnav .nextbtn:not(:disabled):hover{background:var(--accent);color:var(--on-accent)}
+.endnote{font-size:13px;color:var(--dim);margin-top:26px;text-align:center}
+.empty{border:1px dashed var(--line);border-radius:var(--radius);padding:36px 24px;text-align:center;color:var(--dim)}
+.empty b{color:var(--ink);display:block;font-size:1.1rem;margin-bottom:6px}
+.empty button{margin-top:14px}
+.samplefoot{font-size:12px;color:var(--dim);margin-top:34px;border-top:1px solid var(--hair);padding-top:12px}
+
+/* ---------- topics / progress (deliberately bare) ---------- */
+h2.viewtitle{font-size:1.5rem;margin:4px 0 4px;letter-spacing:-.01em}
+.viewsub{color:var(--dim);font-size:14.5px;margin:0 0 22px;max-width:56ch}
+.unitgroup{margin-bottom:18px}
+.unitgroup>h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.13em;color:var(--dim);margin:0 0 4px}
+.topicrow{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 10px;
+  border-bottom:1px solid var(--hair);border-radius:6px;
+}
+.topicrow:hover{background:var(--panel)}
+.topicrow .tcode{font-weight:700;flex:0 0 2.6em;color:var(--accent)}
+html[data-theme="dark"] .topicrow .tcode{color:var(--accent)}
+.topicrow .tname{flex:1;font-size:16px}
+.topicrow .tcount{font-size:12.5px;color:var(--dim);white-space:nowrap}
+.topicrow .tdot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;background:var(--line)}
+.topicrow .tdot.got{background:var(--got)}
+.topicrow .tdot.missed{background:var(--accent)}
+.topicrow .tdot.mixed{background:linear-gradient(90deg,var(--got) 50%,var(--accent) 50%)}
+.topicrow{cursor:pointer}
+.hitrow{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;padding:9px 10px;border-bottom:1px solid var(--hair);font-size:14.5px;border-radius:6px}
+.hitrow:hover{background:var(--panel)}
+.hitrow .hprov{color:var(--dim);font-size:12.5px;white-space:nowrap}
+.statrow{display:flex;gap:12px;margin:8px 0 26px;flex-wrap:wrap}
+.stat{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--hair);border-radius:var(--radius);padding:14px 16px}
+.stat b{font-size:1.7rem;display:block;line-height:1.1}
+.stat span{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em}
+.weakrow{display:flex;align-items:center;gap:12px;padding:12px 10px;border-bottom:1px solid var(--hair)}
+.weakrow .tcode{font-weight:700;color:var(--accent);flex:0 0 2.6em}
+.weakbar{flex:1;height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;display:flex;min-width:70px}
+.weakbar i{display:block;height:100%;background:var(--got)}
+.weakbar em{display:block;height:100%;background:var(--accent);flex:none}
+.weakrow .wcounts{font-size:12.5px;color:var(--dim);white-space:nowrap}
+.textbtn{font-size:13.5px;font-weight:600;color:var(--accent);text-decoration:underline;text-underline-offset:3px;padding:4px 2px}
+.plainnote{color:var(--dim);font-size:14px;border:1px dashed var(--line);border-radius:var(--radius);padding:22px;text-align:center}
+
+/* ---------- subject picker sheet ---------- */
+.sheet{
+  position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;display:none;
+}
+.sheet.open{display:block}
+.sheet-inner{max-width:760px;margin:0 auto;padding:28px 20px 60px}
+.sheet-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:6px}
+.sheet-head h2{font-size:1.5rem;margin:0;flex:1}
+.sheet-sub{color:var(--dim);font-size:14.5px;margin:0 0 22px;max-width:60ch}
+.subjectcard{border:1px solid var(--hair);border-radius:var(--radius);background:var(--panel);padding:14px 16px;margin-bottom:10px}
+.subjectcard .sc-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.subjectcard .sc-name{font-weight:700;font-size:16.5px}
+.subjectcard .sc-note{font-size:12.5px;color:var(--dim)}
+.levelchips{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+.lchip{font-size:13.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--dim);background:var(--panel)}
+.lchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.sheet-foot{display:flex;gap:10px;margin-top:24px;align-items:center;flex-wrap:wrap}
+.sheet-foot .keepnote{font-size:13px;color:var(--dim);flex:1;min-width:180px}
+
+.toast{
+  position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);z-index:60;opacity:0;pointer-events:none;
+  background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;border-radius:999px;padding:11px 20px;
+  box-shadow:var(--shadow);transition:.22s ease;max-width:min(92vw,560px);text-align:center;
+}
+html[data-theme="dark"] .toast{color:#242320}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:640px){
+  body{font-size:16.5px}
+  .bar-row{padding:10px 12px 6px;gap:8px;flex-wrap:wrap}
+  .bar-row.sub{padding:2px 12px 9px}
+  .brand span{display:none}
+  .brand b{font-size:17px}
+  .bar-actions{margin-left:auto}
+  .controls{order:5;flex:1 1 100%;padding-top:2px}
+  select{font-size:14px;max-width:168px}
+  main{padding:20px 16px 80px}
+  h1.stem{font-size:1.28rem}
+  .searchbox{flex-basis:100%;order:5}
+  .sub-left{flex-basis:100%;order:4}
+  .viewlinks{order:3}
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="bar-row">
+    <div class="brand"><b>Focus</b><span>IB practice</span></div>
+    <div class="controls" id="controls">
+      <div class="ctl"><span id="lb-subject">Subject</span>
+        <div class="selwrap"><select id="f-subject" aria-labelledby="lb-subject"></select></div>
+      </div>
+      <div class="ctl"><span id="lb-unit">Unit</span>
+        <div class="selwrap"><select id="f-unit" aria-labelledby="lb-unit"></select></div>
+      </div>
+      <div class="ctl"><span id="lb-topic">Topic</span>
+        <div class="selwrap"><select id="f-topic" aria-labelledby="lb-topic"></select></div>
+      </div>
+      <div class="ctl"><span>Level</span>
+        <div class="seg" id="f-level" role="group" aria-label="Level">
+          <button type="button" data-level="All">All</button>
+          <button type="button" data-level="SL">SL</button>
+          <button type="button" data-level="HL">HL</button>
+        </div>
+      </div>
+      <div class="ctl"><span id="lb-paper">Paper</span>
+        <div class="selwrap"><select id="f-paper" aria-labelledby="lb-paper">
+          <option>All papers</option><option>Paper 1</option><option>Paper 2</option>
+        </select></div>
+      </div>
+      <div class="ctl"><span id="lb-diff">Difficulty</span>
+        <div class="selwrap"><select id="f-diff" aria-labelledby="lb-diff">
+          <option>All levels</option><option>Foundation</option><option>Core</option><option>Stretch</option>
+        </select></div>
+      </div>
+    </div>
+    <div class="bar-actions">
+      <button class="pillbtn" id="btn-subjects" type="button">My subjects</button>
+      <button class="iconbtn" id="btn-theme" type="button" aria-label="Toggle dark mode" title="Dark / light">☾</button>
+    </div>
+  </div>
+  <div class="bar-row sub">
+    <div class="sub-left" id="queue-meta">Practice</div>
+    <div class="viewlinks" role="navigation" aria-label="Views">
+      <button type="button" data-view="practice" aria-current="page">Practice</button>
+      <button type="button" data-view="topics">Topics</button>
+      <button type="button" data-view="progress">Progress</button>
+    </div>
+    <div class="searchbox">
+      <label class="vh" for="search">Search questions</label>
+      <input id="search" type="search" placeholder="Search, then Enter…" autocomplete="off">
+      <kbd>/</kbd>
+    </div>
+  </div>
+  <div class="qprogress"><i id="qprogress-fill" style="width:0%"></i></div>
+</header>
+
+<main id="main"></main>
+
+<!-- subject combination picker -->
+<section class="sheet" id="picker" aria-label="Choose my subjects">
+  <div class="sheet-inner">
+    <div class="sheet-head">
+      <h2>My subjects</h2>
+      <button class="pillbtn accent" id="picker-done" type="button">Done</button>
+    </div>
+    <p class="sheet-sub">Tap the levels you take. This sets what the top bar offers and where new queues start.
+      Ab initio is SL only. Hindi B has no ab initio — that is deliberate, not an omission.</p>
+    <div id="picker-body"></div>
+    <div class="sheet-foot">
+      <span class="keepnote" id="picker-count"></span>
+      <button class="pillbtn" id="picker-reset" type="button">Reset to sample combination</button>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ================= sample data (invented for this draft) ================= */
+var SUBJECTS=[
+ {id:"maths-aa",name:"Mathematics AA",note:"Group 5",courses:["SL","HL"],units:[
+   {name:"1 · Number & algebra",topics:[["1.1","Number skills"],["1.2","Exponents & logs"],["1.3","Sequences & series"]]},
+   {name:"2 · Functions",topics:[["2.1","Functions & graphs"],["2.2","Transformations"],["2.3","Modelling"]]},
+   {name:"3 · Geometry & trig",topics:[["3.1","Geometry"],["3.2","Trig ratios"],["3.3","Trig functions & equations"]]},
+   {name:"4 · Statistics & prob.",topics:[["4.1","Statistics"],["4.2","Probability"]]},
+   {name:"5 · Calculus",topics:[["5.1","Differentiation"],["5.2","Integration"],["5.3","Volumes & optimisation"]]}]},
+ {id:"maths-ai",name:"Mathematics AI",note:"Group 5",courses:["SL","HL"],units:[
+   {name:"1 · Number & algebra",topics:[["1.1","Number skills"],["1.2","Financial maths"],["1.3","Sequences"]]},
+   {name:"2 · Functions",topics:[["2.1","Functions & graphs"],["2.2","Modelling"]]},
+   {name:"3 · Geometry & trig",topics:[["3.1","Geometry"],["3.2","Trig"]]},
+   {name:"4 · Statistics & prob.",topics:[["4.1","Statistics"],["4.2","Probability"]]}]},
+ {id:"english-lit",name:"English A · Literature",note:"Group 1",courses:["SL","HL"],units:[
+   {name:"1 · Texts & contexts",topics:[["1.1","Poetry collections"],["1.2","Prose fiction"],["1.3","Drama"]]},
+   {name:"2 · Literary forms",topics:[["2.1","Narrative voice"],["2.2","Imagery & metaphor"]]},
+   {name:"3 · Wider reading",topics:[["3.1","Critical readings"]]}]},
+ {id:"english-langlit",name:"English A · Lang & Lit",note:"Group 1",courses:["SL","HL"],units:[
+   {name:"1 · Reading",topics:[["1.1","Unseen prose"],["1.2","Unseen poetry"]]},
+   {name:"2 · Language & context",topics:[["2.1","Audience & purpose"],["2.2","Tone & register"]]},
+   {name:"3 · Visual texts",topics:[["3.1","Advertising & media"]]}]},
+ {id:"french-b",name:"French B",note:"Group 2",courses:["SL","HL"],units:[
+   {name:"1 · Communication",topics:[["1.1","Everyday situations"],["1.2","Media & news"]]},
+   {name:"2 · Global issues",topics:[["2.1","Environment"],["2.2","Education & work"]]},
+   {name:"3 · Culture",topics:[["3.1","Francophone cultures"]]}]},
+ {id:"french-ab",name:"French ab initio",note:"Group 2 · SL only",courses:["SL"],units:[
+   {name:"1 · Everyday life",topics:[["1.1","Family & home"],["1.2","School"]]},
+   {name:"2 · Free time",topics:[["2.1","Hobbies & sport"]]},
+   {name:"3 · Travel",topics:[["3.1","Holidays & transport"]]}]},
+ {id:"spanish-b",name:"Spanish B",note:"Group 2",courses:["SL","HL"],units:[
+   {name:"1 · Communication",topics:[["1.1","Everyday situations"],["1.2","Media & news"]]},
+   {name:"2 · Global issues",topics:[["2.1","Environment"],["2.2","Education & work"]]},
+   {name:"3 · Culture",topics:[["3.1","Hispanic cultures"]]}]},
+ {id:"spanish-ab",name:"Spanish ab initio",note:"Group 2 · SL only",courses:["SL"],units:[
+   {name:"1 · Everyday life",topics:[["1.1","Family & home"],["1.2","School"]]},
+   {name:"2 · Free time",topics:[["2.1","Hobbies & sport"]]},
+   {name:"3 · Travel",topics:[["3.1","Holidays & transport"]]}]},
+ {id:"german-b",name:"German B",note:"Group 2",courses:["SL","HL"],units:[
+   {name:"1 · Communication",topics:[["1.1","Everyday situations"],["1.2","Media & news"]]},
+   {name:"2 · Global issues",topics:[["2.1","Environment"],["2.2","Education & work"]]},
+   {name:"3 · Culture",topics:[["3.1","German-speaking cultures"]]}]},
+ {id:"german-ab",name:"German ab initio",note:"Group 2 · SL only",courses:["SL"],units:[
+   {name:"1 · Everyday life",topics:[["1.1","Family & home"],["1.2","School"]]},
+   {name:"2 · Free time",topics:[["2.1","Hobbies & sport"]]},
+   {name:"3 · Travel",topics:[["3.1","Holidays & transport"]]}]},
+ {id:"hindi-b",name:"Hindi B",note:"Group 2 · B only — no ab initio",courses:["SL","HL"],units:[
+   {name:"1 · Communication",topics:[["1.1","Everyday situations"],["1.2","Media & news"]]},
+   {name:"2 · Global issues",topics:[["2.1","Environment"],["2.2","Education & work"]]},
+   {name:"3 · Culture",topics:[["3.1","Hindi-speaking cultures"]]}]},
+ {id:"economics",name:"Economics",note:"Group 3",courses:["SL","HL"],units:[
+   {name:"1 · Introduction",topics:[["1.1","Scarcity & choice"],["1.2","Demand & supply"],["1.3","Elasticity"]]},
+   {name:"2 · Microeconomics",topics:[["2.1","Market failure"],["2.2","Firms & pricing"]]},
+   {name:"3 · Macroeconomics",topics:[["3.1","National income"],["3.2","Inflation & unemployment"],["3.3","International trade"]]}]},
+ {id:"business",name:"Business Management",note:"Group 3",courses:["SL","HL"],units:[
+   {name:"1 · Introduction",topics:[["1.1","Business activity"],["1.2","Stakeholders"]]},
+   {name:"2 · Human resources",topics:[["2.1","Motivation"]]},
+   {name:"3 · Finance & accounts",topics:[["3.1","Break-even analysis"],["3.2","Ratios"]]}]},
+ {id:"physics",name:"Physics",note:"Group 4",courses:["SL","HL"],units:[
+   {name:"A · Space & motion",topics:[["A.1","Kinematics"],["A.2","Forces & momentum"]]},
+   {name:"B · Thermal & particles",topics:[["B.1","Thermal energy"],["B.2","Particle model"]]},
+   {name:"C · Waves",topics:[["C.1","Travelling waves"],["C.2","Wave phenomena"]]},
+   {name:"D · Fields",topics:[["D.1","Gravitational fields"]]},
+   {name:"E · Nuclear",topics:[["E.1","Structure of the atom"]]}]},
+ {id:"chemistry",name:"Chemistry",note:"Group 4",courses:["SL","HL"],units:[
+   {name:"1 · Stoichiometric rel.",topics:[["1.1","Mole concept"],["1.2","Empirical formulae"]]},
+   {name:"2 · Atomic structure",topics:[["2.1","Electronic configuration"]]},
+   {name:"3 · Periodicity",topics:[["3.1","Periodic trends"]]},
+   {name:"5 · Energetics",topics:[["5.1","Enthalpy changes"]]},
+   {name:"6 · Kinetics",topics:[["6.1","Rates of reaction"]]}]},
+ {id:"cs",name:"Computer Science",note:"Group 3/4",courses:["SL","HL"],units:[
+   {name:"1 · System fundamentals",topics:[["1.1","Hardware & architecture"],["1.2","Logic & Boolean algebra"]]},
+   {name:"2 · Computer organisation",topics:[["2.1","Operating systems"]]}]},
+ {id:"psychology",name:"Psychology",note:"Group 3",courses:["SL","HL"],units:[
+   {name:"1 · Cognitive & biological",topics:[["1.1","Cognitive processes"],["1.2","Biological approaches"]]},
+   {name:"2 · Learning",topics:[["2.1","Classical conditioning"]]},
+   {name:"3 · Research",topics:[["3.1","Experimental design"]]}]},
+ {id:"biology",name:"Biology",note:"Group 4",courses:["SL","HL"],units:[
+   {name:"A · Molecular biology",topics:[["A.1","Enzymes"],["A.2","Structure of water"]]},
+   {name:"B · Cell biology",topics:[["B.1","Cell structure"],["B.2","Mitosis"]]},
+   {name:"C · Ecology & evolution",topics:[["C.1","Ecosystems"],["C.2","Natural selection"]]}]}
+];
+function subj(id){return SUBJECTS.filter(function(s){return s.id===id})[0]}
+function topicInfo(sid,code){
+  var s=subj(sid); if(!s) return {unit:"",name:code||""};
+  for(var i=0;i<s.units.length;i++){var u=s.units[i];
+    for(var j=0;j<u.topics.length;j++) if(u.topics[j][0]===code) return {unit:u.name,name:u.topics[j][1]};}
+  return {unit:"",name:code||""};
+}
+/* parts: [label, text, marks, markscheme] */
+var QUESTIONS=[
+ {id:"aa-int1",subject:"maths-aa",topic:"5.2",level:"HL",paper:"Paper 1",difficulty:"Core",prov:"May 2023 · TZ2 · P1 Q4",marks:7,
+  stem:"Let f(x) = 3x² − 6x + 2.",
+  parts:[
+   ["(a)","Find ∫₀² f(x) dx.",3,"∫₀² f(x) dx = [x³ − 3x² + 2x]₀²\n= (8 − 12 + 4) − 0 = 0.\n\nAward markscheme credit for the antiderivative and for substituting both limits, even if the final value is wrong."],
+   ["(b)","Hence explain why the area enclosed between the curve y = f(x) and the x-axis on [0, 2] is not 0. Find that area.",4,"f crosses the axis where x² − 2x + ⅔ = 0, i.e. x = 1 ± 1/√3 ≈ 0.42 and 1.58.\nThe signed areas cancel. Area = |∫₀^0.42| + |∫₀.₄₂^1.58| + |∫₁.₅₈²| ≈ 1.15 + 1.54 + 1.15 ≈ 3.85 square units.\n\nAccept answers in any exact form that evaluates to ≈ 3.8."]]},
+ {id:"aa-int2",subject:"maths-aa",topic:"5.2",level:"HL",paper:"Paper 2",difficulty:"Stretch",prov:"Nov 2022 · TZ1 · P2 Q7",marks:6,
+  stem:"The region R is bounded by y = √x, the x-axis, and the line x = 4. R is rotated about the x-axis to form a solid of revolution.",
+  parts:[
+   ["(a)","Show that the volume of the solid is 8π.",3,"V = π∫₀⁴ (√x)² dx = π∫₀⁴ x dx (since (√x)² = x)\n= π[x²/2]₀⁴ = π(16/2 − 0) = 8π.\n\nCredit the method (π∫y² dx) even if the arithmetic slips."],
+   ["(b)","The same region is now rotated about the line y = 2. Write down, without evaluating, an integral for this volume.",3,"V = π∫₀⁴ (2 − √x)² dx, using radius = distance from y = 2 to the curve.\n\nNo evaluation needed — the point tested is choosing the radius, not integrating."]]},
+ {id:"aa-diff1",subject:"maths-aa",topic:"5.1",level:"Both",paper:"Paper 1",difficulty:"Core",prov:"Nov 2023 · TZ1 · P1 Q6",marks:6,
+  stem:"Let g(x) = x³ − 3x² − 9x + 5.",
+  parts:[
+   ["(a)","Find the coordinates of the stationary points of g, and determine their nature.",4,"g′(x) = 3x² − 6x − 9 = 3(x − 3)(x + 1).\nStationary at x = 3 and x = −1.\ng(3) = −22 → local minimum at (3, −22).\ng(−1) = 10 → local maximum at (−1, 10).\nSecond derivative or sign test both accepted."],
+   ["(b)","State the range of values of k for which the equation g(x) = k has three distinct real solutions.",2,"Graph crosses y = k three times only between the turning values:\n−22 < k < 10.\nEndpoints give a repeated root, so they are excluded."]]},
+ {id:"aa-func1",subject:"maths-aa",topic:"2.1",level:"Both",paper:"Paper 1",difficulty:"Foundation",prov:"May 2024 · TZ2 · P1 Q2",marks:4,
+  stem:"Let f(x) = 2x + 3 and g(x) = x² − 1.",
+  parts:[
+   ["(a)","Find g(f(2)).",2,"f(2) = 7, so g(f(2)) = g(7) = 49 − 1 = 48.\n\nInside function first — most slips here come from applying g first."],
+   ["(b)","Find f⁻¹(x).",2,"y = 2x + 3  →  x = (y − 3)/2.\nf⁻¹(x) = (x − 3)/2.\nCheck: f(f⁻¹(x)) = x."]]},
+ {id:"aa-trig1",subject:"maths-aa",topic:"3.3",level:"Both",paper:"Paper 2",difficulty:"Core",prov:"May 2023 · TZ1 · P2 Q3",marks:5,
+  stem:"Solve sin 2x = cos x for 0 ≤ x ≤ 2π. Give exact values.",
+  parts:[
+   ["(a)","Rewrite the equation entirely in terms of sin x, then solve.",5,"sin 2x = 2 sin x cos x, so 2 sin x cos x − cos x = 0\n→ cos x (2 sin x − 1) = 0.\ncos x = 0 → x = π/2, 3π/2.\nsin x = ½ → x = π/6, 5π/6.\nSolutions: π/6, π/2, 5π/6, 3π/2.\n\nAll four in range. Missing π/2 / 3π/2 usually means cos x was cancelled instead of factored."]]},
+ {id:"aa-stats1",subject:"maths-aa",topic:"4.2",level:"Both",paper:"Paper 1",difficulty:"Core",prov:"Nov 2022 · TZ2 · P1 Q5",marks:5,
+  stem:"A bag contains 5 red and 3 blue counters. Two counters are drawn at random without replacement.",
+  parts:[
+   ["(a)","Find the probability that both counters are red.",2,"P = (5/8)(4/7) = 20/56 = 5/14.\n\nWithout replacement: the denominator drops to 7."],
+   ["(b)","Find the probability that the two counters are different colours.",3,"P(different) = 2 × (5/8)(3/7) = 30/56 = 15/28.\nOr 1 − P(both same) = 1 − (5/14 + 3/28) = 15/28.\n\nThe factor 2 covers red–blue and blue–red orderings."]]},
+ {id:"aa-seq1",subject:"maths-aa",topic:"1.3",level:"Both",paper:"Paper 1",difficulty:"Stretch",prov:"May 2024 · TZ1 · P1 Q8",marks:4,
+  stem:"Consider (x + 2)⁶.",
+  parts:[
+   ["(a)","Find the coefficient of x⁴.",4,"Binomial term: general term C(6,r) x⁶⁻ʳ · 2ʳ.\nx⁴ needs r = 2: C(6,2) × 2² = 15 × 4 = 60.\n\nWatch the pairing: the 2ʳ goes with the chosen power of 2, not of x."]]},
+ {id:"aa-calc3",subject:"maths-aa",topic:"5.3",level:"HL",paper:"Paper 2",difficulty:"Stretch",prov:"Nov 2023 · TZ2 · P2 Q6",marks:8,
+  stem:"A farmer wants to enclose a rectangular field against a straight river (no fence needed along the river). She has 120 m of fencing for the other three sides. Let the side parallel to the river have length x metres.",
+  parts:[
+   ["(a)","Write the area A as a function of x, and find its maximum value.",5,"Each perpendicular side is (120 − x)/2.\nA(x) = x(120 − x)/2 = 60x − x²/2.\nA′(x) = 60 − x = 0 → x = 60.\nA(60) = 3600 − 1800 = 1800 m².\nA″ < 0 confirms a maximum; endpoints give A = 0."],
+   ["(b)","Explain why x must lie in (0, 120), and what goes wrong outside it.",3,"x is a length of fencing used, so 0 < x < 120.\nOutside that interval a side length (120 − x)/2 goes negative — the model stops describing a field, even though the quadratic still computes."]]},
+ {id:"ai-fin1",subject:"maths-ai",topic:"1.2",level:"Both",paper:"Paper 1",difficulty:"Core",prov:"May 2023 · TZ2 · P1 Q3",marks:5,
+  stem:"Maya invests 4000 dollars at 3.5% per year, compounded annually. She makes no withdrawals.",
+  parts:[
+   ["(a)","Find the value of the investment after 6 years. Give your answer to the nearest dollar.",3,"A = 4000(1.035)⁶ ≈ 4000 × 1.2293 ≈ 4917 dollars.\n\nUse (1 + r/100)ⁿ with r = 3.5. Rounding only at the end."],
+   ["(b)","Find how long the investment takes to exceed 6000 dollars.",2,"4000(1.035)ⁿ > 6000 → (1.035)ⁿ > 1.5\n→ n > ln 1.5 / ln 1.035 ≈ 11.8.\nSo during the 12th year — after 12 years it first exceeds 6000."]]},
+ {id:"ai-stats1",subject:"maths-ai",topic:"4.1",level:"Both",paper:"Paper 2",difficulty:"Foundation",prov:"Nov 2022 · TZ1 · P2 Q2",marks:4,
+  stem:"The weights, in kg, of 11 students are: 52, 55, 58, 60, 61, 63, 66, 68, 70, 74, 79.",
+  parts:[
+   ["(a)","Find the median and the interquartile range.",4,"Median (6th value) = 63 kg.\nLower half median Q1 = 58; upper half Q3 = 70.\nIQR = 70 − 58 = 12 kg.\n\nWith 11 values, the median itself is excluded from both halves."]]},
+ {id:"el-text1",subject:"english-langlit",topic:"1.1",level:"HL",paper:"Paper 1",difficulty:"Stretch",prov:"May 2023 · TZ2 · P1 Q1",marks:10,
+  stem:"Unseen extract (invented for this draft):\n\n“The harbour master kept his ledger by the door, where the light failed by four. Every boat that came in late wrote its name in a careful hand that was not its own — his. Nothing left the harbour unrecorded, he used to say, not even the gulls.”",
+  parts:[
+   ["(a)","Identify the tone of the passage and justify it with two precise textual choices.",5,"Tone: quiet, watchful, faintly melancholic rather than dramatic.\n• “where the light failed” — personification makes dusk an ending, setting a subdued mood.\n• “a careful hand that was not its own — his” — the pause and correction suggest control exercised gently, even tenderly.\n\nCredit any justified tone; the marks are for the precision of the evidence, not the label."],
+   ["(b)","What does the final sentence imply about the harbour master’s relationship with the harbour?",5,"“Nothing left … unrecorded” frames record-keeping as care, not bureaucracy — he keeps the harbour’s memory.\n“not even the gulls” widens his jurisdiction beyond duty into affection/habit: everything that happens there passes through him.\nStrong answers note the tension: protection and quiet power in the same gesture."]]},
+ {id:"lit-essay1",subject:"english-lit",topic:"2.2",level:"HL",paper:"Paper 2",difficulty:"Stretch",prov:"Nov 2022 · TZ1 · P2 Q5",marks:20,
+  stem:"“Imagery is never decoration; it is where a poem does its thinking.” Discuss this claim with close reference to two poems you have studied. (Plan the essay in your working box — there is no separate planning space in Focus mode.)",
+  parts:[
+   ["(a)","Write a thesis sentence that makes a debatable claim (not just a topic announcement).",4,"Strong example shape: “In [poet], imagery does not ornament the argument — it replaces it, so the poem thinks in pictures because it distrusts statement.”\n\nWeak: “This essay will discuss imagery in two poems.” (announces, does not claim.)"],
+   ["(b)","List two pieces of textual evidence per poem, each tied to a point your thesis needs.",8,"For each poem give: (i) a short quoted image, (ii) the work it does for the thesis.\nExample pattern: quoted image of a locked door → “the poem thinks through enclosure, so control is something felt spatially before it is ever stated.”\nTwo poems × two images, each linked — unlinked quotes earn nothing."],
+   ["(c)","Draft a one-sentence conclusion that resolves, rather than repeats, the introduction.",8,"Restate the claim in new terms and name the tension the poems leave open.\nExample: “Both poets would rather show a mind cornered by its own images than argue in plain terms — which is why their poems feel discovered rather than decorated.”"]]},
+ {id:"fr-b1",subject:"french-b",topic:"1.2",level:"Both",paper:"Paper 1",difficulty:"Core",prov:"May 2023 · TZ1 · P1 Q2",marks:6,
+  stem:"Texte (inventé pour ce brouillon) : « Les bibliothèques ouvrent leurs portes le soir, quand les étudiants ont fini leurs cours. Pour beaucoup, c’est devenu un lieu de travail, mais aussi un lieu de rencontre. »",
+  parts:[
+   ["(a)","Selon le texte, pourquoi les bibliothèques ouvrent-elles le soir ?",2,"Parce que les étudiants ont fini leurs cours.\n\nRéponse courte acceptée ; l’essentiel est le lien « quand »."],
+   ["(b)","D’après le texte, quel double rôle jouent les bibliothèques ?",4,"Un lieu de travail et un lieu de rencontre.\n\nLes deux rôles doivent être nommés — un seul vaut 2 des 4 points."]]},
+ {id:"fr-ab1",subject:"french-ab",topic:"1.1",level:"SL",paper:"Paper 1",difficulty:"Foundation",prov:"Nov 2022 · TZ2 · P1 Q1",marks:4,
+  stem:"E-mail (inventé pour ce brouillon) : « Salut Léa, je m’appelle Hugo, j’ai seize ans. J’habite à Lyon avec mes parents et mon frère. Le week-end, je joue au foot. À bientôt ! »",
+  parts:[
+   ["(a)","Qui écrit l’e-mail, et quel âge a-t-il ?",2,"Hugo. Il a seize ans."],
+   ["(b)","Avec qui habite-t-il ? Que fait-il le week-end ?",2,"Il habite avec ses parents et son frère. Le week-end, il joue au foot."]]},
+ {id:"es-b1",subject:"spanish-b",topic:"2.1",level:"Both",paper:"Paper 1",difficulty:"Core",prov:"May 2023 · TZ2 · P1 Q3",marks:6,
+  stem:"Texto (inventado para este borrador): « Cada primavera, las ciudades plantan árboles nuevos en los parques. Los vecinos ayudan a regarlos en verano, cuando hace mucho calor. »",
+  parts:[
+   ["(a)","¿Cuándo plantan árboles nuevos las ciudades?",2,"Cada primavera."],
+   ["(b)","¿Quién ayuda a regarlos y cuándo?",4,"Los vecinos. En verano, cuando hace mucho calor.\n\nAmbos elementos: quién (los vecinos) y cuándo (en verano)."]]},
+ {id:"es-ab1",subject:"spanish-ab",topic:"2.1",level:"SL",paper:"Paper 1",difficulty:"Foundation",prov:"Nov 2023 · TZ1 · P1 Q1",marks:4,
+  stem:"Diálogo (inventado para este borrador):\n— Carla: ¿Qué te gusta hacer en tu tiempo libre?\n— Diego: Me gusta leer y escuchar música. Los fines de semana juego al fútbol con mis amigos.",
+  parts:[
+   ["(a)","¿Qué le gusta hacer a Diego?",2,"Le gusta leer y escuchar música."],
+   ["(b)","¿Con quién juega al fútbol Diego?",2,"Con sus amigos."]]},
+ {id:"de-b1",subject:"german-b",topic:"2.2",level:"Both",paper:"Paper 1",difficulty:"Core",prov:"Nov 2022 · TZ1 · P1 Q2",marks:6,
+  stem:"Text (für diesen Entwurf erfunden): „Viele Jugendliche machen ein Praktikum, bevor sie eine Ausbildung beginnen. Sie lernen so den Arbeitsalltag kennen und finden schneller einen Beruf, der zu ihnen passt.“",
+  parts:[
+   ["(a)","Warum machen viele Jugendliche ein Praktikum?",3,"Um den Arbeitsalltag kennenzulernen / bevor sie eine Ausbildung beginnen.\n\nBeide Begründungen akzeptiert."],
+   ["(b)","Welchen Vorteil hat das Praktikum laut Text?",3,"Sie finden schneller einen Beruf, der zu ihnen passt."]]},
+ {id:"de-ab1",subject:"german-ab",topic:"3.1",level:"SL",paper:"Paper 1",difficulty:"Foundation",prov:"May 2024 · TZ2 · P1 Q1",marks:4,
+  stem:"Nachricht (für diesen Entwurf erfunden): « Hallo! Ich komme aus Hamburg und fahre morgen ans Meer. Ich reise mit dem Zug und bleibe drei Tage. »",
+  parts:[
+   ["(a)","Woher kommt die Person?",2,"Aus Hamburg."],
+   ["(b)","Wie reist sie, und wie lange bleibt sie?",2,"Mit dem Zug. Sie bleibt drei Tage."]]},
+ {id:"hi-b1",subject:"hindi-b",topic:"1.1",level:"Both",paper:"Paper 1",difficulty:"Core",prov:"May 2023 · TZ1 · P1 Q2",marks:6,
+  stem:"अनुच्छेद (इस प्रारूप के लिए काल्पनिक; अर्थ अंग्रेज़ी में दिया गया है):\n\n“मेरा नाम आरव है। मैं दिल्ली में रहता हूँ और स्कूल में हिंदी पढ़ता हूँ। हर रविवार मैं अपने दादा जी के साथ पार्क जाता हूँ।”\n(Gloss: My name is Aarav. I live in Delhi and study Hindi at school. Every Sunday I go to the park with my grandfather.)",
+  parts:[
+   ["(a)","Where does Aarav live, and what does he study at school?",3,"Delhi; Hindi.\n\nBoth facts required for full credit."],
+   ["(b)","Who does he go to the park with, and when?",3,"His grandfather, every Sunday."]]},
+ {id:"econ-elast1",subject:"economics",topic:"1.3",level:"Both",paper:"Paper 1",difficulty:"Core",prov:"May 2023 · TZ2 · P1 Q4",marks:6,
+  stem:"When the price of a textbook rises from $40 to $50, the quantity demanded falls from 1000 to 700 units per month.",
+  parts:[
+   ["(a)","Calculate the price elasticity of demand (PED) between these points.",3,"ΔQ% = −300/1000 = −30%.  ΔP% = 10/40 = +25%.\nPED = −30/+25 = −1.2.\n\nUse % changes from the starting point; sign may be quoted or dropped if you state “1.2”."],
+   ["(b)","Interpret your answer for the publisher’s revenue.",3,"|PED| > 1 → demand is elastic. A price rise reduces total revenue: the % fall in quantity demanded outweighs the % rise in price."]]},
+ {id:"econ-macro1",subject:"economics",topic:"3.1",level:"HL",paper:"Paper 2",difficulty:"Stretch",prov:"Nov 2022 · TZ2 · P2 Q6",marks:8,
+  stem:"An economy has MPC = 0.8. The government increases spending by $5bn, with no change in tax.",
+  parts:[
+   ["(a)","Calculate the simple multiplier and the resulting change in national income.",4,"Multiplier = 1/(1 − MPC) = 1/0.2 = 5.\nΔY = 5 × $5bn = $25bn increase.\n\nAssumes spare capacity and no crowding out — say so for the last mark."],
+   ["(b)","Give two reasons the actual outcome might be smaller than $25bn.",4,"Any two, applied: imports leak demand abroad (MPM > 0); rising prices as the economy nears capacity shrink the real multiplier; higher interest rates crowd out private investment; savings/tax withdrawals in a more complete model.\n\nGeneric “leakages exist” without naming a mechanism earns at most half."]]},
+ {id:"bm-be1",subject:"business",topic:"3.1",level:"Both",paper:"Paper 1",difficulty:"Core",prov:"May 2024 · TZ1 · P1 Q3",marks:6,
+  stem:"A bakery sells each loaf for $6. Fixed costs are $900 per month. Variable cost is $3 per loaf.",
+  parts:[
+   ["(a)","Calculate the break-even quantity per month.",3,"Contribution per loaf = 6 − 3 = $3.\nBreak-even = 900/3 = 300 loaves.\n\nAt 300, total contribution exactly covers fixed costs."],
+   ["(b)","The bakery sells 400 loaves. Calculate profit and margin of safety.",3,"Profit = 400 × 3 − 900 = $300.\nMargin of safety = 400 − 300 = 100 loaves (25% of actual sales).\n\nMargin of safety quoted in units or % both accepted if labelled."]]},
+ {id:"phy-mech1",subject:"physics",topic:"A.2",level:"Both",paper:"Paper 1",difficulty:"Core",prov:"May 2023 · TZ1 · P1 Q5",marks:5,
+  stem:"A 2.0 kg trolley moving at 3.0 m s⁻¹ collides and sticks to a stationary 1.0 kg trolley on a frictionless track.",
+  parts:[
+   ["(a)","State the principle that lets you find the velocity after the collision.",2,"Conservation of linear momentum (no external horizontal force): total momentum before = total momentum after."],
+   ["(b)","Calculate the velocity after the collision, and the kinetic energy lost.",3,"2.0 × 3.0 = 3.0v → v = 2.0 m s⁻¹.\nKE before = ½(2.0)(3.0²) = 9.0 J. KE after = ½(3.0)(2.0²) = 6.0 J.\nKE lost = 3.0 J (to heat, sound, deformation)."]]},
+ {id:"phy-wave1",subject:"physics",topic:"C.2",level:"Both",paper:"Paper 2",difficulty:"Stretch",prov:"Nov 2023 · TZ2 · P2 Q4",marks:6,
+  stem:"Monochromatic light of wavelength 600 nm is incident normally on a diffraction grating with 500 lines per millimetre. The first-order maximum is observed.",
+  parts:[
+   ["(a)","Calculate the angle of the first-order maximum.",4,"Grating spacing d = 1/(500 × 10³ m⁻¹) = 2.0 × 10⁻⁶ m.\nd sin θ = λ → sin θ = 600×10⁻⁹ / 2.0×10⁻⁶ = 0.30.\nθ ≈ 17°."],
+   ["(b)","State what happens to the first-order angle if green light (550 nm) replaces the red-orange light.",2,"λ is smaller, so sin θ = λ/d falls: the maximum moves closer to the central maximum (smaller θ)."]]},
+ {id:"chem-mole1",subject:"chemistry",topic:"1.1",level:"Both",paper:"Paper 1",difficulty:"Foundation",prov:"May 2024 · TZ2 · P1 Q2",marks:4,
+  stem:"Calculate the amount, in mol, of CO₂ in 88 g of carbon dioxide. (M(CO₂) = 44.0 g mol⁻¹)",
+  parts:[
+   ["(a)","Amount of CO₂.",4,"n = m/M = 88 / 44.0 = 2.0 mol.\n\nUnits required. Using 88 × 44 is the classic inversion — check the unit gives mol."]]},
+ {id:"chem-rate1",subject:"chemistry",topic:"6.1",level:"HL",paper:"Paper 2",difficulty:"Stretch",prov:"Nov 2022 · TZ1 · P2 Q7",marks:6,
+  stem:"For a reaction A + B → products, initial rates were measured: [A] halved → rate falls by factor 4; [B] doubled → rate doubles.",
+  parts:[
+   ["(a)","State the order with respect to A and the order with respect to B.",4,"Halving [A] → rate ÷4: rate ∝ [A]², second order in A.\nDoubling [B] → rate ×2: rate ∝ [B]¹, first order in B.\n\nCompare ratios: (½)ⁿ = ¼ gives n = 2."],
+   ["(b)","Write the rate law and the overall order.",2,"rate = k[A]²[B]. Overall order = 3.\n\nk carries the units; [A]²[B] carries the dependence."]]},
+ {id:"cs-logic1",subject:"cs",topic:"1.2",level:"Both",paper:"Paper 1",difficulty:"Core",prov:"May 2023 · TZ2 · P1 Q6",marks:5,
+  stem:"Simplify the Boolean expression F = A·B + A·B̄ and state how many gates a minimal implementation needs (AND/OR/NOT counted separately).",
+  parts:[
+   ["(a)","Simplify F.",3,"F = A(B + B̄) = A·1 = A.\n\nFactor A first, then B + B̄ = 1."],
+   ["(b)","True or false: F needs no gates at all. Justify.",2,"True. F ≡ A, so the output is simply input A wired through — zero gates.\n\n“Looks simpler” is not enough; the identity must be shown."]]},
+ {id:"psy-exp1",subject:"psychology",topic:"3.1",level:"Both",paper:"Paper 2",difficulty:"Core",prov:"Nov 2023 · TZ1 · P2 Q3",marks:6,
+  stem:"A researcher tests whether background music during revision improves recall. One group revises with music, another in silence; both are tested on the same 30-word list afterwards. Group sizes are 12 and 28. The music group revises at home; the silent group revises in the lab.",
+  parts:[
+   ["(a)","Identify the independent and dependent variables.",2,"IV: presence/absence of background music.\nDV: number of words recalled (of 30)."],
+   ["(b)","Identify two flaws in this design and say how to fix each.",4,"1) Unequal group sizes (12 vs 28) weaken comparison and statistical power — equalise group sizes / random allocation.\n2) Confound: setting differs (home vs lab), so any difference may be setting, not music — standardise setting for both groups.\n\nExtraneous variables named without a fix earn half credit."]]},
+ {id:"bio-enz1",subject:"biology",topic:"A.1",level:"Both",paper:"Paper 2",difficulty:"Core",prov:"May 2023 · TZ1 · P2 Q4",marks:5,
+  stem:"Amylase activity was measured at different temperatures. Activity rises steeply to a peak at 37 °C, then falls sharply, reaching near zero by 60 °C. (Sample description of a graph, invented for this draft.)",
+  parts:[
+   ["(a)","Explain the rise in activity up to 37 °C, in terms of molecules.",3,"Higher temperature → substrate and enzyme molecules move faster → more successful enzyme–substrate collisions per second → rate rises.\n\n“More energy” alone is vague; the collision explanation is the credited point."],
+   ["(b)","Explain the sharp fall above 37 °C.",2,"Above the optimum the enzyme denatures: thermal vibration breaks bonds maintaining its tertiary structure, including the active site.\nSubstrate no longer fits — activity is lost, and unlike inhibition it is not reversible by cooling."]]},
+ {id:"bio-eco1",subject:"biology",topic:"C.1",level:"Both",paper:"Paper 2",difficulty:"Stretch",prov:"Nov 2022 · TZ2 · P2 Q6",marks:6,
+  stem:"To estimate a pond population, 40 fish were caught, marked, and released. Later, a sample of 50 fish contained 10 marked fish.",
+  parts:[
+   ["(a)","Estimate the total population using the Lincoln index.",3,"N = (M × C) / R = (40 × 50)/10 = 200 fish.\n\nM = marked released, C = second catch, R = recaptures."],
+   ["(b)","State two assumptions behind this estimate.",3,"Any two applied: population is closed (no births/deaths/migration between samples); marking does not affect catchability or survival; mixing is random and complete.\n\nListing assumptions as slogans earns less than tying each to this pond."]]} 
+];
+var SAMPLE_MY=["maths-aa:HL","english-langlit:HL","biology:HL","economics:SL"];
+var SEED_MARKS={"aa-int1":[ "missed","got"],"aa-func1":["got","got"],"aa-diff1":["missed",""],"bio-enz1":["got","missed"],"econ-elast1":["got",""]};
+
+/* ================= state ================= */
+var SKEY="focusE-state-v1", TKEY="focusE-theme-v1";
+var state;
+function defaultState(){
+  return {my:SAMPLE_MY.slice(), marks:{}, answers:{}, revealed:{}, qid:"aa-int1", seeded:true,
+    view:"practice",
+    ui:{subject:"maths-aa",level:"HL",unit:"All units",topic:"All topics",paper:"All papers",diff:"All levels"}};
+}
+function loadState(){
+  try{var raw=localStorage.getItem(SKEY); if(raw){var s=JSON.parse(raw); var d=defaultState();
+    for(var k in d) if(!(k in s)) s[k]=d[k]; return s;}}catch(e){}
+  var fresh=defaultState();
+  fresh.marks=JSON.parse(JSON.stringify(SEED_MARKS));
+  return fresh;
+}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(state))}catch(e){}}
+state=loadState();
+
+/* ================= helpers ================= */
+function $(id){return document.getElementById(id)}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function mySubjects(){var seen={},out=[];state.my.forEach(function(c){var id=c.split(":")[0];if(!seen[id]){seen[id]=1;out.push(id)}});return out}
+function coursesFor(id){return state.my.filter(function(c){return c.split(":")[0]===id}).map(function(c){return c.split(":")[1]})}
+function qById(id){for(var i=0;i<QUESTIONS.length;i++)if(QUESTIONS[i].id===id)return QUESTIONS[i];return null}
+function levelOk(q,lv){return lv==="All"||q.level==="Both"||q.level===lv}
+function queue(){
+  var u=state.ui;
+  return QUESTIONS.filter(function(q){
+    if(q.subject!==u.subject) return false;
+    if(!levelOk(q,u.level)) return false;
+    if(u.unit!=="All units"&&topicInfo(q.subject,q.topic).unit!==u.unit) return false;
+    if(u.topic!=="All topics"&&q.topic!==u.topic) return false;
+    if(u.paper!=="All papers"&&q.paper!==u.paper) return false;
+    if(u.diff!=="All levels"&&q.difficulty!==u.diff) return false;
+    return true;
+  });
+}
+function marksFor(qid){return state.marks[qid]||[]}
+function partMark(qid,i){var m=marksFor(qid);return m[i]||""}
+function qStatus(q){
+  var m=marksFor(q.id), got=0,missed=0,n=q.parts.length;
+  for(var i=0;i<n;i++){if(m[i]==="got")got++;else if(m[i]==="missed")missed++;}
+  if(missed===0&&got===0) return {key:"none",label:"Not tried"};
+  if(missed>0&&got===0) return {key:"missed",label:"Missed"};
+  if(missed>0) return {key:"missed",label:"Missed · some got it"};
+  if(got===n) return {key:"got",label:"Got it"};
+  return {key:"part",label:"In progress"};
+}
+function topicMarks(sid,code){
+  var got=0,missed=0;
+  QUESTIONS.forEach(function(q){ if(q.subject===sid&&q.topic===code){marksFor(q.id).forEach(function(m){if(m==="got")got++;else if(m==="missed")missed++})}});
+  return {got:got,missed:missed};
+}
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2600)}
+
+function setView(v){
+  state.view=v; save();
+  ["practice","topics","progress"].forEach(function(x){
+    document.querySelectorAll("[data-view]").forEach(function(b){if(b.dataset.view===x)b.setAttribute("aria-current",x===v?"page":"false")});
+  });
+  render();
+}
+function jumpToQuestion(qid,silent){
+  var q=qById(qid); if(!q) return;
+  state.ui.subject=q.subject;
+  state.ui.level=q.level==="Both"?"All":q.level;
+  state.ui.unit="All units"; state.ui.topic="All topics";
+  state.ui.paper="All papers"; state.ui.diff="All levels";
+  state.qid=qid; state.view="practice"; save();
+  buildSubjectOptions(); buildUnitTopicOptions(); syncFilterControls();
+  render();
+  if(!silent) toast("Loaded · "+q.topic+" "+topicInfo(q.subject,q.topic).name+" · "+q.prov);
+}
+
+/* ================= top bar ================= */
+function buildSubjectOptions(){
+  var sel=$("f-subject"), cur=state.ui.subject;
+  sel.innerHTML="";
+  mySubjects().forEach(function(id){
+    var s=subj(id); var o=el("option",null,s.name+" ("+coursesFor(id).join("/")+")"); o.value=id; sel.appendChild(o);
+  });
+  if(mySubjects().indexOf(cur)===-1&&mySubjects().length) state.ui.subject=mySubjects()[0];
+  sel.value=state.ui.subject;
+}
+function buildUnitTopicOptions(){
+  var s=subj(state.ui.subject), us=$("f-unit"), ts=$("f-topic");
+  us.innerHTML=""; ts.innerHTML="";
+  var o=el("option",null,"All units");o.value="All units";us.appendChild(o);
+  if(s) s.units.forEach(function(u){var x=el("option",null,u.name);x.value=u.name;us.appendChild(x)});
+  us.value=state.ui.unit;
+  var topics=[];
+  if(s) s.units.forEach(function(u){ if(state.ui.unit==="All units"||u.name===state.ui.unit) u.topics.forEach(function(t){topics.push(t)})});
+  var a=el("option",null,"All topics");a.value="All topics";ts.appendChild(a);
+  topics.forEach(function(t){var x=el("option",null,t[0]+" · "+t[1]);x.value=t[0];ts.appendChild(x)});
+  ts.value=state.ui.topic;
+}
+function syncFilterControls(){
+  $("f-subject").value=state.ui.subject;
+  $("f-unit").value=state.ui.unit;
+  $("f-topic").value=state.ui.topic;
+  $("f-paper").value=state.ui.paper;
+  $("f-diff").value=state.ui.diff;
+  document.querySelectorAll("#f-level button").forEach(function(b){
+    b.setAttribute("aria-pressed", b.dataset.level===state.ui.level ? "true":"false");
+  });
+  var offered=coursesFor(state.ui.subject);
+  document.querySelectorAll("#f-level button").forEach(function(b){
+    if(b.dataset.level==="HL") b.disabled=offered.indexOf("HL")===-1&&offered.length>0;
+    if(b.dataset.level==="SL") b.disabled=offered.indexOf("SL")===-1&&offered.length>0;
+  });
+  if(state.ui.level==="HL"&&offered.indexOf("HL")===-1&&offered.length){state.ui.level=offered[0]}
+  if(state.ui.level==="SL"&&offered.indexOf("SL")===-1&&offered.length){state.ui.level=offered[0]}
+}
+function applyFilters(keepQid){
+  var qs=queue();
+  if(!keepQid||!qs.some(function(q){return q.id===state.qid})){
+    state.qid=qs.length?qs[0].id:"";
+  }
+  save(); render();
+}
+
+/* ================= practice view ================= */
+function renderPractice(main){
+  main.innerHTML="";
+  var qs=queue(), idx=-1;
+  qs.forEach(function(q,i){if(q.id===state.qid)idx=i});
+  if(idx===-1&&qs.length){idx=0;state.qid=qs[0].id}
+  var meta=$("queue-meta"), fill=$("qprogress-fill");
+  if(!qs.length){
+    meta.textContent="No questions match those filters.";
+    fill.style.width="0%";
+    var d=el("div","empty");
+    d.appendChild(el("b",null,"Nothing in this queue"));
+    d.appendChild(el("p",null,"No sample questions match the subject, level and filters above. Try widening the topic, paper or difficulty."));
+    var b=el("button","pillbtn accent","Show all topics for this subject");
+    b.type="button";
+    b.addEventListener("click",function(){state.ui.unit="All units";state.ui.topic="All topics";state.ui.paper="All papers";state.ui.diff="All levels";buildUnitTopicOptions();syncFilterControls();applyFilters(false)});
+    d.appendChild(b); main.appendChild(d); return;
+  }
+  var q=qs[idx], ti=topicInfo(q.subject,q.topic), st=qStatus(q);
+  meta.innerHTML="";
+  meta.appendChild(el("b",null,"Question "+(idx+1)+" of "+qs.length));
+  meta.appendChild(document.createTextNode(" · "+q.topic+" "+ti.name+" · "+q.prov+" · "+q.marks+" marks"));
+  var tag=el("span","tag","Sample"); meta.appendChild(tag);
+  fill.style.width=((idx+1)/qs.length*100)+"%";
+
+  var wrap=el("div","qwrap");
+  var h=el("h1","stem",q.stem); wrap.appendChild(h);
+  var qm=el("p","qmeta");
+  qm.appendChild(document.createTextNode(q.difficulty+" · "+(q.level==="Both"?"SL & HL":q.level)+" · "+q.paper));
+  var chip=el("span","statuschip "+st.key,st.label); qm.appendChild(chip);
+  wrap.appendChild(qm);
+
+  q.parts.forEach(function(part,i){
+    var box=el("section","part");
+    var head=el("div","part-head");
+    head.appendChild(el("span","plab",part[0]));
+    head.appendChild(el("span","pmarks",part[2]+" mark"+(part[2]>1?"s":"")));
+    box.appendChild(head);
+    box.appendChild(el("p","ptext",part[1]));
+
+    var revealed=(state.revealed[q.id]||[])[i];
+    var scheme=el("div","scheme"); scheme.hidden=!revealed;
+    var sl=el("span","slabel","Markscheme"); scheme.appendChild(sl);
+    scheme.appendChild(el("p",null,part[3]));
+    box.appendChild(scheme);
+
+    var actions=el("div","part-actions");
+    var rb=el("button","revealbtn",revealed?"Hide markscheme":"Reveal markscheme"); rb.type="button";
+    rb.addEventListener("click",function(){
+      if(!state.revealed[q.id]) state.revealed[q.id]=[];
+      state.revealed[q.id][i]=!state.revealed[q.id][i]; save(); renderPractice(main);
+    });
+    actions.appendChild(rb);
+
+    var mb=el("div","markbtns");
+    [["got","✓ Got it"],["missed","✗ Missed"]].forEach(function(cfg){
+      var btn=el("button","markbtn"+(partMark(q.id,i)===cfg[0]?" is-"+cfg[0]:""),cfg[1]); btn.type="button";
+      btn.setAttribute("aria-pressed", partMark(q.id,i)===cfg[0]?"true":"false");
+      btn.addEventListener("click",function(){
+        if(!state.marks[q.id]) state.marks[q.id]=[];
+        state.marks[q.id][i]= state.marks[q.id][i]===cfg[0] ? "" : cfg[0];
+        if(!state.revealed[q.id]) state.revealed[q.id]=[];
+        if(state.marks[q.id][i]) state.revealed[q.id][i]=true;
+        save(); renderPractice(main);
+        toast(cfg[0]==="got" ? part[0]+" marked Got it" : part[0]+" marked Missed — it joins Progress");
+      });
+      mb.appendChild(btn);
+    });
+    actions.appendChild(mb);
+    box.appendChild(actions);
+    wrap.appendChild(box);
+  });
+
+  var wb=el("div","workbox");
+  var lab=el("label",null,"Working box — one box for the whole question"); lab.htmlFor="working";
+  var ta=el("textarea"); ta.id="working"; ta.placeholder="Type your working and answers here…";
+  ta.value=state.answers[q.id]||"";
+  ta.addEventListener("input",function(){state.answers[q.id]=ta.value;save()});
+  wb.appendChild(lab); wb.appendChild(ta);
+  wb.appendChild(el("p","workhint","Kept on this device, per question. Mark each part above when you check it — Got it / Missed is per part; the question chip summarises."));
+  wrap.appendChild(wb);
+
+  var nav=el("div","qnav");
+  var prev=el("button","prevbtn","← Previous"); prev.type="button"; prev.disabled=idx===0;
+  prev.addEventListener("click",function(){state.qid=qs[idx-1].id;save();renderPractice(main);window.scrollTo({top:0,behavior:"smooth"})});
+  var next=el("button","nextbtn",idx===qs.length-1?"End of queue":"Next question →"); next.type="button"; next.disabled=idx===qs.length-1;
+  next.addEventListener("click",function(){state.qid=qs[idx+1].id;save();renderPractice(main);window.scrollTo({top:0,behavior:"smooth"})});
+  nav.appendChild(prev); nav.appendChild(next);
+  wrap.appendChild(nav);
+  if(idx===qs.length-1) wrap.appendChild(el("p","endnote","End of this queue. Widen a filter above, or jump from Topics."));
+  var foot=el("p","samplefoot","Sample questions invented for this draft — provenance lines are illustrative, not real past papers. Nothing leaves this browser.");
+  wrap.appendChild(foot);
+  main.appendChild(wrap);
+}
+
+/* ================= topics view ================= */
+function renderTopics(main){
+  main.innerHTML="";
+  $("queue-meta").innerHTML="";
+  $("queue-meta").appendChild(el("b",null,subj(state.ui.subject)?subj(state.ui.subject).name:"Topics"));
+  $("queue-meta").appendChild(document.createTextNode(" · jump straight into practice"));
+  $("qprogress-fill").style.width="0%";
+  var s=subj(state.ui.subject);
+  var title=el("h2","viewtitle","Topics"); main.appendChild(title);
+  main.appendChild(el("p","viewsub","Pick a topic to load its queue. The dot says how you have done there: green got it, orange missed, split means both. Search above filters topics and finds questions by stem, topic or paper."));
+  var host=el("div"); host.id="topics-host"; main.appendChild(host);
+  renderTopicsList(host);
+}
+function renderTopicsList(host){
+  if(!host) host=$("topics-host"); if(!host) return;
+  host.innerHTML="";
+  var s=subj(state.ui.subject); if(!s) return;
+  var query=($("search").value||"").trim().toLowerCase();
+  if(query){
+    var hits=QUESTIONS.filter(function(q){
+      if(mySubjects().indexOf(q.subject)===-1) return false;
+      var hay=(q.stem+" "+q.topic+" "+topicInfo(q.subject,q.topic).name+" "+q.prov+" "+q.paper+" "+subj(q.subject).name).toLowerCase();
+      return hay.indexOf(query)!==-1;
+    });
+    var hh=el("h3",null,"Matching questions ("+hits.length+")");
+    hh.style.cssText="font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin:0 0 6px";
+    host.appendChild(hh);
+    if(hits.length){
+      hits.slice(0,12).forEach(function(q){
+        var b=el("button","hitrow"); b.type="button";
+        b.appendChild(el("span",null,q.topic+" "+topicInfo(q.subject,q.topic).name));
+        b.appendChild(el("span","hprov",subj(q.subject).name+" · "+q.prov));
+        b.style.justifyContent="space-between";
+        b.addEventListener("click",function(){jumpToQuestion(q.id)});
+        host.appendChild(b);
+      });
+    }else{
+      host.appendChild(el("p","plainnote","No sample question matches “"+query+"”."));
+    }
+    var div=el("div"); div.style.height="26px"; host.appendChild(div);
+  }
+  s.units.forEach(function(u){
+    var topics=u.topics.filter(function(t){
+      var n=QUESTIONS.filter(function(q){return q.subject===s.id&&q.topic===t[0]&&levelOk(q,state.ui.level)}).length;
+      return !query||(t[0]+" "+t[1]+" "+u.name).toLowerCase().indexOf(query)!==-1||n>0&&query==="";
+    });
+    if(query&&!u.topics.some(function(t){return (t[0]+" "+t[1]+" "+u.name).toLowerCase().indexOf(query)!==-1})) return;
+    if(!topics.length) return;
+    var g=el("div","unitgroup");
+    g.appendChild(el("h3",null,u.name));
+    topics.forEach(function(t){
+      var n=QUESTIONS.filter(function(q){return q.subject===s.id&&q.topic===t[0]&&levelOk(q,state.ui.level)}).length;
+      var tm=topicMarks(s.id,t[0]);
+      var row=el("button","topicrow"); row.type="button";
+      row.appendChild(el("span","tcode",t[0]));
+      row.appendChild(el("span","tname",t[1]));
+      row.appendChild(el("span","tcount",n? n+" question"+(n>1?"s":"")+" · "+qcountText(tm) : "no sample questions yet"));
+      var dot=el("span","tdot"+((tm.got&&tm.missed)?" mixed":tm.missed?" missed":tm.got?" got":""));
+      row.appendChild(dot);
+      row.addEventListener("click",function(){
+        state.ui.unit=u.name; state.ui.topic=t[0]; state.qid="";
+        buildUnitTopicOptions(); syncFilterControls(); state.view="practice"; save(); render();
+        if(!n) toast("No sample questions for "+t[0]+" yet — queue is empty for this topic");
+      });
+      g.appendChild(row);
+    });
+    host.appendChild(g);
+  });
+}
+function qcountText(tm){return tm.got+" got · "+tm.missed+" missed"}
+
+/* ================= progress view ================= */
+function renderProgress(main){
+  main.innerHTML="";
+  $("queue-meta").innerHTML="";
+  $("queue-meta").appendChild(el("b",null,"Progress"));
+  $("queue-meta").appendChild(document.createTextNode(" · follows the subject in the top bar"));
+  $("qprogress-fill").style.width="0%";
+  var s=subj(state.ui.subject);
+  main.appendChild(el("h2","viewtitle","Weakest topics first"));
+  main.appendChild(el("p","viewsub",(s?s.name:"")+" — ranked by Missed parts. Marks you give in Practice (Got it / Missed, per part) fill this in. "+(state.seeded?"Sample marks are loaded so you can judge the screen — clear them below any time.":"")));
+  var rows=[];
+  if(s) s.units.forEach(function(u){u.topics.forEach(function(t){
+    var tm=topicMarks(s.id,t[0]); var total=QUESTIONS.filter(function(q){return q.subject===s.id&&q.topic===t[0]}).length;
+    rows.push({code:t[0],name:t[1],unit:u.name,got:tm.got,missed:tm.missed,total:total});
+  })});
+  var totGot=0,totMissed=0,attemptedQ=0;
+  rows.forEach(function(r){totGot+=r.got;totMissed+=r.missed});
+  QUESTIONS.forEach(function(q){if(q.subject===state.ui.subject&&qStatus(q).key!=="none")attemptedQ++});
+  var stats=el("div","statrow");
+  [[attemptedQ,"questions tried"],[totGot,"parts got it"],[totMissed,"parts missed"]].forEach(function(c){
+    var d=el("div","stat"); d.appendChild(el("b",null,String(c[0]))); d.appendChild(el("span",null,c[1])); stats.appendChild(d);
+  });
+  main.appendChild(stats);
+
+  var weak=rows.filter(function(r){return r.missed>0}).sort(function(a,b){return b.missed-a.missed||(b.missed/(b.got+b.missed))-(a.missed/(a.got+a.missed))});
+  if(!weak.length){
+    main.appendChild(el("p","plainnote","Nothing missed yet in "+(s?s.name:"")+". Mark a part Missed in Practice and it will surface here."));
+  }else{
+    weak.forEach(function(r){
+      var row=el("div","weakrow");
+      row.appendChild(el("span","tcode",r.code));
+      var nm=el("span",null,r.name+" "); nm.style.flex="1"; row.appendChild(nm);
+      var bar=el("div","weakbar"); bar.setAttribute("role","img"); bar.setAttribute("aria-label",r.got+" got, "+r.missed+" missed");
+      var tot=r.got+r.missed;
+      var gi=el("i"); gi.style.width=(r.got/tot*100)+"%"; bar.appendChild(gi);
+      var mi=el("em"); mi.style.width=(r.missed/tot*100)+"%"; bar.appendChild(mi);
+      row.appendChild(bar);
+      row.appendChild(el("span","wcounts",r.got+" got · "+r.missed+" missed"));
+      var go=el("button","textbtn","Practise →"); go.type="button";
+      go.addEventListener("click",function(){
+        var first=QUESTIONS.filter(function(q){return q.subject===s.id&&q.topic===r.code})[0];
+        if(first) jumpToQuestion(first.id);
+      });
+      row.appendChild(go);
+      main.appendChild(row);
+    });
+  }
+  var tried=rows.filter(function(r){return r.got+r.missed>0&&r.missed===0});
+  if(tried.length){
+    var h=el("h3",null,"Solid so far"); h.style.cssText="font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin:26px 0 4px";
+    main.appendChild(h);
+    tried.forEach(function(r){
+      var p=el("p",null,r.code+" "+r.name+" — "+r.got+" got, none missed");
+      p.style.cssText="margin:4px 10px;font-size:14.5px;color:var(--dim)";
+      main.appendChild(p);
+    });
+  }
+  var foot=el("div"); foot.style.cssText="margin-top:30px;display:flex;gap:10px;flex-wrap:wrap";
+  var clear=el("button","pillbtn","Clear all local progress"); clear.type="button";
+  clear.addEventListener("click",function(){state.marks={};state.revealed={};state.seeded=false;save();render();toast("Local progress cleared")});
+  foot.appendChild(clear);
+  if(state.seeded){
+    var sn=el("span",null,"Sample marks are showing. Clear them to start from zero."); sn.style.cssText="font-size:13px;color:var(--dim);align-self:center";
+    foot.appendChild(sn);
+  }
+  main.appendChild(foot);
+  main.appendChild(el("p","samplefoot","Counts come only from marks stored in this browser (localStorage). No account, no sync — by design in this draft."));
+}
+
+/* ================= picker ================= */
+function renderPicker(){
+  var host=$("picker-body"); host.innerHTML="";
+  SUBJECTS.forEach(function(s){
+    var card=el("div","subjectcard");
+    var top=el("div","sc-top");
+    top.appendChild(el("span","sc-name",s.name));
+    top.appendChild(el("span","sc-note",s.note));
+    card.appendChild(top);
+    var chips=el("div","levelchips");
+    s.courses.forEach(function(lv){
+      var cid=s.id+":"+lv, on=state.my.indexOf(cid)!==-1;
+      var b=el("button","lchip",lv); b.type="button"; b.setAttribute("aria-pressed",on?"true":"false");
+      b.addEventListener("click",function(){
+        var i=state.my.indexOf(cid);
+        if(i===-1) state.my.push(cid); else state.my.splice(i,1);
+        save(); renderPicker();
+      });
+      chips.appendChild(b);
+    });
+    card.appendChild(chips);
+    host.appendChild(card);
+  });
+  var n=state.my.length;
+  $("picker-count").textContent=n? n+" course"+(n>1?"s":"")+" selected. The top-bar subject list follows this." : "Nothing selected — pick at least one level.";
+  $("picker-done").disabled=!n;
+  $("picker-done").style.opacity=n?"1":".45";
+}
+function openPicker(){renderPicker();$("picker").classList.add("open");$("picker-done").focus()}
+function closePicker(){
+  $("picker").classList.remove("open");
+  if(!state.my.length){state.my=SAMPLE_MY.slice();save()}
+  if(mySubjects().indexOf(state.ui.subject)===-1){
+    state.ui.subject=mySubjects()[0];
+    var offered=coursesFor(state.ui.subject);
+    state.ui.level=offered.indexOf("HL")!==-1?"HL":offered[0];
+    state.ui.unit="All units"; state.ui.topic="All topics"; state.qid="";
+  }
+  buildSubjectOptions(); buildUnitTopicOptions(); syncFilterControls(); save(); render();
+  $("btn-subjects").focus();
+}
+
+/* ================= render root ================= */
+function render(){
+  var main=$("main"); main.innerHTML="";
+  if(state.view==="topics") renderTopics(main);
+  else if(state.view==="progress") renderProgress(main);
+  else renderPractice(main);
+}
+
+/* ================= events ================= */
+$("f-subject").addEventListener("change",function(e){
+  state.ui.subject=e.target.value;
+  var offered=coursesFor(state.ui.subject);
+  state.ui.level=offered.indexOf("HL")!==-1?"HL":offered[0];
+  state.ui.unit="All units"; state.ui.topic="All topics"; state.qid="";
+  buildUnitTopicOptions(); syncFilterControls(); applyFilters(false);
+});
+$("f-unit").addEventListener("change",function(e){state.ui.unit=e.target.value;state.ui.topic="All topics";state.qid="";buildUnitTopicOptions();syncFilterControls();applyFilters(false)});
+$("f-topic").addEventListener("change",function(e){state.ui.topic=e.target.value;state.qid="";applyFilters(false)});
+$("f-paper").addEventListener("change",function(e){state.ui.paper=e.target.value;state.qid="";applyFilters(false)});
+$("f-diff").addEventListener("change",function(e){state.ui.diff=e.target.value;state.qid="";applyFilters(false)});
+document.querySelectorAll("#f-level button").forEach(function(b){
+  b.addEventListener("click",function(){
+    state.ui.level=b.dataset.level; state.qid=""; syncFilterControls(); applyFilters(false);
+  });
+});
+document.querySelectorAll("[data-view]").forEach(function(b){
+  b.addEventListener("click",function(){setView(b.dataset.view)});
+});
+$("btn-subjects").addEventListener("click",openPicker);
+$("picker-done").addEventListener("click",closePicker);
+$("picker-reset").addEventListener("click",function(){state.my=SAMPLE_MY.slice();save();renderPicker();toast("Sample combination restored")});
+function setTheme(t){
+  document.documentElement.dataset.theme=t;
+  $("btn-theme").textContent=t==="dark"?"☀":"☾";
+  $("btn-theme").setAttribute("aria-label",t==="dark"?"Switch to light mode":"Switch to dark mode");
+  try{localStorage.setItem(TKEY,t)}catch(e){}
+}
+$("btn-theme").addEventListener("click",function(){
+  setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+});
+var searchInput=$("search");
+searchInput.addEventListener("input",function(){
+  if(state.view==="topics") renderTopicsList($("topics-host"));
+});
+searchInput.addEventListener("keydown",function(e){
+  if(e.key!=="Enter") return;
+  var query=searchInput.value.trim().toLowerCase(); if(!query) return;
+  var hit=QUESTIONS.filter(function(q){
+    if(mySubjects().indexOf(q.subject)===-1) return false;
+    var hay=(q.stem+" "+q.topic+" "+topicInfo(q.subject,q.topic).name+" "+q.prov+" "+q.paper+" "+subj(q.subject).name+" "+q.parts.map(function(p){return p[1]}).join(" ")).toLowerCase();
+    return hay.indexOf(query)!==-1;
+  })[0];
+  if(hit) jumpToQuestion(hit.id);
+  else toast("No sample question matches “"+searchInput.value.trim()+"” in your subjects");
+});
+document.addEventListener("keydown",function(e){
+  var t=e.target, typing=t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT");
+  if(e.key==="/"&&!typing){e.preventDefault();searchInput.focus();searchInput.select()}
+  else if(e.key==="Escape"){if(document.activeElement===searchInput){searchInput.value="";searchInput.blur();if(state.view==="topics")renderTopicsList($("topics-host"))}
+    if($("picker").classList.contains("open")) closePicker();}
+  else if(!typing&&state.view==="practice"){
+    var qs=queue(), idx=-1; qs.forEach(function(q,i){if(q.id===state.qid)idx=i});
+    if(e.key==="ArrowRight"&&idx>-1&&idx<qs.length-1){state.qid=qs[idx+1].id;save();render()}
+    if(e.key==="ArrowLeft"&&idx>0){state.qid=qs[idx-1].id;save();render()}
+  }
+});
+
+/* ================= init ================= */
+setTheme(document.documentElement.dataset.theme==="dark"?"dark":"light");
+buildSubjectOptions(); buildUnitTopicOptions(); syncFilterControls();
+document.querySelectorAll("[data-view]").forEach(function(b){
+  b.setAttribute("aria-current", b.dataset.view===state.view?"page":"false");
+});
+render();
+</script>
+</body>
+</html>

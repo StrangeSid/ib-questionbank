@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IB Question Bank — Draft D · App shell</title>
+<meta name="description" content="Minimal two-pane IB question bank draft. Sample data only.">
+<style>
+  :root{
+    --bg:#f3f3f0; --panel:#ffffff; --panel2:#fafafa;
+    --ink:#17181c; --dim:#6b6f78; --faint:#9a9da6;
+    --line:#e2e2da; --line2:#d4d4c9;
+    --accent:#4f46e5; --accent-h:#4338ca; --accent-ink:#ffffff;
+    --accent-soft:#eef0fe; --good-soft:#eef0fe;
+    --warn:#b42318; --warn-soft:#fdf0ee;
+    --scrim:rgba(20,20,28,.44);
+    --shadow:0 1px 2px rgba(23,24,28,.06), 0 4px 14px rgba(23,24,28,.05);
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#121215; --panel:#1b1b1f; --panel2:#212125;
+    --ink:#ececf0; --dim:#a2a4ae; --faint:#767884;
+    --line:#2b2b31; --line2:#3a3a42;
+    --accent:#818cf8; --accent-h:#a5b4fc; --accent-ink:#14142a;
+    --accent-soft:#262647; --good-soft:#262647;
+    --warn:#f0937f; --warn-soft:#3a2521;
+    --scrim:rgba(0,0,0,.62);
+    --shadow:0 1px 2px rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.28);
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  select,input,textarea{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* ---------- app frame ---------- */
+  .app{display:grid;grid-template-columns:292px minmax(0,1fr);height:100dvh}
+  .main{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .main-scroll{flex:1;overflow-y:auto;min-height:0}
+  .content{max-width:980px;margin:0 auto;padding:20px 22px 56px;width:100%}
+
+  /* ---------- sidebar ---------- */
+  .side{
+    background:var(--panel);border-right:1px solid var(--line2);
+    display:flex;flex-direction:column;min-height:0;z-index:40;
+  }
+  .side-head{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{
+    width:30px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center;
+    background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:11px;letter-spacing:.04em;
+  }
+  .brand b{font-size:14px;letter-spacing:-.01em;display:block;line-height:1.2}
+  .brand small{color:var(--dim);font-size:11px;display:block}
+  .side-scroll{flex:1;overflow-y:auto;min-height:0;padding:12px 12px 16px}
+  .side h2{
+    font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);
+    margin:16px 4px 8px;font-weight:600;display:flex;align-items:center;gap:8px;
+  }
+  .side h2:first-child{margin-top:2px}
+  .side h2 .spacer{flex:1}
+  .mini-btn{
+    font-size:11px;font-weight:600;color:var(--accent);border:1px solid var(--line2);
+    border-radius:999px;padding:3px 10px;background:var(--panel);
+  }
+  .mini-btn:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .my-card{
+    width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--panel2);
+    padding:9px 11px;margin:0 0 7px;display:block;
+  }
+  .my-card:hover{border-color:var(--line2);background:var(--panel)}
+  .my-card.active{border-color:var(--accent);background:var(--accent-soft)}
+  .my-card .nm{font-weight:600;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+  .my-card .sub{color:var(--dim);font-size:11.5px;margin-top:1px;display:flex;justify-content:space-between;gap:8px}
+  .bar{display:block;height:4px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:7px}
+  .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+  .lvl-chip{
+    font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--accent);
+    border:1px solid var(--accent);border-radius:999px;padding:1px 7px;white-space:nowrap;
+  }
+  .group{border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
+  .group-head{
+    width:100%;display:flex;align-items:center;gap:7px;text-align:left;
+    padding:7px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);
+  }
+  .group-head .chev{transition:transform .15s;font-size:9px}
+  .group-head[aria-expanded="true"] .chev{transform:rotate(90deg)}
+  .group-head .gcount{margin-left:auto;font-weight:500;letter-spacing:0;text-transform:none;font-size:11px;color:var(--faint);white-space:nowrap}
+  .subj-row{
+    width:100%;text-align:left;display:flex;align-items:center;gap:8px;padding:6px 8px;
+    border-radius:8px;font-size:13px;
+  }
+  .subj-row:hover{background:var(--panel2)}
+  .subj-row.active{background:var(--accent-soft);font-weight:600}
+  .subj-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .subj-row .ct{color:var(--faint);font-size:11px;font-family:ui-monospace,Menlo,monospace}
+  .subj-row .mine{color:var(--accent);font-size:10px;font-weight:700}
+  .tree{margin:2px 0 8px 10px;border-left:1px solid var(--line);padding-left:8px}
+  .unit-head{
+    width:100%;text-align:left;display:flex;gap:7px;align-items:baseline;padding:5px 6px;
+    font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);
+  }
+  .unit-head:hover{color:var(--accent)}
+  .unit-head .uc{margin-left:auto;font-weight:500;text-transform:none;letter-spacing:0;color:var(--faint);font-size:11px}
+  .topic-row{
+    width:100%;text-align:left;display:flex;align-items:center;gap:8px;padding:5px 7px;
+    border-radius:7px;font-size:12.5px;
+  }
+  .topic-row:hover{background:var(--panel2)}
+  .topic-row.active{background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent);font-weight:600}
+  .code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;
+    color:var(--accent);background:var(--accent-soft);border:1px solid var(--line);
+    border-radius:6px;padding:1px 6px;flex:none;min-width:34px;text-align:center;
+  }
+  .topic-row .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .topic-row .ct{color:var(--faint);font-size:11px;font-family:ui-monospace,Menlo,monospace}
+  .topic-row .hl{font-size:9.5px;font-weight:700;color:var(--faint);border:1px solid var(--line2);border-radius:4px;padding:0 4px}
+  .side-foot{border-top:1px solid var(--line);padding:12px 16px 14px;background:var(--panel2)}
+  .side-foot h2{margin:0 0 8px}
+  .weak-row{
+    width:100%;text-align:left;display:flex;align-items:center;gap:8px;padding:4px 2px;font-size:12.5px;border-radius:6px;
+  }
+  .weak-row:hover{color:var(--accent)}
+  .weak-row .wt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .weak-row .wm{color:var(--warn);font-size:11px;font-weight:600;white-space:nowrap}
+  .side-foot p{margin:0;color:var(--faint);font-size:11.5px}
+  .scrim{display:none}
+
+  /* ---------- main head / topbar ---------- */
+  .main-head{
+    background:var(--panel);border-bottom:1px solid var(--line2);
+    position:sticky;top:0;z-index:30;
+  }
+  .head-row{
+    display:flex;align-items:center;gap:10px;padding:10px 18px 0;max-width:980px;margin:0 auto;width:100%;
+  }
+  .icon-btn{
+    width:34px;height:34px;flex:none;display:grid;place-items:center;border:1px solid var(--line2);
+    border-radius:9px;background:var(--panel);font-size:15px;
+  }
+  .icon-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .menu-btn{display:none}
+  .search{flex:1;display:flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:10px;background:var(--panel2);padding:0 10px;min-width:0}
+  .search:focus-within{border-color:var(--accent);background:var(--panel)}
+  .search input{border:0;background:none;flex:1;min-width:0;padding:8px 0;font-size:13.5px}
+  .search input:focus{outline:none}
+  .search kbd{
+    font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--dim);
+    border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 6px;background:var(--panel);flex:none;
+  }
+  .search .clear{color:var(--dim);font-size:15px;padding:2px 4px;display:none}
+  .search.has-q .clear{display:block}
+  .badge-sample{
+    font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);
+    border:1px dashed var(--line2);border-radius:999px;padding:4px 9px;white-space:nowrap;
+  }
+  .theme-btn{
+    display:flex;align-items:center;gap:7px;border:1px solid var(--line2);border-radius:10px;
+    padding:7px 11px;font-size:12.5px;font-weight:600;background:var(--panel);white-space:nowrap;
+  }
+  .theme-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .filters{
+    max-width:980px;margin:0 auto;width:100%;padding:10px 18px 12px;
+    display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end;
+  }
+  .field{display:flex;flex-direction:column;gap:3px}
+  .field>span{font-size:9.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
+  .field select{
+    appearance:none;-webkit-appearance:none;background:var(--panel);
+    border:1px solid var(--line2);border-radius:9px;padding:7px 26px 7px 10px;font-size:13px;
+    background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);
+    background-position:calc(100% - 14px) 55%,calc(100% - 9px) 55%;background-size:5px 5px;background-repeat:no-repeat;
+    max-width:210px;
+  }
+  .field select:hover{border-color:var(--accent)}
+  .field select:disabled{opacity:.45}
+  .seg{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden;background:var(--panel)}
+  .seg button{padding:7px 11px;font-size:12.5px;font-weight:600;color:var(--dim);border-right:1px solid var(--line);white-space:nowrap}
+  .seg button:last-child{border-right:0}
+  .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+  .seg button:hover:not([aria-pressed="true"]){background:var(--accent-soft);color:var(--accent)}
+  .reset-btn{font-size:12.5px;font-weight:600;color:var(--accent);padding:8px 4px}
+  .reset-btn:hover{text-decoration:underline}
+  .fil-note{color:var(--faint);font-size:11px;padding:0 18px 9px;max-width:980px;margin:0 auto;width:100%}
+
+  /* ---------- list ---------- */
+  .list-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:2px 0 4px}
+  .list-head h1{font-size:19px;margin:0;letter-spacing:-.015em}
+  .list-head .count{color:var(--dim);font-size:12.5px}
+  .crumb{color:var(--dim);font-size:12px;margin:0 0 8px}
+  .crumb b{color:var(--accent);font-weight:600}
+  .q-list{display:flex;flex-direction:column;gap:9px;margin-top:10px}
+  .q-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);
+    padding:13px 15px 12px;text-align:left;width:100%;display:block;position:relative;
+  }
+  .q-card:hover{border-color:var(--accent)}
+  .q-card .prov{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--dim);
+    display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  }
+  .q-card .prov .sq{color:var(--ink);font-weight:700}
+  .q-card h3{margin:5px 0 3px;font-size:14.5px;line-height:1.4;font-weight:600}
+  .q-card .excerpt{color:var(--dim);font-size:13px;margin:0}
+  .pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:9px}
+  .pill{
+    font-size:11px;font-weight:600;border:1px solid var(--line2);border-radius:999px;padding:2px 9px;color:var(--dim);
+    display:inline-flex;gap:5px;align-items:center;background:var(--panel);
+  }
+  .pill.code-pill{color:var(--accent);background:var(--accent-soft);border-color:var(--line);font-family:ui-monospace,Menlo,monospace}
+  .pill.st-got{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+  .pill.st-missed{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+  .dots{letter-spacing:1px;font-size:10px}
+  .dots .on{color:var(--accent)} .dots .off{color:var(--line2)}
+  .star{
+    margin-left:auto;font-size:17px;line-height:1;color:var(--faint);padding:3px 6px;border-radius:7px;
+  }
+  .star:hover{color:var(--accent);background:var(--accent-soft)}
+  .star.on{color:var(--accent)}
+  .empty{
+    border:1px dashed var(--line2);border-radius:12px;padding:28px 18px;text-align:center;color:var(--dim);background:var(--panel);
+  }
+  .empty b{color:var(--ink);display:block;font-size:15px;margin-bottom:4px}
+  .sample-note{color:var(--faint);font-size:11.5px;margin-top:14px;text-align:center}
+
+  /* ---------- practice ---------- */
+  .back-btn{font-size:13px;font-weight:600;color:var(--accent);padding:4px 0}
+  .back-btn:hover{text-decoration:underline}
+  .prac-head h1{font-size:19px;margin:8px 0 4px;letter-spacing:-.015em}
+  .prac-prov{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--dim)}
+  .prac-actions{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0 16px}
+  .btn{
+    border:1px solid var(--line2);border-radius:9px;padding:7px 13px;font-size:13px;font-weight:600;background:var(--panel);
+    display:inline-flex;gap:7px;align-items:center;
+  }
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+  .btn.reported{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+  .btn.got[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .btn.missed[aria-pressed="true"]{background:var(--warn);color:#fff;border-color:var(--warn)}
+  [data-theme="dark"] .btn.missed[aria-pressed="true"]{color:#241210}
+  .stem-box{
+    background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;
+    padding:14px 16px;font-size:14.5px;box-shadow:var(--shadow);margin-bottom:12px;
+  }
+  .stem-box .tag{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);display:block;margin-bottom:5px}
+  .part{
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow);
+  }
+  .part-head{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+  .part-head .plabel{
+    font-family:ui-monospace,Menlo,monospace;font-weight:700;font-size:12px;color:var(--accent);
+    background:var(--accent-soft);border-radius:6px;padding:2px 8px;
+  }
+  .part-head .pmarks{color:var(--dim);font-size:12px}
+  .part-head .pstate{margin-left:auto;font-size:11.5px;font-weight:700}
+  .part-head .pstate.got{color:var(--accent)} .part-head .pstate.missed{color:var(--warn)}
+  .part p{margin:0 0 10px;font-size:14px}
+  .work{
+    width:100%;min-height:74px;resize:vertical;border:1px solid var(--line2);border-radius:9px;
+    background:var(--panel2);padding:10px 12px;font-size:13.5px;line-height:1.55;
+  }
+  .work:focus{border-color:var(--accent);background:var(--panel);outline:none}
+  .work-label{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);display:block;margin:0 0 4px}
+  .scheme{
+    border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 9px 9px 0;
+    padding:10px 13px;margin:10px 0;font-size:13px;
+  }
+  .scheme .tag{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:4px}
+  .scheme ul{margin:0;padding-left:17px}
+  .part-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .prac-nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+  .kbd-hint{color:var(--faint);font-size:11px;margin-top:10px;text-align:center}
+
+  /* ---------- picker modal ---------- */
+  .modal-back{position:fixed;inset:0;background:var(--scrim);z-index:60;display:grid;place-items:center;padding:14px}
+  .modal-back[hidden]{display:none}
+  .modal{
+    background:var(--panel);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow);
+    width:min(700px,100%);max-height:88dvh;display:flex;flex-direction:column;overflow:hidden;
+  }
+  .modal-head{padding:15px 18px 11px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+  .modal-head h2{margin:0;font-size:16px}
+  .modal-head p{margin:3px 0 0;color:var(--dim);font-size:12.5px}
+  .modal-body{overflow-y:auto;padding:8px 18px 14px}
+  .modal-foot{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:9px;justify-content:flex-end;align-items:center}
+  .modal-foot .hint{margin-right:auto;color:var(--faint);font-size:11.5px}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn-primary:hover{background:var(--accent-h);color:var(--accent-ink);border-color:var(--accent-h)}
+  .pick-group{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin:15px 0 6px}
+  .pick-row{
+    display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;
+    padding:9px 12px;margin-bottom:7px;background:var(--panel2);flex-wrap:wrap;
+  }
+  .pick-row.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .pick-row input[type="checkbox"]{width:17px;height:17px;accent-color:var(--accent);flex:none}
+  .pick-row .pn{flex:1;min-width:150px}
+  .pick-row .pn b{font-size:13.5px;display:block}
+  .pick-row .pn small{color:var(--dim);font-size:11.5px}
+  .pick-row .seg button{padding:5px 10px;font-size:12px}
+  .pick-row .seg.off{opacity:.4;pointer-events:none}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:920px){
+    .app{grid-template-columns:minmax(0,1fr)}
+    .side{
+      position:fixed;inset:0 auto 0 0;width:min(320px,88vw);height:100dvh;
+      transform:translateX(-102%);transition:transform .2s ease;box-shadow:var(--shadow);
+    }
+    .side.open{transform:translateX(0)}
+    .scrim{
+      display:block;position:fixed;inset:0;background:var(--scrim);z-index:35;
+    }
+    .scrim[hidden]{display:none}
+    .menu-btn{display:grid}
+    .badge-sample{display:none}
+  }
+  @media (max-width:620px){
+    .content{padding:14px 12px 48px}
+    .head-row{padding:9px 12px 0}
+    .search kbd{display:none}
+    .filters{padding:9px 12px 10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    .filters::-webkit-scrollbar{display:none}
+    .field{flex:0 0 auto}
+    .field select{width:158px;max-width:none}
+    .field.subject-f select{width:196px}
+    .fil-note{display:none}
+    .theme-btn span.lbl{display:none}
+    .q-card h3{font-size:14px}
+    .prac-actions .btn{flex:1;justify-content:center}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ================= SIDEBAR ================= -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="side" id="sidebar" aria-label="Subjects and topics">
+    <div class="side-head">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">IB</div>
+        <div>
+          <b>Question Bank</b>
+          <small>Draft D · app shell · sample data</small>
+        </div>
+      </div>
+    </div>
+    <div class="side-scroll">
+      <h2>My subjects <span class="spacer"></span>
+        <button class="mini-btn" id="editMineBtn" type="button">Edit combination</button>
+      </h2>
+      <div id="mySubjects"></div>
+
+      <h2>All subjects</h2>
+      <div id="allSubjects"></div>
+
+      <h2 style="margin-top:18px">How this pane works</h2>
+      <p style="margin:0 4px;color:var(--dim);font-size:12px">
+        Click a subject to open its units → topics. Click a topic code (e.g. <span class="mono">5.2</span>, <span class="mono">A.1</span>, <span class="mono">1.2</span>)
+        to filter the questions on the right. ★ marks your picked subjects.
+      </p>
+    </div>
+    <div class="side-foot">
+      <h2>Weakest topics</h2>
+      <div id="weakest"></div>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <div class="main">
+    <div class="main-scroll" id="mainScroll">
+      <header class="main-head">
+        <div class="head-row">
+          <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+          <div class="search" id="searchBox">
+            <span aria-hidden="true" style="color:var(--dim)">⌕</span>
+            <input id="searchInput" type="search" placeholder="Search questions…" title="Search stems, topics, codes and papers — press / anywhere" aria-label="Search questions">
+            <button class="clear" id="searchClear" type="button" aria-label="Clear search">×</button>
+            <kbd title="Press / anywhere to focus search">/</kbd>
+          </div>
+          <span class="badge-sample">Sample data</span>
+          <button class="theme-btn" id="themeBtn" type="button" aria-pressed="false">☾ <span class="lbl" id="themeLbl">Dark</span></button>
+        </div>
+
+        <div class="filters" aria-label="Question filters">
+          <label class="field subject-f"><span>Subject</span>
+            <select id="fSubject"></select>
+          </label>
+          <label class="field"><span>Course</span>
+            <select id="fCourse" aria-label="Maths course">
+              <option value="aa">AA</option><option value="ai">AI</option><option value="">—</option>
+            </select>
+          </label>
+          <label class="field"><span>Unit</span><select id="fUnit"></select></label>
+          <label class="field"><span>Topic</span><select id="fTopic"></select></label>
+          <div class="field"><span>Level</span>
+            <div class="seg" id="fLevel" role="group" aria-label="Level">
+              <button type="button" data-v="all" aria-pressed="true">All</button>
+              <button type="button" data-v="SL" aria-pressed="false">SL</button>
+              <button type="button" data-v="HL" aria-pressed="false">HL</button>
+              <button type="button" data-v="ab initio" aria-pressed="false">ab initio</button>
+            </div>
+          </div>
+          <label class="field"><span>Paper</span><select id="fPaper"></select></label>
+          <label class="field"><span>Difficulty</span><select id="fDiff"></select></label>
+          <label class="field"><span>Status</span><select id="fStatus"></select></label>
+          <label class="field"><span>Era</span><select id="fEra"></select></label>
+          <div class="field"><span>&nbsp;</span><button class="reset-btn" id="resetFilters" type="button">Reset all</button></div>
+        </div>
+        <div class="fil-note" id="filNote">Filters apply instantly to the sample pool below. Topic counts in the sidebar are sample totals.</div>
+      </header>
+
+      <!-- list view -->
+      <main class="content" id="listView">
+        <p class="crumb" id="crumb"></p>
+        <div class="list-head">
+          <h1 id="listTitle">Questions</h1>
+          <span class="count" id="listCount"></span>
+        </div>
+        <div class="q-list" id="qList"></div>
+        <p class="sample-note">Sample pool for design feedback — stems are invented, not real past papers. Your ★, ✓/× marks, working and theme save in this browser only (<span class="mono">localStorage</span>).</p>
+      </main>
+
+      <!-- practice view -->
+      <main class="content" id="practiceView" hidden>
+        <button class="back-btn" id="backBtn" type="button">← All questions</button>
+        <div class="prac-head">
+          <h1 id="pTitle"></h1>
+          <div class="prac-prov" id="pProv"></div>
+        </div>
+        <div class="prac-actions">
+          <button class="btn" id="pBookmark" type="button" aria-pressed="false">☆ Bookmark</button>
+          <button class="btn" id="pReport" type="button" aria-pressed="false">⚑ Report</button>
+          <span id="pReportNote" style="align-self:center;color:var(--dim);font-size:12px"></span>
+        </div>
+        <div class="stem-box"><span class="tag">Stem</span><span id="pStem"></span></div>
+        <div id="pParts"></div>
+        <div class="prac-nav">
+          <button class="btn" id="prevBtn" type="button">← Prev question</button>
+          <button class="btn" id="nextBtn" type="button">Next question →</button>
+        </div>
+        <p class="kbd-hint">Reveal the markscheme per part, then mark <b>Got it</b> or <b>Missed</b>. Working, marks and bookmarks persist locally.</p>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PICKER MODAL ================= -->
+<div class="modal-back" id="pickerBack" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <div class="modal-head">
+      <div style="flex:1">
+        <h2 id="pickerTitle">My subjects</h2>
+        <p>Pick your Diploma combination. The sidebar pins these first, and the top bar will default to them. Saved in this browser only.</p>
+      </div>
+      <button class="icon-btn" id="pickerClose" type="button" aria-label="Close picker">×</button>
+    </div>
+    <div class="modal-body" id="pickerBody"></div>
+    <div class="modal-foot">
+      <span class="hint" id="pickerHint"></span>
+      <button class="btn" id="pickerCancel" type="button">Cancel</button>
+      <button class="btn btn-primary" id="pickerSave" type="button">Save combination</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================================================================
+   Draft D — minimal two-pane app shell. All data below is SAMPLE.
+   ================================================================ */
+const $ = s => document.querySelector(s);
+const THEME_KEY = "styled-theme-v1";
+const STATE_KEY = "styled-state-v1";
+
+/* ---------- subject / syllabus sample data ---------- */
+/* kind drives generated stems. hlOnly topics hidden at SL. counts are invented sample totals. */
+const SUBJECTS = [
+ {id:"eng-lit", group:1, name:"English A · Literature", short:"English Lit", kind:"english", levels:["SL","HL"],
+  units:[
+    {code:"1", title:"Readers, writers and texts", topics:[
+      {code:"1.1", title:"Texts and meanings", hl:false},
+      {code:"1.2", title:"Form and convention", hl:false},
+      {code:"1.3", title:"Texts in translation", hl:true}]},
+    {code:"2", title:"Texts in context", topics:[
+      {code:"2.1", title:"Critical perspectives", hl:false},
+      {code:"2.2", title:"Intertextuality", hl:true}]}]},
+ {id:"eng-langlit", group:1, name:"English A · Language & Literature", short:"English Lang & Lit", kind:"english", levels:["SL","HL"],
+  units:[
+    {code:"1", title:"Readers, writers and texts", topics:[
+      {code:"1.1", title:"Unseen text analysis", hl:false},
+      {code:"1.2", title:"Language, style and structure", hl:false}]},
+    {code:"2", title:"Culture and identity in language", topics:[
+      {code:"2.1", title:"Language and power", hl:false},
+      {code:"2.2", title:"Narrative voices", hl:true}]}]},
+ {id:"fre-b", group:2, name:"French B", short:"French B", kind:"lang", levels:["SL","HL"],
+  units:[
+    {code:"A", title:"Themes — identity & experiences", topics:[
+      {code:"A.1", title:"Identity and belonging", hl:false},
+      {code:"A.2", title:"Experiences in daily life", hl:false}]},
+    {code:"B", title:"Themes — society & ingenuity", topics:[
+      {code:"B.1", title:"Human ingenuity", hl:false},
+      {code:"B.2", title:"Technology and society", hl:true}]}]},
+ {id:"spa-b", group:2, name:"Spanish B", short:"Spanish B", kind:"lang", levels:["SL","HL"],
+  units:[
+    {code:"A", title:"Themes — identity & experiences", topics:[
+      {code:"A.1", title:"Identidad y pertenencia", hl:false},
+      {code:"A.2", title:"Experiencias cotidianas", hl:false}]},
+    {code:"B", title:"Themes — sociedad e ingenio", topics:[
+      {code:"B.1", title:"Ingenio humano", hl:false},
+      {code:"B.2", title:"Tecnología y sociedad", hl:true}]}]},
+ {id:"ger-b", group:2, name:"German B", short:"German B", kind:"lang", levels:["SL","HL"],
+  units:[
+    {code:"A", title:"Themes — identity & experiences", topics:[
+      {code:"A.1", title:"Identität und Zugehörigkeit", hl:false},
+      {code:"A.2", title:"Alltagserfahrungen", hl:false}]},
+    {code:"B", title:"Themes — Gesellschaft & Erfindungen", topics:[
+      {code:"B.1", title:"Menschlicher Erfindergeist", hl:false},
+      {code:"B.2", title:"Technik und Gesellschaft", hl:true}]}]},
+ {id:"hin-b", group:2, name:"Hindi B", short:"Hindi B", kind:"lang", levels:["SL","HL"], note:"B only — no ab initio",
+  units:[
+    {code:"A", title:"Themes — identity & experiences", topics:[
+      {code:"A.1", title:"पहचान और अपनेपन", hl:false},
+      {code:"A.2", title:"रोज़मर्रा के अनुभव", hl:false}]},
+    {code:"B", title:"Themes — society & ingenuity", topics:[
+      {code:"B.1", title:"मानवीय आविष्कारशीलता", hl:false}]}]},
+ {id:"fre-ab", group:2, name:"French ab initio", short:"French ab initio", kind:"lang", levels:["ab initio"],
+  units:[
+    {code:"1", title:"Everyday life", topics:[
+      {code:"1.1", title:"Family and home", hl:false},
+      {code:"1.2", title:"Daily routines", hl:false}]},
+    {code:"2", title:"Pastimes and holidays", topics:[
+      {code:"2.1", title:"Leisure and sport", hl:false}]}]},
+ {id:"spa-ab", group:2, name:"Spanish ab initio", short:"Spanish ab initio", kind:"lang", levels:["ab initio"],
+  units:[
+    {code:"1", title:"Everyday life", topics:[
+      {code:"1.1", title:"Familia y hogar", hl:false},
+      {code:"1.2", title:"Rutinas diarias", hl:false}]},
+    {code:"2", title:"Pastimes and holidays", topics:[
+      {code:"2.1", title:"Ocio y deporte", hl:false}]}]},
+ {id:"ger-ab", group:2, name:"German ab initio", short:"German ab initio", kind:"lang", levels:["ab initio"],
+  units:[
+    {code:"1", title:"Everyday life", topics:[
+      {code:"1.1", title:"Familie und Zuhause", hl:false},
+      {code:"1.2", title:"Tägliche Routinen", hl:false}]},
+    {code:"2", title:"Pastimes and holidays", topics:[
+      {code:"2.1", title:"Freizeit und Sport", hl:false}]}]},
+ {id:"math-aa", group:5, name:"Mathematics AA", short:"Maths AA", kind:"maths", levels:["SL","HL"], course:"aa",
+  units:[
+    {code:"1", title:"Number and algebra", topics:[
+      {code:"1.1", title:"Arithmetic sequences", hl:false},
+      {code:"1.2", title:"Exponents and logarithms", hl:false},
+      {code:"1.5", title:"Complex numbers", hl:true}]},
+    {code:"2", title:"Functions", topics:[
+      {code:"2.1", title:"Different functions", hl:false},
+      {code:"2.2", title:"Transformations", hl:false}]},
+    {code:"5", title:"Calculus", topics:[
+      {code:"5.1", title:"Limits and continuity", hl:false},
+      {code:"5.2", title:"Derivatives and rates of change", hl:false},
+      {code:"5.3", title:"Applications of differentiation", hl:false},
+      {code:"5.5", title:"Integration and differential equations", hl:true}]}]},
+ {id:"math-ai", group:5, name:"Mathematics AI", short:"Maths AI", kind:"maths", levels:["SL","HL"], course:"ai",
+  units:[
+    {code:"1", title:"Number and algebra", topics:[
+      {code:"1.1", title:"Number lines and counting", hl:false},
+      {code:"1.2", title:"Financial mathematics", hl:false}]},
+    {code:"2", title:"Modelling", topics:[
+      {code:"2.1", title:"Representing data", hl:false},
+      {code:"2.2", title:"Modelling with functions", hl:false},
+      {code:"2.3", title:"Correlation and regression", hl:true}]},
+    {code:"4", title:"Statistics and probability", topics:[
+      {code:"4.1", title:"Statistical concepts", hl:false},
+      {code:"4.2", title:"Probability", hl:false}]}]},
+ {id:"econ", group:3, name:"Economics", short:"Economics", kind:"humanities", levels:["SL","HL"],
+  units:[
+    {code:"1", title:"Introduction to economics", topics:[
+      {code:"1.1", title:"What is economics?", hl:false},
+      {code:"1.2", title:"The economic problem", hl:false},
+      {code:"1.3", title:"Demand and supply", hl:false}]},
+    {code:"2", title:"Microeconomics", topics:[
+      {code:"2.1", title:"Elasticity", hl:false},
+      {code:"2.2", title:"Market failure", hl:false},
+      {code:"2.3", title:"Theory of the firm", hl:true}]}]},
+ {id:"bm", group:3, name:"Business Management", short:"Business Mgmt", kind:"humanities", levels:["SL","HL"],
+  units:[
+    {code:"1", title:"Introduction to business", topics:[
+      {code:"1.1", title:"Business activity", hl:false},
+      {code:"1.2", title:"Organisations", hl:false}]},
+    {code:"2", title:"Marketing management", topics:[
+      {code:"2.1", title:"Introduction to marketing", hl:false},
+      {code:"2.2", title:"Marketing planning", hl:true}]}]},
+ {id:"phys", group:4, name:"Physics", short:"Physics", kind:"science", levels:["SL","HL"],
+  units:[
+    {code:"A", title:"Space, time and matter", topics:[
+      {code:"A.1", title:"Measurements and uncertainties", hl:false},
+      {code:"A.2", title:"The particulate nature of matter", hl:false}]},
+    {code:"B", title:"The interactions of matter", topics:[
+      {code:"B.2", title:"Thermal physics", hl:false},
+      {code:"B.3", title:"Thermodynamics", hl:true}]},
+    {code:"C", title:"Waves", topics:[
+      {code:"C.1", title:"Oscillations", hl:false},
+      {code:"C.2", title:"Wave behaviour", hl:false}]},
+    {code:"D", title:"Forces and motion", topics:[
+      {code:"D.1", title:"Forces and momentum", hl:false},
+      {code:"D.2", title:"Energy, power and collisions", hl:false}]}]},
+ {id:"chem", group:4, name:"Chemistry", short:"Chemistry", kind:"science", levels:["SL","HL"],
+  units:[
+    {code:"1", title:"Chemical fundamentals", topics:[
+      {code:"1.1", title:"The mole concept", hl:false},
+      {code:"1.2", title:"Atomic structure", hl:false}]},
+    {code:"4", title:"Chemical bonding and structure", topics:[
+      {code:"4.1", title:"Ionic and covalent bonding", hl:false},
+      {code:"4.2", title:"Intermolecular forces", hl:false}]},
+    {code:"9", title:"Energetics", topics:[
+      {code:"9.1", title:"Enthalpy changes", hl:false},
+      {code:"9.2", title:"Hess's law", hl:true}]}]},
+ {id:"bio", group:4, name:"Biology", short:"Biology", kind:"science", levels:["SL","HL"],
+  units:[
+    {code:"1", title:"Cell biology", topics:[
+      {code:"1.1", title:"Introduction to cells", hl:false},
+      {code:"1.2", title:"Ultrastructure of cells", hl:false},
+      {code:"1.3", title:"Membrane transport", hl:false}]},
+    {code:"4", title:"Genetics", topics:[
+      {code:"4.1", title:"Fundamentals of genetics", hl:false},
+      {code:"4.2", title:"Theories of inheritance", hl:false},
+      {code:"4.3", title:"Genetic linkage", hl:true}]}]},
+ {id:"cs", group:4, name:"Computer Science", short:"Computer Science", kind:"cs", levels:["SL","HL"],
+  units:[
+    {code:"1", title:"System fundamentals", topics:[
+      {code:"1.1", title:"System components", hl:false},
+      {code:"1.2", title:"Computer hardware", hl:false}]},
+    {code:"4", title:"Computational thinking", topics:[
+      {code:"4.1", title:"Computational thinking", hl:false},
+      {code:"4.2", title:"Program design", hl:false},
+      {code:"4.3", title:"Data structures", hl:true}]}]},
+ {id:"psych", group:3, name:"Psychology", short:"Psychology", kind:"humanities", levels:["SL","HL"],
+  units:[
+    {code:"1", title:"Cognitive psychology", topics:[
+      {code:"1.1", title:"Cognitive processes and strategies", hl:false},
+      {code:"1.2", title:"Cognitive development", hl:true}]},
+    {code:"2", title:"Biological psychology", topics:[
+      {code:"2.1", title:"The brain and behaviour", hl:false},
+      {code:"2.2", title:"Hormones and behaviour", hl:false}]}]}
+];
+const GROUPS = {
+  1:"Group 1 · Language & literature", 2:"Group 2 · Language acquisition",
+  3:"Group 3 · Individuals & societies", 4:"Group 4 · Sciences",
+  5:"Group 5 · Mathematics", 6:"Group 6 · Arts (later)"
+};
+
+const subjById = id => SUBJECTS.find(s=>s.id===id);
+function allTopics(subj){
+  const out=[];
+  subj.units.forEach(u=>u.topics.forEach(t=>out.push({unit:u, topic:t})));
+  return out;
+}
+/* deterministic sample totals + seed attempt figures per topic */
+function hash(str){ let h=0; for(let i=0;i<str.length;i++){ h=(h*31 + str.charCodeAt(i))>>>0; } return h; }
+allTopics(SUBJECTS[0]);
+SUBJECTS.forEach(sj=>{
+  allTopics(sj).forEach(({topic})=>{
+    const h = hash(sj.id+topic.code);
+    topic.total = 14 + (h % 74);            /* invented sample pool size */
+    topic.seedGot = 4 + (h % 26);
+    topic.seedMissed = 1 + (((h >>> 3)) % 11);
+    if(topic.code==="5.2" && sj.id==="math-aa"){ topic.seedMissed = 14; topic.seedGot = 9; }
+    if(topic.code==="B.2" && sj.id==="phys"){ topic.seedMissed = 12; topic.seedGot = 11; }
+    if(topic.code==="1.1" && sj.id==="math-ai"){ topic.seedMissed = 10; topic.seedGot = 18; }
+  });
+});
+
+/* ---------- curated sample questions (invented stems) ---------- */
+const CURATED = [
+ {id:"q-mathaa-52", subject:"math-aa", unit:"5", topic:"5.2", levels:["SL","HL"], paper:"Paper 1", diff:2, era:"Current",
+  session:"May 2024", tz:"TZ2", ref:"Q4", title:"Rate of change of a cubic",
+  stem:"A particle moves along a straight line so that its displacement is s(t) = 2t³ − 9t² + 12t metres, where t is in seconds.",
+  parts:[
+    {label:"(a)", marks:2, text:"Find the velocity of the particle at t = 1. [2]", scheme:["v(t) = s′(t) = 6t² − 18t + 12","v(1) = 6 − 18 + 12 = 0 m s⁻¹"]},
+    {label:"(b)", marks:3, text:"Find the values of t for which the particle is at rest. [3]", scheme:["6t² − 18t + 12 = 0 → t² − 3t + 2 = 0","(t − 1)(t − 2) = 0","t = 1 or t = 2 (seconds)"]},
+    {label:"(c)", marks:2, text:"Determine whether the particle is accelerating or decelerating at t = 1.5. [2]", scheme:["a(t) = 12t − 18, a(1.5) = 0 — instant of zero acceleration","For 1 < t < 2 the acceleration changes sign from − to +; at t = 1.5 it is neither accelerating nor decelerating (accept reasoning either side)"]}]},
+ {id:"q-mathaa-12", subject:"math-aa", unit:"1", topic:"1.2", levels:["SL","HL"], paper:"Paper 2", diff:1, era:"Current",
+  session:"Nov 2023", tz:"TZ1", ref:"Q2", title:"Logarithms and exponential growth",
+  stem:"A colony of bacteria doubles every 3 hours. The initial population is 800 cells.",
+  parts:[
+    {label:"(a)", marks:2, text:"Write the population after t hours as P(t) = 800 × 2^(t/3). [2]", scheme:["Doubling every 3 h → multiplier 2^(1/3) per hour","P(t) = 800 × 2^(t/3)"]},
+    {label:"(b)", marks:3, text:"Find, to the nearest hour, when the population first exceeds 100 000. [3]", scheme:["800 × 2^(t/3) > 100000 → 2^(t/3) > 125","t/3 > log₂125 ≈ 6.97","t > 20.9 → 21 hours"]}]},
+ {id:"q-mathai-21", subject:"math-ai", unit:"2", topic:"2.1", levels:["SL","HL"], paper:"Paper 1", diff:2, era:"Current",
+  session:"May 2023", tz:"TZ2", ref:"Q5", title:"Modelling a cooling drink",
+  stem:"A drink at 80 °C is left in a 20 °C room. Its temperature T after t minutes is modelled by T = 20 + 60 × 0.94^t.",
+  parts:[
+    {label:"(a)", marks:1, text:"State the temperature after 10 minutes, to the nearest degree. [1]", scheme:["T = 20 + 60 × 0.94^10 ≈ 52 °C"]},
+    {label:"(b)", marks:2, text:"Explain, in context, what the value 20 represents in the model. [2]", scheme:["Room / ambient temperature","The temperature the drink approaches but does not fall below"]}]},
+ {id:"q-phys-d2", subject:"phys", unit:"D", topic:"D.2", levels:["SL","HL"], paper:"Paper 2", diff:2, era:"Current",
+  session:"May 2024", tz:"TZ1", ref:"Q3", title:"Trolley collision and momentum",
+  stem:"A 0.60 kg trolley moving at 2.5 m s⁻¹ collides with and sticks to a stationary 0.40 kg trolley on a smooth track.",
+  parts:[
+    {label:"(a)", marks:2, text:"Calculate the common speed after the collision. [2]", scheme:["Momentum conserved: 0.60 × 2.5 = (0.60+0.40) v","v = 1.5 m s⁻¹"]},
+    {label:"(b)", marks:3, text:"Calculate the kinetic energy lost in the collision. [3]", scheme:["KE before = ½(0.60)(2.5²) = 1.88 J","KE after = ½(1.00)(1.5²) = 1.13 J","Loss ≈ 0.75 J (to sound/heat/deformation)"]}]},
+ {id:"q-phys-b2", subject:"phys", unit:"B", topic:"B.2", levels:["SL","HL"], paper:"Paper 1", diff:3, era:"Legacy sample",
+  session:"Nov 2022", tz:"TZ2", ref:"Q7", title:"Heating a metal block",
+  stem:"A 0.25 kg aluminium block (specific heat capacity 900 J kg⁻¹ K⁻¹) is heated by a 100 W element for 40 s. Ignore heat losses.",
+  parts:[
+    {label:"(a)", marks:2, text:"Calculate the energy supplied to the block. [2]", scheme:["E = Pt = 100 × 40 = 4000 J"]},
+    {label:"(b)", marks:3, text:"Calculate the temperature rise of the block. [3]", scheme:["ΔT = E / (mc) = 4000 / (0.25 × 900)","ΔT ≈ 18 K"]}]},
+ {id:"q-chem-91", subject:"chem", unit:"9", topic:"9.1", levels:["SL","HL"], paper:"Paper 2", diff:2, era:"Current",
+  session:"May 2024", tz:"TZ2", ref:"Q4", title:"Enthalpy of combustion (sample data)",
+  stem:"0.50 mol of methane was burned in excess oxygen and the heat released warmed 2.0 kg of water by 12 K. (Specific heat capacity of water = 4.18 kJ kg⁻¹ K⁻¹. Sample data.)",
+  parts:[
+    {label:"(a)", marks:2, text:"Calculate the heat released, in kJ. [2]", scheme:["q = mcΔT = 2.0 × 4.18 × 12 ≈ 100 kJ"]},
+    {label:"(b)", marks:3, text:"Estimate the enthalpy of combustion of methane, in kJ mol⁻¹. [3]", scheme:["Per mole: 100 / 0.50 = 200 kJ mol⁻¹","ΔHc ≈ −200 kJ mol⁻¹ (sign: exothermic)"]}]},
+ {id:"q-bio-41", subject:"bio", unit:"4", topic:"4.1", levels:["SL","HL"], paper:"Paper 1", diff:1, era:"Current",
+  session:"Nov 2023", tz:"TZ1", ref:"Q2", title:"Dihybrid cross in pea plants",
+  stem:"In pea plants, tall (T) is dominant to dwarf (t) and purple flowers (P) are dominant to white (p). A plant heterozygous for both traits is crossed with a dwarf, white plant.",
+  parts:[
+    {label:"(a)", marks:2, text:"State the genotypes of the two parent plants. [2]", scheme:["Parent 1: TtPp","Parent 2: ttpp"]},
+    {label:"(b)", marks:3, text:"Predict the proportion of offspring that will be tall with purple flowers. [3]", scheme:["Gametes from TtPp: TP, Tp, tP, tp (¼ each)","Only TP with tp gives tall purple","Proportion = ¼"]}]},
+ {id:"q-econ-21", subject:"econ", unit:"2", topic:"2.1", levels:["SL","HL"], paper:"Paper 2", diff:2, era:"Current",
+  session:"May 2023", tz:"TZ2", ref:"Q6", title:"Price elasticity of demand",
+  stem:"When the price of a bus ticket rose from $2.00 to $2.50, the quantity demanded fell from 10 000 to 8 000 journeys per week. (Sample figures.)",
+  parts:[
+    {label:"(a)", marks:2, text:"Calculate the price elasticity of demand (PED) using the midpoint formula. [2]", scheme:["%ΔQ = −2000/9000 = −22.2%","%ΔP = 0.50/2.25 = 22.2%","PED = −1.0"]},
+    {label:"(b)", marks:2, text:"State whether demand is elastic, inelastic or unit elastic, and justify briefly. [2]", scheme:["Unit elastic (|PED| = 1)","Revenue is unchanged by the price rise (to first approximation)"]}]},
+ {id:"q-eng-11", subject:"eng-langlit", unit:"1", topic:"1.1", levels:["SL","HL"], paper:"Paper 1A", diff:3, era:"Current",
+  session:"May 2024", tz:"TZ1", ref:"Q1", title:"Unseen text — comment on style (sample)",
+  stem:"Read this short sample passage (invented for this draft): “The station clock had stopped at twenty past, and nobody seemed to mind. Porters slept against their barrows. A woman rewrapped her scarf as if the cold were a rumour she had heard about other people.”",
+  parts:[
+    {label:"(a)", marks:5, text:"Comment on how the writer creates a sense of suspended time in this passage. [5]", scheme:["Stopped clock; nobody minding — time framed as background, not pressure","Short, flat declaratives vs. the final longer, figurative sentence — calm surface, unease underneath","Sensory withholding (cold as ‘a rumour’) suggests detachment / numbness","Link each effect to a specific word choice (credit any 2–3 well-supported points)"]},
+    {label:"(b)", marks:3, text:"Identify one example of imagery and explain its effect. [3]", scheme:["e.g. cold as ‘a rumour’ — weather distanced, filtered through hearsay","Effect: characters seem disconnected from their own surroundings"]}]},
+ {id:"q-spa-a1", subject:"spa-b", unit:"A", topic:"A.1", levels:["SL","HL"], paper:"Paper 2", diff:1, era:"Current",
+  session:"Nov 2023", tz:"TZ2", ref:"Q3", title:"Lectura — identidad (muestra)",
+  stem:"Lee el texto breve (inventado para este borrador): «Mi abuela dice que mi pueblo vive en dos sitios: en el mapa y en mi memoria. Cuando estoy lejos, lo echo de menos; cuando vuelvo, también lo echo de menos de otra manera — porque ya no es el mismo, y yo tampoco.»",
+  parts:[
+    {label:"(a)", marks:3, text:"¿Qué dos lugares menciona la abuela? [3]", scheme:["En el mapa (el lugar físico)","En la memoria de la narradora"]},
+    {label:"(b)", marks:2, text:"Explica con tus palabras por qué la narradora echa de menos el pueblo al volver. [2]", scheme:["Porque el pueblo ha cambiado","Y ella también ha cambiado; no reconoce / no se reconoce igual"]}]},
+ {id:"q-cs-41", subject:"cs", unit:"4", topic:"4.1", levels:["SL","HL"], paper:"Paper 2", diff:2, era:"Current",
+  session:"May 2023", tz:"TZ1", ref:"Q4", title:"Sorting efficiency (sample)",
+  stem:"A program sorts a list of n student records. Algorithm X always takes time proportional to n²; algorithm Y takes n log n steps. (Sample figures.)",
+  parts:[
+    {label:"(a)", marks:2, text:"State which algorithm is asymptotically more efficient and why. [2]", scheme:["Y — n log n grows more slowly than n² as n increases"]},
+    {label:"(b)", marks:3, text:"For n = 10 000, algorithm X takes 4.0 s. Estimate the time for algorithm Y if one ‘step’ takes the same time in both. Use log₂(10 000) ≈ 13. [3]", scheme:["X steps ≈ n² = 10⁸ → 4.0 s → 4×10⁻⁸ s per step","Y steps ≈ 10 000 × 13 = 1.3×10⁵","Time ≈ 1.3×10⁵ × 4×10⁻⁸ ≈ 0.005 s (order of 5 ms)"]}]},
+ {id:"q-psych-11", subject:"psych", unit:"1", topic:"1.1", levels:["SL","HL"], paper:"Paper 1", diff:2, era:"Current",
+  session:"Nov 2024", tz:"TZ1", ref:"Q5", title:"Memory study — demand characteristics (sample)",
+  stem:"A researcher asks participants to recall a word list while being watched by two observers with clipboards. (Sample study design.)",
+  parts:[
+    {label:"(a)", marks:2, text:"Name the methodological issue created by the observers’ presence. [2]", scheme:["Demand characteristics / observer effect","Participants may alter behaviour because they know they are observed"]},
+    {label:"(b)", marks:3, text:"Suggest one improvement that reduces this issue, with a justification. [3]", scheme:["e.g. covert observation or automated recording / single blind presentation","Justification: participants behave more naturally when observation is unobtrusive"]}]},
+ {id:"q-englit-21", subject:"eng-lit", unit:"2", topic:"2.1", levels:["SL","HL"], paper:"Paper 1", diff:2, era:"Current",
+  session:"May 2024", tz:"TZ2", ref:"Q2", title:"Critical perspective (sample)",
+  stem:"Sample essay prompt: “A feminist reading reveals more about the text than a purely formalist one.” Discuss with reference to a text studied in class.",
+  parts:[
+    {label:"(a)", marks:4, text:"Outline what a feminist perspective would focus on in the text. [4]", scheme:["Representation of gender, agency and voice","Who speaks / who is spoken for; patterns in imagery and plot outcomes","Credit accurate, text-specific points"]},
+    {label:"(b)", marks:3, text:"Give one limitation of reading the text through a single perspective. [3]", scheme:["e.g. flattens ambiguity; other readings (historical, formal) are occluded","Acknowledge counter-point for full credit"]}]},
+ {id:"q-fre-ab-11", subject:"fre-ab", unit:"1", topic:"1.1", levels:["ab initio"], paper:"Paper 1", diff:1, era:"Current",
+  session:"Nov 2023", tz:"TZ1", ref:"Q1", title:"Présenter sa famille (échantillon)",
+  stem:"Écris un petit texte (échantillon) : « Bonjour ! Je m’appelle Léa. J’ai seize ans. Dans ma famille, il y a mon père, ma mère et mon frère. Nous habitons à Lyon. »",
+  parts:[
+    {label:"(a)", marks:2, text:"Quel âge a Léa ? [2]", scheme:["Seize ans (16 ans)"]},
+    {label:"(b)", marks:2, text:"Où habite la famille de Léa ? [2]", scheme:["À Lyon"]}]}];
+const curatedIds = new Set(CURATED.map(q=>q.id));
+
+/* ---------- generated filler so every topic has questions ---------- */
+const SESSIONS = [["May 2024","TZ1"],["Nov 2023","TZ2"],["May 2023","TZ2"],["Nov 2024","TZ1"],["May 2022","TZ1"]];
+const DIFF_LBL = {1:"Easy",2:"Medium",3:"Hard"};
+function genStem(kind, topicTitle, subjShort){
+  const t = topicTitle;
+  if(kind==="maths") return `Sample question on ${t.toLowerCase()} (${subjShort}). Figures are invented for this draft — work through the parts below.`;
+  if(kind==="lang") return `Sample text / task on “${t}” (${subjShort}). The passage is invented for design feedback; answer both parts in your own words unless asked otherwise.`;
+  if(kind==="english") return `Sample task on ${t.toLowerCase()}. The set text / prompt is invented for this draft; use precise references to words and structure.`;
+  if(kind==="cs") return `Sample scenario on ${t.toLowerCase()} (${subjShort}). Data are invented; trace the logic carefully.`;
+  return `Sample question set in a ${subjShort} context, focusing on ${t.toLowerCase()}. Data and scenario are invented for this draft.`;
+}
+function genParts(topicTitle){
+  return [
+    {label:"(a)", marks:2, text:`State the key idea for ${topicTitle.toLowerCase()} in your own words. [2]`,
+     scheme:["Accurate definition / statement of the key idea","A relevant example or unit/notation where applicable"]},
+    {label:"(b)", marks:3, text:`Apply that idea to the sample data in the stem. Show your working. [3]`,
+     scheme:["Correct method / substitution","Correct intermediate step","Correct answer with unit or conclusion"]},
+    {label:"(c)", marks:2, text:`Explain one limitation or alternative interpretation. [2]`,
+     scheme:["A plausible limitation tied to the sample data","A brief justification (credit any valid point)"]}
+  ];
+}
+const QUESTIONS = [...CURATED];
+SUBJECTS.forEach(sj=>{
+  allTopics(sj).forEach(({unit, topic})=>{
+    const have = QUESTIONS.filter(q=>q.subject===sj.id && q.topic===topic.code).length;
+    const need = Math.max(0, 3 - have);
+    for(let i=0;i<need;i++){
+      const h = hash(sj.id+topic.code+"gen"+i);
+      const sess = SESSIONS[h % SESSIONS.length];
+      const levels = topic.hl ? ["HL"] : (sj.levels.includes("ab initio") ? ["ab initio"] : (h%3===0 ? ["SL"] : (h%3===1 ? ["HL"] : ["SL","HL"])));
+      QUESTIONS.push({
+        id:`gen-${sj.id}-${topic.code.replace(/[^a-z0-9]/gi,"")}-${i+1}`,
+        subject:sj.id, unit:unit.code, topic:topic.code, levels,
+        paper:["Paper 1","Paper 2","Paper 1B"][h%3],
+        diff:(h%3)+1, era:(h%4===3 ? "Legacy sample" : "Current"),
+        session:sess[0], tz:sess[1], ref:"Q"+(1+(h%5)),
+        title:`${topic.title} — sample ${i+(have?have+1:1)}`,
+        stem:genStem(sj.kind, topic.title, sj.short),
+        parts:genParts(topic.title)
+      });
+    }
+  });
+});
+const qById = id => QUESTIONS.find(q=>q.id===id);
+const qMarks = q => q.parts.reduce((a,p)=>a+p.marks,0);
+
+/* ---------- state ---------- */
+const DEFAULT_MINE = [
+  {id:"eng-langlit", level:"HL"},
+  {id:"math-aa", level:"HL"},
+  {id:"phys", level:"HL"},
+  {id:"bio", level:"SL"},
+  {id:"spa-b", level:"HL"}
+];
+let state;
+try{
+  state = JSON.parse(localStorage.getItem(STATE_KEY) || "null");
+}catch(e){ state = null; }
+if(!state || !Array.isArray(state.mine) || !state.mine.length){
+  state = {
+    mine: DEFAULT_MINE.map(m=>({...m})),
+    bookmarks:{ "q-mathaa-52":true, "q-phys-d2":true },
+    marks:{ "q-mathaa-52":{"(a)":"got","(b)":"missed"}, "q-bio-41":{"(a)":"got"} },
+    revealed:{ "q-mathaa-52":["(a)"] },
+    working:{},
+    reports:{},
+    openSubjects:{}, openGroups:{1:true}
+  };
+}
+function save(){ try{ localStorage.setItem(STATE_KEY, JSON.stringify(state)); }catch(e){} }
+const isMine = id => state.mine.some(m=>m.id===id);
+const mineEntry = id => state.mine.find(m=>m.id===id);
+
+/* theme */
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  const dark = t==="dark";
+  $("#themeLbl").textContent = dark ? "Light" : "Dark";
+  $("#themeBtn").firstChild.textContent = dark ? "☀ " : "☾ ";
+  $("#themeBtn").setAttribute("aria-pressed", dark ? "true" : "false");
+  try{ localStorage.setItem(THEME_KEY, t); }catch(e){}
+}
+(function initTheme(){
+  let t = null;
+  try{ t = localStorage.getItem(THEME_KEY); }catch(e){}
+  if(!t) t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  applyTheme(t);
+})();
+$("#themeBtn").addEventListener("click", ()=>{
+  applyTheme(document.documentElement.dataset.theme==="dark" ? "light" : "dark");
+});
+
+/* ---------- filters ---------- */
+const F = { subject:"math-aa", unit:"all", topic:"all", level:"all", paper:"all", diff:"all", status:"all", era:"all", q:"" };
+if(!subjById(F.subject)) F.subject = state.mine[0].id;
+
+/* per-question status from marks */
+function qStatus(q){
+  const m = state.marks[q.id] || {};
+  const vals = Object.values(m);
+  if(vals.includes("missed")) return "Missed";
+  if(q.parts.every(p=>m[p.label]==="got")) return "Got it";
+  if(vals.includes("got")) return "Partly done";
+  return "Not done";
+}
+/* user marks aggregated per topic, on top of seeds */
+function topicFigures(sjId, topicCode){
+  const topic = allTopics(subjById(sjId)).find(x=>x.topic.code===topicCode).topic;
+  let ug=0, um=0;
+  QUESTIONS.filter(q=>q.subject===sjId && q.topic===topicCode).forEach(q=>{
+    const m = state.marks[q.id]||{};
+    Object.values(m).forEach(v=>{ if(v==="got") ug++; else if(v==="missed") um++; });
+  });
+  const got = topic.seedGot + ug, missed = topic.seedMissed + um;
+  const attempted = got + missed;
+  const secure = attempted ? Math.min(100, Math.max(0, Math.round(100*got/attempted))) : 0;
+  return {got, missed, attempted, secure, total:topic.total};
+}
+
+/* ---------- sidebar: my subjects ---------- */
+function renderMy(){
+  const el = $("#mySubjects");
+  if(!state.mine.length){ el.innerHTML = `<p style="color:var(--faint);font-size:12px;margin:4px">No subjects picked yet — use “Edit combination”.</p>`; return; }
+  el.innerHTML = state.mine.map(m=>{
+    const sj = subjById(m.id);
+    let fg=0, fm=0;
+    allTopics(sj).forEach(({topic})=>{ const f=topicFigures(sj.id, topic.code); fg+=f.got; fm+=f.attempted; });
+    const pct = fm ? Math.min(100, Math.max(0, Math.round(100*fg/fm))) : 0;
+    const active = F.subject===sj.id ? " active" : "";
+    return `<button type="button" class="my-card${active}" data-my="${sj.id}">
+      <span class="nm">${sj.short}<span class="lvl-chip">${m.level}</span></span>
+      <span class="sub"><span>${sj.units.length} units · ${allTopics(sj).length} topics</span><span>${pct}% secure (sample)</span></span>
+      <span class="bar"><i style="width:${pct}%"></i></span>
+    </button>`;
+  }).join("");
+  el.querySelectorAll("[data-my]").forEach(b=>b.addEventListener("click", ()=>{
+    setSubject(b.dataset.my, {keepTree:true});
+    closeDrawerMobile();
+  }));
+}
+
+/* ---------- sidebar: all subjects tree ---------- */
+function renderTree(){
+  const el = $("#allSubjects");
+  el.innerHTML = [1,2,3,4,5].map(g=>{
+    const open = state.openGroups[g] ? true : false;
+    const subs = SUBJECTS.filter(s=>s.group===g);
+    const total = subs.reduce((a,s)=>a+allTopics(s).reduce((x,t)=>x+t.topic.total,0),0);
+    let inner = "";
+    if(open){
+      inner = subs.map(sj=>{
+        const mine = isMine(sj.id);
+        const isOpen = !!state.openSubjects[sj.id];
+        const isActive = F.subject===sj.id;
+        const myLvl = mine ? mineEntry(sj.id).level : "";
+        let tree = "";
+        if(isOpen){
+          tree = `<div class="tree">` + sj.units.map(u=>{
+            const unitActive = isActive && F.unit===u.code;
+            const ucount = u.topics.reduce((a,t)=>a+t.total,0);
+            const topics = u.topics.map(t=>{
+              const act = isActive && F.unit===u.code && F.topic===t.code ? " active" : "";
+              return `<button type="button" class="topic-row${act}" data-topic="${sj.id}|${u.code}|${t.code}">
+                <span class="code">${t.code}</span><span class="tt" title="${t.title}">${t.title}</span>
+                ${t.hl?'<span class="hl">HL</span>':""}<span class="ct">${t.total}</span></button>`;
+            }).join("");
+            return `<button type="button" class="unit-head" data-unit="${sj.id}|${u.code}" title="Filter to this unit">
+              Unit ${u.code} · ${u.title}<span class="uc">${ucount}</span></button>${topics}`;
+          }).join("") + `</div>`;
+        }
+        return `<div>
+          <button type="button" class="subj-row${isActive?" active":""}" data-subj="${sj.id}" aria-expanded="${isOpen}">
+            <span class="nm">${sj.name}</span>
+            ${mine?`<span class="mine" title="In My subjects (${myLvl})">★ ${myLvl}</span>`:""}
+            <span class="ct">${allTopics(sj).reduce((a,t)=>a+t.topic.total,0)}</span>
+          </button>${tree}
+        </div>`;
+      }).join("");
+    }
+    return `<div class="group">
+      <button type="button" class="group-head" data-group="${g}" aria-expanded="${open}">
+        <span class="chev">▶</span>${GROUPS[g]}<span class="gcount">${total} sample</span>
+      </button>${inner}</div>`;
+  }).join("");
+
+  el.querySelectorAll("[data-group]").forEach(b=>b.addEventListener("click", ()=>{
+    const g = b.dataset.group; state.openGroups[g] = !state.openGroups[g]; save(); renderTree();
+  }));
+  el.querySelectorAll("[data-subj]").forEach(b=>b.addEventListener("click", ()=>{
+    const id = b.dataset.subj;
+    state.openSubjects[id] = !state.openSubjects[id]; save();
+    setSubject(id, {keepTree:true});
+  }));
+  el.querySelectorAll("[data-unit]").forEach(b=>b.addEventListener("click", ()=>{
+    const [sid, ucode] = b.dataset.unit.split("|");
+    F.subject = sid; F.unit = ucode; F.topic = "all";
+    state.openSubjects[sid] = true; save();
+    syncFilterControls(); renderAll(); showList(); closeDrawerMobile();
+  }));
+  el.querySelectorAll("[data-topic]").forEach(b=>b.addEventListener("click", ()=>{
+    const [sid, ucode, tcode] = b.dataset.topic.split("|");
+    F.subject = sid; F.unit = ucode; F.topic = tcode;
+    // level: if topic is HL-only and level filter is SL, switch to HL so results aren't empty
+    const sj = subjById(sid);
+    const tp = allTopics(sj).find(x=>x.topic.code===tcode).topic;
+    if(tp.hl && F.level==="SL") F.level = "HL";
+    state.openSubjects[sid] = true; save();
+    syncFilterControls(); renderAll(); showList(); closeDrawerMobile();
+  }));
+}
+
+/* ---------- weakest topics ---------- */
+function weakestTopics(){
+  const rows = [];
+  state.mine.forEach(m=>{
+    const sj = subjById(m.id);
+    allTopics(sj).forEach(({unit, topic})=>{
+      const f = topicFigures(sj.id, topic.code);
+      if(f.missed>0) rows.push({sj, unit, topic, f, rate: f.attempted ? f.missed/f.attempted : 0});
+    });
+  });
+  rows.sort((a,b)=> (b.rate-a.rate) || (b.f.missed-a.f.missed));
+  return rows.slice(0,4);
+}
+function renderWeakest(){
+  const el = $("#weakest");
+  const rows = weakestTopics();
+  if(!rows.length){ el.innerHTML = `<p>Nothing flagged yet — mark parts Got it / Missed in practice and weak spots will appear here.</p>`; return; }
+  el.innerHTML = rows.map(r=>`
+    <button type="button" class="weak-row" data-weak="${r.sj.id}|${r.unit.code}|${r.topic.code}" title="${r.topic.title} — ${r.f.secure}% secure (sample). Show questions for this topic.">
+      <span class="code">${r.topic.code}</span>
+      <span class="wt">${r.topic.title}</span>
+      <span class="wm">${r.f.missed} missed</span>
+    </button>`).join("");
+  el.querySelectorAll("[data-weak]").forEach(b=>b.addEventListener("click", ()=>{
+    const [sid, ucode, tcode] = b.dataset.weak.split("|");
+    F.subject=sid; F.unit=ucode; F.topic=tcode;
+    state.openSubjects[sid]=true; state.openGroups[subjById(sid).group]=true; save();
+    syncFilterControls(); renderAll(); showList(); closeDrawerMobile();
+  }));
+}
+
+/* ---------- filter controls ---------- */
+function fillSelect(sel, options, value){
+  sel.innerHTML = options.map(o=>`<option value="${o.v}">${o.t}</option>`).join("");
+  sel.value = value;
+}
+function syncFilterControls(){
+  const sj = subjById(F.subject);
+  // subject (with optgroups; mine marked ★)
+  const fS = $("#fSubject");
+  fS.innerHTML = [1,2,3,4,5].map(g=>{
+    const subs = SUBJECTS.filter(s=>s.group===g);
+    if(!subs.length) return "";
+    return `<optgroup label="${GROUPS[g]}">` + subs.map(s=>`<option value="${s.id}">${isMine(s.id)?"★ ":""}${s.name}</option>`).join("") + `</optgroup>`;
+  }).join("");
+  fS.value = F.subject;
+  // course AA/AI — only meaningful for maths
+  const fC = $("#fCourse");
+  if(sj.course){ fC.disabled=false; fC.value = sj.course; }
+  else { fC.disabled=true; fC.value=""; }
+  // unit
+  fillSelect($("#fUnit"), [{v:"all",t:"All units"}, ...sj.units.map(u=>({v:u.code,t:`Unit ${u.code} · ${u.title}`}))], F.unit);
+  if(F.unit!=="all" && !sj.units.some(u=>u.code===F.unit)) F.unit="all";
+  // topic
+  const pool = F.unit==="all" ? allTopics(sj) : allTopics(sj).filter(x=>x.unit.code===F.unit);
+  fillSelect($("#fTopic"), [{v:"all",t:"All topics"}, ...pool.map(({topic})=>({v:topic.code,t:`${topic.code} · ${topic.title}${topic.hl?" (HL)":""}`}))], F.topic);
+  if(!pool.some(x=>x.topic.code===F.topic)) F.topic="all";
+  // level segmented
+  document.querySelectorAll("#fLevel button").forEach(b=>{
+    b.setAttribute("aria-pressed", b.dataset.v===F.level ? "true" : "false");
+  });
+  // paper options from this subject's pool
+  const papers = [...new Set(QUESTIONS.filter(q=>q.subject===sj.id).map(q=>q.paper))].sort();
+  fillSelect($("#fPaper"), [{v:"all",t:"All papers"}, ...papers.map(p=>({v:p,t:p}))], F.paper);
+  fillSelect($("#fDiff"), [{v:"all",t:"Any difficulty"},{v:"1",t:"●○○ Easy"},{v:"2",t:"●●○ Medium"},{v:"3",t:"●●● Hard"}], F.diff);
+  fillSelect($("#fStatus"), [{v:"all",t:"Any status"},{v:"notdone",t:"Not done"},{v:"got",t:"Got it"},{v:"partly",t:"Partly done"},{v:"missed",t:"Missed"},{v:"bookmarked",t:"★ Bookmarked"}], F.status);
+  fillSelect($("#fEra"), [{v:"all",t:"All eras"},{v:"Current",t:"Current (sample)"},{v:"Legacy sample",t:"Legacy sample"}], F.era);
+}
+function setSubject(id, opts){
+  opts = opts || {};
+  F.subject = id; F.unit="all"; F.topic="all"; F.paper="all";
+  if(!opts.keepTree){ /* keep expanded state as-is */ }
+  state.openGroups[subjById(id).group] = true;
+  state.openSubjects[id] = true;
+  // sensible level default: if subject is ab initio only, level follows
+  const sj = subjById(id);
+  if(sj.levels.length===1 && sj.levels[0]==="ab initio") F.level = "ab initio";
+  else if(F.level==="ab initio") F.level = "all";
+  save();
+  syncFilterControls(); renderAll(); showList();
+}
+function applyFilters(){
+  let list = QUESTIONS.filter(q=>q.subject===F.subject);
+  if(F.unit!=="all") list = list.filter(q=>q.unit===F.unit);
+  if(F.topic!=="all") list = list.filter(q=>q.topic===F.topic);
+  if(F.level!=="all") list = list.filter(q=>q.levels.includes(F.level));
+  if(F.paper!=="all") list = list.filter(q=>q.paper===F.paper);
+  if(F.diff!=="all") list = list.filter(q=>String(q.diff)===F.diff);
+  if(F.era!=="all") list = list.filter(q=>q.era===F.era);
+  if(F.status!=="all"){
+    list = list.filter(q=>{
+      const st = qStatus(q);
+      if(F.status==="notdone") return st==="Not done";
+      if(F.status==="got") return st==="Got it";
+      if(F.status==="partly") return st==="Partly done";
+      if(F.status==="missed") return st==="Missed";
+      if(F.status==="bookmarked") return !!state.bookmarks[q.id];
+      return true;
+    });
+  }
+  if(F.q){
+    const needle = F.q.toLowerCase();
+    list = list.filter(q=>{
+      const sj = subjById(q.subject);
+      const hay = [q.title,q.stem,q.session,q.tz,q.paper,q.ref,q.topic,q.unit,sj.name,sj.short,q.parts.map(p=>p.text).join(" ")].join(" ").toLowerCase();
+      return hay.includes(needle);
+    });
+  }
+  return list;
+}
+let currentList = [];
+let currentQid = null;
+
+function dots(d){ return `<span class="dots" aria-label="${DIFF_LBL[d]} difficulty"><span class="on">${"●".repeat(d)}</span><span class="off">${"○".repeat(3-d)}</span></span>`; }
+
+function renderList(){
+  currentList = applyFilters();
+  const sj = subjById(F.subject);
+  const unitObj = F.unit!=="all" ? sj.units.find(u=>u.code===F.unit) : null;
+  const topicObj = F.topic!=="all" ? allTopics(sj).find(x=>x.topic.code===F.topic) : null;
+  $("#crumb").innerHTML = `${sj.name}` +
+    (unitObj?` &nbsp;›&nbsp; Unit ${unitObj.code} · ${unitObj.title}`:"") +
+    (topicObj?` &nbsp;›&nbsp; <b>${topicObj.topic.code} · ${topicObj.topic.title}</b>`:"") +
+    (F.q?` &nbsp;›&nbsp; search “${F.q}”`:"");
+  $("#listTitle").textContent = topicObj ? `${topicObj.topic.code} · ${topicObj.topic.title}` : (unitObj ? `Unit ${unitObj.code} · ${unitObj.title}` : sj.name);
+  const totalShown = currentList.length;
+  const poolTotal = QUESTIONS.filter(q=>q.subject===sj.id).length;
+  $("#listCount").textContent = `${totalShown} sample question${totalShown===1?"":"s"} shown` + (F.topic!=="all" && topicObj ? ` · topic pool ≈ ${topicObj.topic.total}` : ` · ${poolTotal} in sample pool for this subject`);
+
+  const el = $("#qList");
+  if(!currentList.length){
+    el.innerHTML = `<div class="empty"><b>No sample questions match those filters</b>
+      This draft’s sample pool is small — try widening the topic, paper or difficulty, or
+      <button type="button" class="reset-btn" id="emptyReset">reset all filters</button>.</div>`;
+    const r = $("#emptyReset"); if(r) r.addEventListener("click", resetFilters);
+    return;
+  }
+  el.innerHTML = currentList.map(q=>{
+    const st = qStatus(q);
+    const stCls = st==="Got it" ? "st-got" : (st==="Missed" ? "st-missed" : "");
+    const stTxt = st==="Got it" ? "✓ Got it" : (st==="Missed" ? "× Missed" : (st==="Partly done" ? "◐ Partly done" : "— Not done"));
+    const bm = state.bookmarks[q.id] ? " on" : "";
+    return `<article class="q-card" data-open="${q.id}" tabindex="0" role="button" aria-label="Practise: ${q.title}">
+      <div class="prov"><span class="sq">${q.session}</span><span>· ${q.tz}</span><span>· ${q.paper}</span><span>· ${q.ref}</span><span>· ${qMarks(q)} marks</span><span>· ${q.era}</span></div>
+      <h3>${q.title}</h3>
+      <p class="excerpt">${q.stem}</p>
+      <div class="pills">
+        <span class="pill code-pill">${q.topic}</span>
+        <span class="pill">${q.paper}</span>
+        <span class="pill">${dots(q.diff)} ${DIFF_LBL[q.diff]}</span>
+        <span class="pill">${q.levels.join(" / ")}</span>
+        <span class="pill ${stCls}">${stTxt}</span>
+        <button type="button" class="star${bm}" data-star="${q.id}" aria-pressed="${!!state.bookmarks[q.id]}" aria-label="Toggle bookmark" title="Bookmark">${state.bookmarks[q.id]?"★":"☆"}</button>
+      </div>
+    </article>`;
+  }).join("");
+
+  el.querySelectorAll("[data-open]").forEach(card=>{
+    card.addEventListener("click", e=>{
+      if(e.target.closest("[data-star]")) return;
+      openPractice(card.dataset.open);
+    });
+    card.addEventListener("keydown", e=>{
+      if(e.key==="Enter" || e.key===" "){ e.preventDefault(); openPractice(card.dataset.open); }
+    });
+  });
+  el.querySelectorAll("[data-star]").forEach(btn=>btn.addEventListener("click", e=>{
+    e.stopPropagation();
+    const id = btn.dataset.star;
+    if(state.bookmarks[id]) delete state.bookmarks[id]; else state.bookmarks[id]=true;
+    save(); renderList(); if(currentQid===id) syncPracticeChrome(id);
+  }));
+}
+
+/* ---------- practice ---------- */
+function showList(){
+  $("#listView").hidden = false;
+  $("#practiceView").hidden = true;
+  currentQid = null;
+  $("#mainScroll").scrollTop = 0;
+}
+function syncPracticeChrome(qid){
+  const bm = !!state.bookmarks[qid];
+  const b = $("#pBookmark");
+  b.setAttribute("aria-pressed", bm?"true":"false");
+  b.textContent = bm ? "★ Bookmarked" : "☆ Bookmark";
+  const rp = !!state.reports[qid];
+  const r = $("#pReport");
+  r.setAttribute("aria-pressed", rp?"true":"false");
+  r.classList.toggle("reported", rp);
+  r.textContent = rp ? "⚑ Reported" : "⚑ Report";
+  $("#pReportNote").textContent = rp ? "Thanks — flagged locally in this browser (sample)." : "";
+}
+function openPractice(qid){
+  const q = qById(qid); if(!q) return;
+  currentQid = qid;
+  const sj = subjById(q.subject);
+  const topic = allTopics(sj).find(x=>x.topic.code===q.topic).topic;
+  $("#listView").hidden = true;
+  $("#practiceView").hidden = false;
+  $("#pTitle").textContent = q.title;
+  $("#pProv").textContent = `${q.session} · ${q.tz} · ${q.paper} · ${q.ref} · ${qMarks(q)} marks · ${sj.name} · ${q.topic} ${topic.title} · ${q.levels.join("/")} · ${q.era} · sample`;
+  $("#pStem").textContent = q.stem;
+  syncPracticeChrome(qid);
+
+  const marks = state.marks[qid] || {};
+  const revealed = state.revealed[qid] || [];
+  $("#pParts").innerHTML = q.parts.map(p=>{
+    const mk = marks[p.label] || "";
+    const isRev = revealed.includes(p.label);
+    const wkey = qid+"|"+p.label;
+    const stateTxt = mk==="got" ? `<span class="pstate got">✓ Got it</span>` : (mk==="missed" ? `<span class="pstate missed">× Missed</span>` : "");
+    return `<section class="part" aria-label="Part ${p.label}">
+      <div class="part-head"><span class="plabel">${p.label}</span><span class="pmarks">${p.marks} mark${p.marks===1?"":"s"}</span>${stateTxt}</div>
+      <p>${p.text}</p>
+      <label class="work-label" for="work-${p.label.replace(/[()]/g,"")}">Your working / answer</label>
+      <textarea class="work" id="work-${p.label.replace(/[()]/g,"")}" data-work="${p.label}" placeholder="Write your working here — it saves in this browser as you type…"></textarea>
+      ${isRev ? `<div class="scheme"><span class="tag">Markscheme</span><ul>${p.scheme.map(s=>`<li>${s}</li>`).join("")}</ul></div>` : ""}
+      <div class="part-actions">
+        <button type="button" class="btn" data-reveal="${p.label}" aria-pressed="${isRev}">${isRev ? "Hide markscheme" : "Reveal markscheme"}</button>
+        <button type="button" class="btn got" data-got="${p.label}" aria-pressed="${mk==="got"}">✓ Got it</button>
+        <button type="button" class="btn missed" data-missed="${p.label}" aria-pressed="${mk==="missed"}">× Missed</button>
+      </div>
+    </section>`;
+  }).join("");
+
+  // restore working text (set via value so user text is never parsed as HTML)
+  document.querySelectorAll("[data-work]").forEach(ta=>{
+    const key = qid+"|"+ta.dataset.work;
+    if(state.working[key]) ta.value = state.working[key];
+    ta.addEventListener("input", ()=>{ state.working[key]=ta.value; save(); });
+  });
+
+  const partsEl = $("#pParts");
+  partsEl.querySelectorAll("[data-reveal]").forEach(b=>b.addEventListener("click", ()=>{
+    const label = b.dataset.reveal;
+    state.revealed[qid] = state.revealed[qid] || [];
+    const arr = state.revealed[qid];
+    const i = arr.indexOf(label);
+    if(i>=0) arr.splice(i,1); else arr.push(label);
+    save(); openPractice(qid);
+  }));
+  const markPart = (label, val)=>{
+    state.marks[qid] = state.marks[qid] || {};
+    if(state.marks[qid][label]===val) delete state.marks[qid][label];
+    else {
+      state.marks[qid][label]=val;
+      // marking auto-reveals that part's scheme so you can check
+      state.revealed[qid] = state.revealed[qid] || [];
+      if(!state.revealed[qid].includes(label)) state.revealed[qid].push(label);
+    }
+    save(); renderList(); renderWeakest(); renderMy();
+    const keep = $("#mainScroll").scrollTop;
+    openPractice(qid);
+    $("#mainScroll").scrollTop = keep;
+  };
+  partsEl.querySelectorAll("[data-got]").forEach(b=>b.addEventListener("click", ()=>markPart(b.dataset.got,"got")));
+  partsEl.querySelectorAll("[data-missed]").forEach(b=>b.addEventListener("click", ()=>markPart(b.dataset.missed,"missed")));
+
+  // prev/next within current filtered list
+  const idx = currentList.findIndex(x=>x.id===qid);
+  $("#prevBtn").disabled = idx<=0;
+  $("#nextBtn").disabled = idx<0 || idx>=currentList.length-1;
+  $("#prevBtn").style.opacity = idx<=0 ? .45 : 1;
+  $("#nextBtn").style.opacity = (idx<0 || idx>=currentList.length-1) ? .45 : 1;
+
+  $("#mainScroll").scrollTop = 0;
+}
+$("#backBtn").addEventListener("click", ()=>{ showList(); renderList(); });
+$("#prevBtn").addEventListener("click", ()=>{
+  const i = currentList.findIndex(x=>x.id===currentQid);
+  if(i>0) openPractice(currentList[i-1].id);
+});
+$("#nextBtn").addEventListener("click", ()=>{
+  const i = currentList.findIndex(x=>x.id===currentQid);
+  if(i>=0 && i<currentList.length-1) openPractice(currentList[i+1].id);
+});
+$("#pBookmark").addEventListener("click", ()=>{
+  if(!currentQid) return;
+  if(state.bookmarks[currentQid]) delete state.bookmarks[currentQid]; else state.bookmarks[currentQid]=true;
+  save(); syncPracticeChrome(currentQid); renderList();
+});
+$("#pReport").addEventListener("click", ()=>{
+  if(!currentQid) return;
+  if(state.reports[currentQid]) delete state.reports[currentQid];
+  else state.reports[currentQid] = new Date().toISOString();
+  save(); syncPracticeChrome(currentQid);
+});
+
+/* ---------- filter events ---------- */
+$("#fSubject").addEventListener("change", e=> setSubject(e.target.value, {keepTree:true}));
+$("#fCourse").addEventListener("change", e=>{
+  const v = e.target.value; if(!v) return;
+  setSubject(v==="aa" ? "math-aa" : "math-ai", {keepTree:true});
+});
+$("#fUnit").addEventListener("change", e=>{ F.unit=e.target.value; F.topic="all"; syncFilterControls(); renderList(); renderTree(); });
+$("#fTopic").addEventListener("change", e=>{
+  F.topic=e.target.value;
+  if(F.topic!=="all"){
+    const tp = allTopics(subjById(F.subject)).find(x=>x.topic.code===F.topic).topic;
+    if(tp.hl && F.level==="SL") F.level="HL";
+  }
+  syncFilterControls(); renderList(); renderTree();
+});
+document.querySelectorAll("#fLevel button").forEach(b=>b.addEventListener("click", ()=>{
+  F.level = b.dataset.v; syncFilterControls(); renderList();
+}));
+$("#fPaper").addEventListener("change", e=>{ F.paper=e.target.value; renderList(); });
+$("#fDiff").addEventListener("change", e=>{ F.diff=e.target.value; renderList(); });
+$("#fStatus").addEventListener("change", e=>{ F.status=e.target.value; renderList(); });
+$("#fEra").addEventListener("change", e=>{ F.era=e.target.value; renderList(); });
+
+function resetFilters(){
+  F.unit="all"; F.topic="all"; F.paper="all"; F.diff="all"; F.status="all"; F.era="all"; F.q="";
+  const sj = subjById(F.subject);
+  F.level = sj.levels.includes("ab initio") ? "ab initio" : "all";
+  $("#searchInput").value = ""; $("#searchBox").classList.remove("has-q");
+  syncFilterControls(); renderList(); renderTree(); showList();
+}
+$("#resetFilters").addEventListener("click", resetFilters);
+
+/* search */
+const searchInput = $("#searchInput");
+searchInput.addEventListener("input", ()=>{
+  F.q = searchInput.value.trim();
+  $("#searchBox").classList.toggle("has-q", !!F.q);
+  showList(); renderList();
+});
+$("#searchClear").addEventListener("click", ()=>{
+  searchInput.value=""; F.q=""; $("#searchBox").classList.remove("has-q");
+  renderList(); searchInput.focus();
+});
+
+/* keyboard: / focuses search, Esc clears / closes */
+document.addEventListener("keydown", e=>{
+  const inField = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  const pickerOpen = !$("#pickerBack").hidden;
+  if(e.key==="Escape"){
+    if(pickerOpen){ closePicker(); return; }
+    if($("#sidebar").classList.contains("open")){ closeDrawerMobile(); return; }
+    if(F.q){ searchInput.value=""; F.q=""; $("#searchBox").classList.remove("has-q"); renderList(); }
+    return;
+  }
+  if(e.key==="/" && !inField){
+    e.preventDefault();
+    showList(); renderList();
+    searchInput.focus(); searchInput.select && searchInput.select();
+  }
+});
+
+/* ---------- mobile drawer ---------- */
+function closeDrawerMobile(){
+  $("#sidebar").classList.remove("open");
+  $("#scrim").hidden = true;
+  $("#menuBtn").setAttribute("aria-expanded","false");
+}
+$("#menuBtn").addEventListener("click", ()=>{
+  const open = !$("#sidebar").classList.contains("open");
+  $("#sidebar").classList.toggle("open", open);
+  $("#scrim").hidden = !open;
+  $("#menuBtn").setAttribute("aria-expanded", open?"true":"false");
+});
+$("#scrim").addEventListener("click", closeDrawerMobile);
+
+/* ---------- picker modal ---------- */
+let draftMine = [];
+function openPicker(){
+  draftMine = state.mine.map(m=>({...m}));
+  buildPicker();
+  $("#pickerBack").hidden = false;
+  $("#pickerSave").focus();
+}
+function closePicker(){ $("#pickerBack").hidden = true; }
+function buildPicker(){
+  const body = $("#pickerBody");
+  body.innerHTML = [1,2,3,4,5].map(g=>{
+    const subs = SUBJECTS.filter(s=>s.group===g);
+    if(!subs.length) return "";
+    const rows = subs.map(sj=>{
+      const sel = draftMine.find(m=>m.id===sj.id);
+      const segBtns = sj.levels.length>1
+        ? sj.levels.map(l=>`<button type="button" data-picklvl="${sj.id}|${l}" aria-pressed="${sel && sel.level===l}">${l}</button>`).join("")
+        : `<span style="color:var(--dim);font-size:12px">${sj.levels[0]}</span>`;
+      return `<div class="pick-row${sel?" sel":""}" data-row="${sj.id}">
+        <input type="checkbox" id="pick-${sj.id}" data-pick="${sj.id}" ${sel?"checked":""} aria-label="Include ${sj.name}">
+        <div class="pn"><label for="pick-${sj.id}"><b>${sj.name}</b></label><small>${sj.note||""} ${sj.levels.join(" · ")}</small></div>
+        <div class="seg${sel?"":" off"}">${segBtns}</div>
+      </div>`;
+    }).join("");
+    return `<div class="pick-group">${GROUPS[g]}</div>${rows}`;
+  }).join("");
+  $("#pickerHint").textContent = draftMine.length ? `${draftMine.length} subject${draftMine.length===1?"":"s"} selected` : "Pick at least one subject.";
+
+  body.querySelectorAll("[data-pick]").forEach(cb=>cb.addEventListener("change", ()=>{
+    const id = cb.dataset.pick; const sj = subjById(id);
+    if(cb.checked){
+      const lvl = mineEntry(id) ? mineEntry(id).level : (sj.levels.includes("HL") ? "HL" : sj.levels[0]);
+      draftMine.push({id, level:sj.levels.includes(lvl) ? lvl : sj.levels[0]});
+    }else{
+      draftMine = draftMine.filter(m=>m.id!==id);
+    }
+    save_draftHint(); buildPickerSoft();
+  }));
+  body.querySelectorAll("[data-picklvl]").forEach(b=>b.addEventListener("click", ()=>{
+    const [id,lvl] = b.dataset.picklvl.split("|");
+    const e = draftMine.find(m=>m.id===id); if(e) e.level = lvl;
+    buildPickerSoft();
+  }));
+}
+function save_draftHint(){
+  $("#pickerHint").textContent = draftMine.length ? `${draftMine.length} subject${draftMine.length===1?"":"s"} selected` : "Pick at least one subject.";
+}
+/* lighter re-render that keeps scroll position of the modal body */
+function buildPickerSoft(){
+  const body = $("#pickerBody"); const st = body.scrollTop;
+  buildPicker();
+  body.scrollTop = st;
+}
+$("#editMineBtn").addEventListener("click", openPicker);
+$("#pickerClose").addEventListener("click", closePicker);
+$("#pickerCancel").addEventListener("click", closePicker);
+$("#pickerBack").addEventListener("click", e=>{ if(e.target.id==="pickerBack") closePicker(); });
+$("#pickerSave").addEventListener("click", ()=>{
+  if(!draftMine.length){ $("#pickerHint").textContent = "Pick at least one subject first."; return; }
+  state.mine = draftMine.map(m=>({...m}));
+  // keep active subject sensible
+  if(!state.mine.some(m=>m.id===F.subject)) F.subject = state.mine[0].id;
+  const sj = subjById(F.subject);
+  state.openGroups[sj.group] = true; state.openSubjects[F.subject] = true;
+  save();
+  closePicker();
+  syncFilterControls(); renderAll(); showList();
+});
+
+/* ---------- render all / init ---------- */
+function renderAll(){ renderMy(); renderTree(); renderWeakest(); renderList(); }
+state.openGroups[subjById(F.subject).group] = true;
+state.openSubjects[F.subject] = true;
+syncFilterControls();
+renderAll();
+renderList();
+save();
+</script>
+</body>
+</html>

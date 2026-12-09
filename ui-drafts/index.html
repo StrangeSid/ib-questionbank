@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IB Question Bank — Draft 2 (Style A)</title>
+<!--
+  IB QUESTION BANK · UI DRAFT 2 / STYLE A (throwaway prototype for visual/UX feedback)
+  Iter2: boxed panels, friendlier plain-label navigation, pinned top filter bar
+  (subject / unit / topic / level / paper / difficulty / status / era), and a
+  persistent "My subjects" combination picker. Draft 1 content kept below.
+  Single self-contained file. No external fonts, scripts, images or network calls.
+  Aesthetic adapted from ib-workspace shells: brutalist monospace, ~900px left-aligned
+  column, square borders, [+] folds, ASCII progress bars, pack-nav, search with / hotkey,
+  localStorage persistence — plus a first-class dark mode (persisted in localStorage).
+  All questions, counts and provenance below are INVENTED SAMPLE DATA for layout testing.
+-->
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f3f1e8;
+    --panel: #fbfaf4;
+    --ink: #14130d;
+    --dim: #6c695b;
+    --line: #14130d;
+    --hair: #bdb9a7;
+    --hl: #e7e4d5;
+    --accent: #0e6b33;
+    --warn: #8a3b2e;
+    --good-bg: #e3ecdc;
+    --bad-bg: #f0ddd4;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #151613;
+    --panel: #1d1f1b;
+    --ink: #ece9da;
+    --dim: #a09d8d;
+    --line: #ece9da;
+    --hair: #3d4036;
+    --hl: #282b23;
+    --accent: #67c48d;
+    --warn: #e58a6d;
+    --good-bg: #223325;
+    --bad-bg: #382620;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    padding: 32px 32px 72px;
+    background: var(--bg);
+    color: var(--ink);
+    font: 13.5px/1.58 ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    font-variant-ligatures: none;
+  }
+  .wrap { max-width: 900px; margin: 0; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  p { margin: 0 0 9px; }
+  code { font: inherit; background: var(--hl); padding: 0 3px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* --- pack-nav (adapted from ib-workspace) + theme toggle --- */
+  .pack-nav {
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 5px 10px; margin: 0 0 18px; padding: 0 0 8px;
+    border-bottom: 1px solid var(--hair); font-size: 11px; line-height: 1.4;
+  }
+  .pack-nav button, .pack-nav a {
+    padding: 2px 5px; border: 1px solid transparent; background: transparent;
+    color: var(--dim); font: inherit; font-size: 11px; text-decoration: none;
+    white-space: nowrap; cursor: pointer; border-radius: 0;
+  }
+  .pack-nav button:hover, .pack-nav a:hover,
+  .pack-nav button:focus-visible, .pack-nav a:focus-visible {
+    color: var(--ink); border-color: var(--line); background: var(--hl); outline: none;
+  }
+  .pack-nav button[aria-current="page"] { color: var(--accent); border-color: var(--accent); }
+  .pack-nav .spacer { flex: 1; }
+  #theme-toggle { border-color: var(--line); color: var(--ink); }
+  #theme-toggle:hover { background: var(--ink); color: var(--bg); }
+
+  .path { margin: 0 0 12px; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+  h1 { margin: 0; font-size: clamp(23px, 3.2vw, 31px); line-height: 1.12; letter-spacing: -.02em; }
+  .prompt { margin-right: 10px; font-weight: 400; color: var(--accent); }
+  .suffix { font-weight: 400; color: var(--dim); }
+  .sub { margin: 8px 0 0; font-size: 13px; color: var(--dim); }
+  .meta { margin: 10px 0 0; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); }
+  .meta + .meta { margin-top: 3px; }
+  header.page { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .drafttag {
+    display: inline-block; margin-top: 10px; padding: 2px 7px;
+    border: 1px solid var(--accent); color: var(--accent);
+    font-size: 10px; letter-spacing: .08em; text-transform: uppercase;
+  }
+
+  .statusbar {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px;
+    margin-top: 14px;
+  }
+  .bar { font-size: 13px; color: var(--accent); white-space: pre; }
+  .count { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+  /* --- search + filters --- */
+  .searchbox { margin-top: 18px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .searchbox input[type="search"] {
+    flex: 1 1 260px; min-width: 0; padding: 8px 10px;
+    border: 1px solid var(--line); border-radius: 0;
+    background: var(--panel); color: var(--ink); font: inherit; font-size: 13px;
+  }
+  .searchbox input:focus { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .btn {
+    padding: 9px 13px; min-height: 36px; border: 1px solid var(--line); border-radius: 0;
+    background: var(--panel); color: var(--ink); font: inherit; font-size: 12px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { background: var(--ink); color: var(--bg); }
+  .btn:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible,
+  input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 1px solid var(--accent); outline-offset: 2px;
+  }
+  .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  html[data-theme="dark"] .btn[aria-pressed="true"] { color: #151613; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; align-items: center; }
+  .btnrow .lab { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-right: 4px; }
+  select {
+    padding: 6px 8px; border: 1px solid var(--line); border-radius: 0;
+    background: var(--panel); color: var(--ink); font: inherit; font-size: 12px;
+  }
+  .searchmeta { margin: 6px 0 0; font-size: 11px; color: var(--dim); min-height: 15px; }
+  kbd {
+    font: inherit; font-size: 10px; border: 1px solid var(--hair);
+    border-bottom-width: 2px; padding: 0 4px; background: var(--panel);
+  }
+
+  /* --- subject rows / grid (home) --- */
+  .grouphead {
+    margin: 28px 0 0; padding-top: 8px; border-top: 1px solid var(--line);
+    font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  }
+  .grouphead .idx { color: var(--dim); font-weight: 400; margin-right: 8px; }
+  .groupnote { font-size: 11px; color: var(--dim); margin: 3px 0 0; }
+  .srow {
+    display: flex; align-items: baseline; gap: 10px; width: 100%;
+    padding: 9px 2px; border: 0; border-bottom: 1px solid var(--hair);
+    background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  }
+  .srow:hover, .srow:focus-visible { background: var(--hl); outline: none; }
+  .srow .code { flex: none; width: 7ch; font-size: 11px; color: var(--dim); }
+  .srow .sname { flex: 1; font-weight: 700; }
+  .srow .sname .dim { font-weight: 400; color: var(--dim); font-size: 11px; }
+  .srow .tag { font-size: 10px; letter-spacing: .04em; color: var(--dim); white-space: nowrap; }
+  .srow .tag.in { color: var(--accent); font-weight: 700; }
+  .srow .tag.coming { border: 1px dashed var(--hair); padding: 0 5px; }
+  .srow:disabled { opacity: .55; cursor: default; }
+
+  /* --- cascading unit/topic folds (ib-workspace language) --- */
+  details.unit-block { margin-top: 16px; border-top: 1px solid var(--line); }
+  .unit-head {
+    display: flex; align-items: baseline; gap: 10px; padding: 9px 2px;
+    list-style: none; cursor: pointer; user-select: none;
+  }
+  .unit-head::-webkit-details-marker { display: none; }
+  .unit-head:hover { background: var(--hl); }
+  .utog, .tog { flex: none; width: 3ch; font-size: 11px; color: var(--dim); }
+  .utog::before, .tog::before { content: "[+]"; }
+  details[open] > summary .utog::before, details[open] > summary .tog::before { content: "[-]"; color: var(--accent); }
+  .uname { flex: 1; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .idx2 { margin-right: 8px; color: var(--dim); }
+  .ucount, .tcount { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .unit-body { padding: 2px 0 0 2ch; }
+  details.topic { border-bottom: 1px solid var(--hair); }
+  details.topic > summary {
+    display: flex; align-items: baseline; gap: 10px; padding: 9px 2px;
+    list-style: none; cursor: pointer; user-select: none;
+  }
+  details.topic > summary::-webkit-details-marker { display: none; }
+  details.topic > summary:hover { background: var(--hl); }
+  .num { flex: none; width: 5ch; font-size: 12px; color: var(--dim); }
+  .name { flex: 1; font-weight: 700; }
+  .tag { font-size: 10px; letter-spacing: .04em; color: var(--dim); }
+  .topic-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 12px 3ch; }
+  .mini { font-size: 11px; color: var(--dim); }
+
+  /* --- question cards --- */
+  .qcard { padding: 14px 0 16px; border-bottom: 1px solid var(--hair); }
+  .qcard:first-of-type { border-top: 1px solid var(--line); margin-top: 18px; }
+  .prov {
+    margin: 0 0 5px; font-size: 10.5px; letter-spacing: .03em; color: var(--dim);
+    text-transform: uppercase;
+  }
+  .prov b { color: var(--ink); }
+  .qtitle { margin: 0 0 6px; font-size: 14.5px; font-weight: 700; line-height: 1.35; }
+  .qstem { margin: 0 0 8px; font-size: 13px; }
+  .qmeta-row { display: flex; flex-wrap: wrap; gap: 5px 12px; align-items: center; font-size: 11px; color: var(--dim); }
+  .pill { border: 1px solid var(--hair); padding: 0 6px; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+  .pill.right { border-color: var(--accent); color: var(--accent); font-weight: 700; background: var(--good-bg); }
+  .pill.wrong { border-color: var(--warn); color: var(--warn); font-weight: 700; background: var(--bad-bg); }
+  .pill.bookmarked { border-color: var(--accent); color: var(--accent); }
+  .qcard .btnrow { margin-top: 9px; }
+
+  /* --- practice --- */
+  .stembox {
+    margin-top: 18px; padding: 12px 14px; border: 1px solid var(--line);
+    border-left: 3px solid var(--accent); background: var(--panel); font-size: 13px;
+  }
+  .part { padding: 14px 0 4px; border-top: 1px solid var(--hair); margin-top: 14px; }
+  .part .plab { font-weight: 700; }
+  .part textarea, .part input[type="text"] {
+    display: block; width: 100%; margin-top: 6px; padding: 8px 10px;
+    border: 1px solid var(--line); border-radius: 0; background: var(--panel);
+    color: var(--ink); font: inherit; font-size: 13px; resize: vertical;
+  }
+  .scheme {
+    display: none; margin-top: 10px; padding: 9px 12px;
+    border-left: 3px solid var(--accent); background: var(--panel); font-size: 12.5px;
+  }
+  .scheme.show { display: block; }
+  .scheme .label { display: block; margin-bottom: 2px; font-size: 9.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+  .selfmark { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; align-items: center; }
+  .selfmark .verdict { font-size: 11px; font-weight: 700; }
+  .selfmark .verdict.good { color: var(--accent); }
+  .selfmark .verdict.bad { color: var(--warn); }
+  .flagline { font-size: 11px; color: var(--warn); min-height: 15px; margin-top: 6px; }
+
+  /* --- tables (paper list / progress / formulae) --- */
+  .tablewrap { margin-top: 14px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.5; }
+  th {
+    padding: 7px 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    text-align: left; font-size: 9.5px; letter-spacing: .11em; text-transform: uppercase;
+    color: var(--dim); white-space: nowrap;
+  }
+  td { padding: 9px 8px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  tr:hover td { background: var(--hl); }
+  tr.weak td { background: var(--bad-bg); }
+  tr:hover.weak td { background: var(--bad-bg); }
+  .ascii { white-space: pre; color: var(--accent); font-size: 12px; }
+  tr.weak .ascii { color: var(--warn); }
+  .numcell { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tablebar { font-size: 12px; }
+
+  /* --- test builder --- */
+  .picklist { margin-top: 14px; border-top: 1px solid var(--line); }
+  .pickrow {
+    display: flex; align-items: baseline; gap: 10px; padding: 8px 2px;
+    border-bottom: 1px solid var(--hair); cursor: pointer;
+  }
+  .pickrow:hover { background: var(--hl); }
+  .pickrow input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .pickrow .box { flex: none; font-weight: 700; color: var(--dim); white-space: pre; }
+  .pickrow .box::before { content: "[ ]"; }
+  .pickrow input:checked ~ .box::before { content: "[x]"; color: var(--accent); }
+  .pickrow input:focus-visible ~ .box { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .pickrow .pname { flex: 1; }
+  .pickrow .pname .dim { color: var(--dim); font-size: 11px; }
+  .totals {
+    display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px;
+    padding: 10px 12px; border: 1px solid var(--line); background: var(--panel); font-size: 12px;
+  }
+  .totals b { font-variant-numeric: tabular-nums; }
+  .testout { display: none; margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .testout.show { display: block; }
+
+  .callout {
+    margin: 14px 0; padding: 9px 12px; border-left: 3px solid var(--accent);
+    background: var(--panel); font-size: 12.5px;
+  }
+  .callout p:last-child { margin-bottom: 0; }
+  .warnbox { border-left-color: var(--warn); }
+  .empty { padding: 20px 2px; color: var(--dim); font-size: 12px; }
+
+  footer {
+    display: grid; gap: 5px; margin-top: 40px; padding-top: 14px;
+    border-top: 1px solid var(--line); font-size: 11px; line-height: 1.6; color: var(--dim);
+  }
+  footer b { color: var(--ink); }
+
+  /* ===== Iter2 / Style A: pinned top bar, boxed panels, plain labels ===== */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--bg); border: 2px solid var(--line);
+    padding: 10px 12px 12px; margin: 0 0 12px;
+  }
+  .topbar-row1 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .brand { font-size: 16px; font-weight: 700; letter-spacing: -.01em; margin-right: auto; }
+  .brand .prompt { margin-right: 6px; }
+  .brand .dim { font-weight: 400; color: var(--dim); font-size: 11px; letter-spacing: .06em; }
+  .topbar-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+    gap: 8px 10px; margin-top: 10px;
+  }
+  .field label {
+    display: block; font-size: 10px; font-weight: 700; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--dim); margin: 0 0 3px;
+  }
+  .field select { width: 100%; min-height: 36px; padding: 7px 8px; }
+  .topbar-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .topcount { font-size: 12px; }
+  .topcount b { color: var(--accent); }
+  .crumb {
+    border: 1px solid var(--hair); background: var(--panel); padding: 8px 12px;
+    font-size: 12px; margin: 0 0 14px;
+  }
+  .crumb .here { color: var(--dim); text-transform: uppercase; letter-spacing: .08em; font-size: 10px; font-weight: 700; margin-right: 6px; }
+  .crumb b { color: var(--accent); }
+  .viewtabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 4px; }
+  .viewtabs button {
+    min-height: 42px; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 0; background: var(--panel);
+    color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .viewtabs button:hover { background: var(--hl); }
+  .viewtabs button[aria-current="page"] { background: var(--ink); color: var(--bg); }
+  .viewtabs button[aria-current="page"] .tabsub { color: var(--hair); }
+  .tabsub { display: block; font-size: 10px; font-weight: 400; color: var(--dim); margin-top: 1px; }
+  .panel {
+    border: 2px solid var(--line); background: var(--panel);
+    padding: 14px 16px 16px; margin-top: 16px;
+  }
+  .panel > h2, .panelhead {
+    margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  }
+  .panelhead .dim { font-weight: 400; color: var(--dim); text-transform: none; letter-spacing: 0; font-size: 11.5px; }
+  .panel .grouphead:first-child { margin-top: 4px; border-top: 0; padding-top: 0; }
+  .mypanel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; }
+  .mycard { border: 1px solid var(--line); background: var(--bg); padding: 12px; }
+  .mycard .mc-name { font-weight: 700; font-size: 14px; }
+  .mycard .mc-sub { color: var(--dim); font-size: 11px; margin: 2px 0 8px; }
+  .mycard .btnrow { margin-top: 8px; }
+  .mycard .bar { font-size: 11px; }
+  body .qcard {
+    border: 1px solid var(--line); background: var(--panel);
+    padding: 12px 14px 14px; margin: 0 0 12px;
+  }
+  body .qcard:first-of-type { border-top: 1px solid var(--line); margin-top: 12px; }
+  details.unit-block { border: 1px solid var(--line); background: var(--panel); padding: 0 10px; margin-top: 12px; }
+  .part { border: 1px solid var(--line); background: var(--panel); padding: 12px 14px 14px; margin-top: 12px; }
+  .modal-back {
+    display: none; position: fixed; inset: 0; z-index: 50;
+    background: rgba(20,19,13,.45); padding: 22px 14px; overflow-y: auto;
+  }
+  .modal-back.show { display: block; }
+  .modal-box {
+    max-width: 820px; margin: 0 auto; background: var(--bg);
+    border: 2px solid var(--line); padding: 18px;
+  }
+  .modal-box h2 { margin: 0 0 4px; font-size: 18px; }
+  .combo-row {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    border: 1px solid var(--hair); background: var(--panel); padding: 10px 12px; margin-top: 8px;
+  }
+  .combo-row .cname { flex: 1 1 200px; font-weight: 700; }
+  .combo-row .cname .dim { display: block; font-weight: 400; color: var(--dim); font-size: 11px; }
+  .combo-row select { min-height: 36px; }
+  .combo-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  .combo-row.off { opacity: .55; }
+  .hintbar { font-size: 11.5px; color: var(--dim); margin-top: 6px; }
+
+  @media (max-width: 560px) {
+    body { padding: 20px 14px 56px; font-size: 13px; }
+    h1 { font-size: 22px; }
+    .unit-body { padding-left: 1ch; }
+    .topic-actions { padding-left: 1ch; }
+    .num { width: 4ch; }
+    .srow { flex-wrap: wrap; row-gap: 2px; }
+    .srow .code { width: 5ch; }
+    .srow .sname { flex: 1 1 62%; min-width: 0; }
+    .srow .sname .dim { display: block; }
+    .srow .tag { white-space: normal; }
+    .tablewrap { overflow-x: auto; }
+    table { min-width: 520px; }
+    .pack-nav { gap: 4px 6px; }
+    .viewtabs { grid-template-columns: 1fr 1fr; }
+    .viewtabs button { min-height: 44px; }
+    .searchbox input[type="search"] { flex-basis: 100%; }
+    .prov { overflow-wrap: anywhere; }
+  }
+  @media print {
+    .pack-nav, .searchbox, .btnrow, .statusbar { display: none !important; }
+    body { padding: 0; background: #fff; color: #000; font-size: 11px; }
+    .view { display: block !important; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <!-- ===== Iter2: pinned top filter bar (global, all views) ===== -->
+  <div class="topbar" id="topbar" aria-label="Question filters">
+    <div class="topbar-row1">
+      <span class="brand"><span class="prompt">&gt;</span>IB Question Bank <span class="dim">STYLE A · DRAFT 2</span></span>
+      <button type="button" class="btn" id="open-combo">[ ★ My subjects (<span id="combo-count">0</span>) ]</button>
+      <button type="button" class="btn" id="theme-toggle" aria-label="Toggle dark and light mode">[ dark mode ]</button>
+    </div>
+    <div class="topbar-grid">
+      <div class="field"><label for="top-subject">Subject</label><select id="top-subject"></select></div>
+      <div class="field"><label for="top-unit">Unit</label><select id="top-unit"></select></div>
+      <div class="field"><label for="top-topic">Topic</label><select id="top-topic"></select></div>
+      <div class="field"><label for="top-level">Level</label><select id="top-level"></select></div>
+      <div class="field"><label for="top-paper">Paper</label>
+        <select id="top-paper"><option value="">Any paper</option><option>Paper 1</option><option>Paper 2</option><option>Paper 3</option></select></div>
+      <div class="field"><label for="top-diff">Difficulty</label>
+        <select id="top-diff"><option value="">Any difficulty</option><option>easy</option><option>medium</option><option>hard</option></select></div>
+      <div class="field"><label for="top-status">Status</label>
+        <select id="top-status"><option value="">Any status</option><option>right</option><option>wrong</option><option>not done</option><option>bookmarked</option></select></div>
+      <div class="field"><label for="top-era">Syllabus era</label>
+        <select id="top-era"><option value="">Any era</option><option value="2021">Current · 2021</option><option value="2025">Current · 2025 outline</option><option value="2014">Old · pre-2014</option></select></div>
+    </div>
+    <div class="topbar-foot">
+      <button type="button" class="btn" id="top-reset">[ Reset filters ]</button>
+      <button type="button" class="btn" id="top-goto-bank">Show questions ↓</button>
+      <span class="topcount" id="top-count" aria-live="polite">— questions match</span>
+      <span class="hintbar">Search: press <kbd>/</kbd></span>
+    </div>
+  </div>
+
+  <nav class="viewtabs" aria-label="Question bank views">
+    <button type="button" data-view="home" aria-current="page">Subjects<span class="tabsub">home · my subjects</span></button>
+    <button type="button" data-view="subject">Subject &amp; topics<span class="tabsub">syllabus tree</span></button>
+    <button type="button" data-view="bank">Question bank<span class="tabsub">search &amp; filter</span></button>
+    <button type="button" data-view="practice">Practice<span class="tabsub">answer + markscheme</span></button>
+    <button type="button" data-view="papers">By paper<span class="tabsub">session &amp; TZ</span></button>
+    <button type="button" data-view="builder">Test builder<span class="tabsub">build a test</span></button>
+    <button type="button" data-view="progress">Progress<span class="tabsub">weak topics first</span></button>
+    <button type="button" data-view="formulae">Formulae<span class="tabsub">booklet sheets</span></button>
+  </nav>
+  <p class="crumb" id="crumb" aria-live="polite"><span class="here">You are here</span><span id="crumb-text">Subjects home</span></p>
+
+  <!-- ===== Iter2: My subjects combination picker (modal) ===== -->
+  <div class="modal-back" id="combo-modal" role="dialog" aria-modal="true" aria-labelledby="combo-title">
+    <div class="modal-box">
+      <h2 id="combo-title">★ My subjects — your combination</h2>
+      <p class="mini">Tick the subjects you take and set your level for each. Saved in this browser. Home leads with these, and the top-bar Subject list puts them first. Hindi has no ab initio option — it doesn't exist.</p>
+      <div id="combo-list"></div>
+      <div class="btnrow">
+        <button type="button" class="btn" id="combo-save">[ Save my subjects ]</button>
+        <button type="button" class="btn" id="combo-clear">[ Clear all ]</button>
+        <button type="button" class="btn" id="combo-close">[ Close ]</button>
+        <span class="mini" id="combo-status" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 1 · HOME / SUBJECTS ============ -->
+  <section class="view active" id="view-home" aria-label="Subjects home">
+    <header class="page">
+      <p class="path">IB / Private question bank // draft 1</p>
+      <h1><span class="prompt">&gt;</span>Question Bank <span class="suffix">/ all groups</span></h1>
+      <p class="sub">Past-paper questions, tagged by syllabus topic. Pick a subject, filter, practise part by part.</p>
+      <p class="meta">Coverage // Group 1 English · Group 2 languages · Group 3 Eco / BM · Group 4 sciences + CS · Group 5 Maths AA / AI</p>
+      <p class="meta">Sample data // every count and question below is invented for this draft</p>
+      <span class="drafttag">draft — layout only</span>
+      <div class="statusbar">
+        <span class="bar" aria-hidden="true" id="overall-bar">[################........]</span>
+        <span class="count" id="overall-count">412 / 1,240 sampled</span>
+        <span class="count">review queue: <b id="review-count">3</b> bookmarked</span>
+      </div>
+    </header>
+
+    <section class="panel" id="my-panel" aria-label="My subjects">
+      <p class="panelhead">★ My subjects <span class="dim">— your saved combination, pinned first</span></p>
+      <div id="my-grid"></div>
+      <div class="btnrow"><button type="button" class="btn" id="open-combo-home">[ Choose / change my subjects ]</button></div>
+    </section>
+
+    <div class="searchbox" role="search">
+      <input id="q-home" type="search" placeholder="Filter all subjects — try “maths”, “ab initio”, “hindi”…" autocomplete="off" aria-label="Filter subjects">
+      <button class="btn" id="clear-home" type="button">[ clear ]</button>
+    </div>
+    <p class="searchmeta">Press <kbd>/</kbd> to jump here. “Coming” rows are honest placeholders — no subject is shown as covered until it really is.</p>
+
+    <div class="panel" id="all-subjects-panel">
+      <p class="panelhead">All subjects <span class="dim">— every in-scope subject by group</span></p>
+      <div id="subject-groups"></div>
+    </div>
+    <p class="empty" id="home-empty" hidden>No subjects match. Try a shorter word, or clear with <code>Esc</code>.</p>
+
+    <div class="callout">
+      <p><strong>How coverage works //</strong> a subject counts as in-scope only when its question bank is actually loaded. Hindi has <b>no ab initio</b> row — that level does not exist for Hindi here, so it is not faked.</p>
+    </div>
+  </section>
+
+  <!-- ============ 2 · SUBJECT PAGE ============ -->
+  <section class="view" id="view-subject" aria-label="Subject syllabus tree">
+    <header class="page">
+      <p class="path" id="subj-path">IB / Group 5 / Maths</p>
+      <h1><span class="prompt">&gt;</span><span id="subj-title">Mathematics AA</span> <span class="suffix" id="subj-level">/ SL</span></h1>
+      <p class="sub" id="subj-sub">Number, functions, calculus — topic tree with live question counts.</p>
+      <p class="meta" id="subj-meta">Syllabus // sample 2021 · first assessment sample · 214 questions</p>
+      <div class="btnrow" id="subj-level-switch" aria-label="Level or course switch"></div>
+      <div class="statusbar">
+        <span class="bar" id="subj-bar" aria-hidden="true">[..........]</span>
+        <span class="count" id="subj-count">0 / 0 attempted</span>
+      </div>
+    </header>
+
+    <div class="btnrow">
+      <span class="lab">Syllabus era</span>
+      <button class="btn era-btn" type="button" aria-pressed="true" data-era="2021">[ 2021 syllabus ]</button>
+      <button class="btn era-btn" type="button" aria-pressed="false" data-era="2014">[ pre-2014 · legacy ]</button>
+    </div>
+    <p class="mini" style="margin-top:8px">Expand a unit, then a topic. Counts are sampled questions for that topic. <code>[ HL ]</code> = HL-only topic.</p>
+
+    <div id="subj-tree"></div>
+  </section>
+
+  <!-- ============ 3 · QUESTION BANK LIST ============ -->
+  <section class="view" id="view-bank" aria-label="Question bank list">
+    <header class="page">
+      <p class="path">IB / Question bank</p>
+      <h1><span class="prompt">&gt;</span>All questions <span class="suffix" id="bank-scope">/ Maths AA SL</span></h1>
+      <p class="sub">Filter by level, paper, difficulty and era. Provenance first — session, timezone, paper, question.</p>
+      <p class="meta" id="bank-meta">10 sampled questions · ★ = bookmarked for review queue</p>
+    </header>
+
+    <div class="searchbox" role="search">
+      <input id="q-bank" type="search" placeholder="Search stems, topics, codes — try “5.2” or “TZ2”…" autocomplete="off" aria-label="Search questions">
+      <button class="btn" id="clear-bank" type="button">[ clear ]</button>
+    </div>
+    <p class="searchmeta" id="bank-searchmeta">Press <kbd>/</kbd> to focus search.</p>
+
+    <div class="btnrow" aria-label="Filters">
+      <span class="lab">Level</span>
+      <button class="btn lvl-btn" type="button" aria-pressed="true" data-lvl="SL">[ SL ]</button>
+      <button class="btn lvl-btn" type="button" aria-pressed="false" data-lvl="HL">[ HL ]</button>
+      <button class="btn lvl-btn" type="button" aria-pressed="false" data-lvl="ALL">[ both ]</button>
+      <span class="lab" style="margin-left:8px">Paper</span>
+      <select id="f-paper" aria-label="Filter by paper">
+        <option value="">any paper</option><option>Paper 1</option><option>Paper 2</option><option>Paper 3</option>
+      </select>
+      <span class="lab" style="margin-left:8px">Difficulty</span>
+      <select id="f-diff" aria-label="Filter by difficulty">
+        <option value="">any</option><option>easy</option><option>medium</option><option>hard</option>
+      </select>
+      <span class="lab" style="margin-left:8px">Status</span>
+      <select id="f-status" aria-label="Filter by status">
+        <option value="">any status</option><option>right</option><option>wrong</option><option>not done</option><option>bookmarked</option>
+      </select>
+    </div>
+
+    <div id="bank-list"></div>
+    <p class="empty" id="bank-empty" hidden>No questions match those filters. Widen the level, paper or difficulty.</p>
+  </section>
+
+  <!-- ============ 4 · PRACTICE ============ -->
+  <section class="view" id="view-practice" aria-label="Practice one question">
+    <header class="page">
+      <p class="path" id="prac-path">IB / Practice</p>
+      <h1><span class="prompt">&gt;</span><span id="prac-title">Practice</span></h1>
+      <p class="sub">One question, part by part. Reveal the markscheme per part, then self-mark honestly.</p>
+      <p class="meta" id="prac-prov">May 2023 · TZ2 · Paper 1B · Q4 · sample</p>
+      <div class="statusbar">
+        <span class="bar" id="prac-bar" aria-hidden="true">[..........]</span>
+        <span class="count" id="prac-count">question 1 of 1</span>
+        <span class="count" id="prac-timer">00:00</span>
+      </div>
+    </header>
+
+    <div class="stembox" id="prac-stem"></div>
+    <div id="prac-parts"></div>
+    <p class="flagline" id="prac-flag" aria-live="polite"></p>
+
+    <div class="btnrow">
+      <button class="btn" id="prac-prev" type="button">[ ← prev ]</button>
+      <button class="btn" id="prac-next" type="button">[ next → ]</button>
+      <button class="btn" id="prac-bookmark" type="button" aria-pressed="false">[ ☆ bookmark ]</button>
+      <button class="btn" id="prac-report" type="button">[ ⚑ report reflects / typo ]</button>
+      <button class="btn" id="prac-reset" type="button">[ reset this question ]</button>
+    </div>
+    <div class="callout">
+      <p><strong>Self-mark rule //</strong> “Got it” means you would have scored the part in the real scheme — working shown, units and conclusion included. Anything else is “Missed”. Missed parts feed the review queue in Progress.</p>
+    </div>
+  </section>
+
+  <!-- ============ 5 · BY PAPER ============ -->
+  <section class="view" id="view-papers" aria-label="Browse by paper">
+    <header class="page">
+      <p class="path">IB / By paper</p>
+      <h1><span class="prompt">&gt;</span>By session <span class="suffix">/ paper</span></h1>
+      <p class="sub">Same bank, grouped the way a paper was actually sat. Load a whole paper, or jump to one question.</p>
+      <p class="meta">TZ1 / TZ2 / TZ3 · Nov + May · sample sessions below</p>
+    </header>
+    <div class="btnrow" aria-label="Subject filter for papers">
+      <label class="lab" for="paper-subj">Subject</label>
+      <select id="paper-subj"></select>
+    </div>
+    <div class="tablewrap">
+      <table aria-label="Papers">
+        <thead><tr><th>Session</th><th>Paper</th><th>Questions</th><th>Marks</th><th>Done</th><th></th></tr></thead>
+        <tbody id="paper-rows"></tbody>
+      </table>
+    </div>
+    <p class="mini" style="margin-top:8px">Opening a paper filters the bank to that session + paper (draft behaviour).</p>
+  </section>
+
+  <!-- ============ 6 · TEST BUILDER ============ -->
+  <section class="view" id="view-builder" aria-label="Test builder">
+    <header class="page">
+      <p class="path">IB / Test builder</p>
+      <h1><span class="prompt">&gt;</span>Build a test <span class="suffix">/ <span id="builder-subj-name">Maths AA</span></span></h1>
+      <p class="sub">Tick topics, set a marks target, generate. Random draw respects level and era.</p>
+      <div class="btnrow">
+        <label class="lab" for="builder-subj">Subject</label>
+        <select id="builder-subj"></select>
+        <span class="lab" style="margin-left:8px">Target marks</span>
+        <select id="builder-target" aria-label="Target marks">
+          <option>10</option><option selected>20</option><option>40</option><option>60</option><option>90</option>
+        </select>
+        <label class="lab" style="margin-left:8px">Include HL-only</label>
+        <input type="checkbox" id="builder-hl" checked>
+      </div>
+    </header>
+
+    <div class="picklist" id="builder-topics"></div>
+
+    <div class="totals" aria-live="polite">
+      <span>selected topics: <b id="t-topics">0</b></span>
+      <span>pool: <b id="t-pool">0</b> questions</span>
+      <span>drawn: <b id="t-drawn">0</b> questions · <b id="t-marks">0</b> marks</span>
+      <span>est. time: <b id="t-time">0 min</b></span>
+    </div>
+
+    <div class="btnrow">
+      <button class="btn" id="builder-clear" type="button">[ clear ticks ]</button>
+      <button class="btn" id="builder-generate" type="button">[ generate test ]</button>
+    </div>
+
+    <div class="testout" id="builder-out">
+      <h2 style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin:0 0 8px">Generated test (fake draw)</h2>
+      <p class="mini" id="builder-out-meta"></p>
+      <ol id="builder-out-list" style="margin:8px 0 0;padding-left:22px"></ol>
+      <div class="btnrow"><button class="btn" id="builder-to-practice" type="button">[ open in practice → ]</button></div>
+    </div>
+  </section>
+
+  <!-- ============ 7 · PROGRESS ============ -->
+  <section class="view" id="view-progress" aria-label="Progress by topic">
+    <header class="page">
+      <p class="path">IB / Progress</p>
+      <h1><span class="prompt">&gt;</span>Weak topics <span class="suffix">/ first</span></h1>
+      <p class="sub">Right / wrong / ungraded / remaining per topic. Red rows need work before anything new.</p>
+      <div class="statusbar">
+        <span class="bar" id="prog-bar" aria-hidden="true">[################........]</span>
+        <span class="count" id="prog-count">—</span>
+      </div>
+      <div class="btnrow">
+        <label class="lab" for="prog-subj">Subject</label>
+        <select id="prog-subj"></select>
+        <button class="btn" id="prog-review" type="button">[ review queue (<span id="review-count-2">3</span>) ]</button>
+      </div>
+    </header>
+    <div class="tablewrap">
+      <table aria-label="Progress by topic">
+        <thead><tr><th>Topic</th><th>Bar</th><th>Right</th><th>Wrong</th><th>Ungraded</th><th>Remaining</th><th></th></tr></thead>
+        <tbody id="prog-rows"></tbody>
+      </table>
+    </div>
+    <div class="callout warnbox">
+      <p><strong>Review queue //</strong> bookmarked questions + every “Missed” part lands here. Redo these before drawing new questions from a red topic.</p>
+    </div>
+    <div id="review-list"></div>
+  </section>
+
+  <!-- ============ 8 · FORMULA BOOKLET ============ -->
+  <section class="view" id="view-formulae" aria-label="Formula booklet">
+    <header class="page">
+      <p class="path">IB / Formula booklet</p>
+      <h1><span class="prompt">&gt;</span>Formulae <span class="suffix">/ quick reference</span></h1>
+      <p class="sub">One folded sheet per subject. Placeholder rows for the draft — real booklet text comes from the official booklet later.</p>
+      <p class="meta">Tip // fold a subject, find the sheet, unfold only that one</p>
+    </header>
+    <div id="formula-tree"></div>
+  </section>
+
+  <footer>
+    <p><b>IB Question Bank // draft 1</b> · throwaway UI for feedback. Sample questions and counts are invented; nothing here is a real past paper.</p>
+    <p><b>Persistence //</b> theme, bookmarks and self-marks are kept in <code>localStorage</code> in this browser only ([ reset ] clears practice state). Nothing leaves the device.</p>
+    <p><b>Keys //</b> <kbd>/</kbd> focus search · <kbd>Esc</kbd> clear + blur · <kbd>d</kbd> toggle dark (outside inputs).</p>
+    <p><b>Built //</b> single file, fold structure and palette adapted from ib-workspace shells. Feedback questions are in <code>README.md</code> beside this file.</p>
+  </footer>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= sample data ================= */
+  var SUBJECTS = [
+    { id:"english", group:1, code:"ENG-A", name:"English A", sub:"Language and Literature", levels:["SL","HL"], status:"in",
+      blurb:"Paper 1 unseen texts · Paper 2 essay · HL essay option",
+      units:[
+        {name:"Reading unseen texts", idx:"Unit 01", topics:[
+          {code:"1.1", name:"Literary text — guided analysis", n:84},
+          {code:"1.2", name:"Non-literary text — purpose and audience", n:61},
+          {code:"1.3", name:"Visual text — layout and image", n:37}]},
+        {name:"Writing comparative essays", idx:"Unit 02", topics:[
+          {code:"2.1", name:"Comparative essay structure", n:52},
+          {code:"2.2", name:"Quotation selection and analysis", n:44, hlOnly:true},
+          {code:"2.3", name:"HL essay — independent argument", n:28, hlOnly:true}]}
+      ]},
+    { id:"french-b", group:2, code:"FRE-B", name:"French", sub:"B SL / HL · ab initio", levels:["ab initio","B SL","B HL"], status:"in",
+      blurb:"Listening / reading comprehension · writing tasks",
+      units:[
+        {name:"Thèmes — identité et expériences", idx:"Unité 01", topics:[
+          {code:"A.1", name:"Famille et relations personnelles", n:73},
+          {code:"A.2", name:"Santé et modes de vie", n:58}]},
+        {name:"Thèmes — organisation sociale", idx:"Unité 02", topics:[
+          {code:"B.1", name:"Éducation et emploi", n:66},
+          {code:"B.2", name:"Transports et environnement", n:49}]}
+      ]},
+    { id:"spanish", group:2, code:"SPA", name:"Spanish", sub:"B SL / HL · ab initio", levels:["ab initio","B SL","B HL"], status:"in",
+      blurb:"Comprensión de lectura y auditiva · tareas de escritura",
+      units:[
+        {name:"Temas — identidad", idx:"Unidad 01", topics:[
+          {code:"A.1", name:"Relaciones personales", n:69},
+          {code:"A.2", name:"Tiempo libre y ocio", n:54}]},
+        {name:"Temas — experiencia", idx:"Unidad 02", topics:[
+          {code:"B.1", name:"Educación y trabajo", n:62},
+          {code:"B.2", name:"Viajes y transporte", n:47}]}
+      ]},
+    { id:"german", group:2, code:"GER", name:"German", sub:"B SL / HL · ab initio", levels:["ab initio","B SL","B HL"], status:"in",
+      blurb:"Hörverstehen / Leseverstehen · Schreiben",
+      units:[
+        {name:"Themen — Identität", idx:"Unit 01", topics:[
+          {code:"A.1", name:"Familie und persönliche Beziehungen", n:64},
+          {code:"A.2", name:"Freizeit und Hobbys", n:51}]},
+        {name:"Themen — Erfahrungen", idx:"Unit 02", topics:[
+          {code:"B.1", name:"Schule und Beruf", n:59},
+          {code:"B.2", name:"Reisen und Verkehr", n:45}]}
+      ]},
+    { id:"hindi", group:2, code:"HIN-B", name:"Hindi", sub:"B only · no ab initio", levels:["B SL","B HL"], status:"in",
+      blurb:"पठन बोध · लेखन कार्य — कोई ab initio स्तर नहीं",
+      units:[
+        {name:"विषय — पहचान", idx:"इकाई 01", topics:[
+          {code:"A.1", name:"परिवार और व्यक्तिगत संबंध", n:55},
+          {code:"A.2", name:"स्वास्थ्य और जीवनशैली", n:41}]},
+        {name:"विषय — अनुभव", idx:"इकाई 02", topics:[
+          {code:"B.1", name:"शिक्षा और रोज़गार", n:48},
+          {code:"B.2", name:"यात्रा और परिवहन", n:39}]}
+      ]},
+    { id:"maths-aa", group:5, code:"MAT-AA", name:"Maths AA", sub:"Analysis & Approaches SL / HL", levels:["SL","HL"], status:"in",
+      blurb:"Paper 1 (no calculator) · Paper 2 · HL Paper 3",
+      units:[
+        {name:"Number and algebra", idx:"Topic 1", topics:[
+          {code:"1.1", name:"Exponents, logs and sequences", n:96},
+          {code:"1.2", name:"Binomial theorem and sigma notation", n:58},
+          {code:"1.3", name:"Complex numbers", n:44, hlOnly:true}]},
+        {name:"Functions", idx:"Topic 2", topics:[
+          {code:"2.1", name:"Function notation and inverses", n:71},
+          {code:"2.2", name:"Rational functions and asymptotes", n:39}]},
+        {name:"Geometry and trigonometry", idx:"Topic 3", topics:[
+          {code:"3.1", name:"Sine and cosine rules", n:52},
+          {code:"3.2", name:"Unit circle and trig identities", n:47}]},
+        {name:"Calculus", idx:"Topic 5", topics:[
+          {code:"5.1", name:"Differentiation and kinematics", n:88},
+          {code:"5.2", name:"Integration and area", n:79},
+          {code:"5.3", name:"Differential equations", n:31, hlOnly:true}]}
+      ]},
+    { id:"maths-ai", group:5, code:"MAT-AI", name:"Maths AI", sub:"Applications & Interpretation SL / HL", levels:["SL","HL"], status:"in",
+      blurb:"Modelling-first syllabus · GDC papers",
+      units:[
+        {name:"Number and algebra", idx:"Topic 1", topics:[
+          {code:"1.1", name:"Percentages and financial maths", n:82},
+          {code:"1.2", name:"Sequences and modelling", n:57}]},
+        {name:"Statistics and probability", idx:"Topic 4", topics:[
+          {code:"4.1", name:"Descriptive statistics", n:74},
+          {code:"4.2", name:"Normal distribution", n:46},
+          {code:"4.3", name:"HL inference and regression", n:29, hlOnly:true}]}
+      ]},
+    { id:"economics", group:3, code:"ECO", name:"Economics", sub:"SL / HL", levels:["SL","HL"], status:"in",
+      blurb:"Paper 1 data response · Paper 2 essay (HL adds evaluation depth)",
+      units:[
+        {name:"Introduction to economics", idx:"Unit 1", topics:[
+          {code:"1.1", name:"Scarcity, choice and opportunity cost", n:63},
+          {code:"1.2", name:"Positive vs normative statements", n:38}]},
+        {name:"Microeconomics", idx:"Unit 2", topics:[
+          {code:"2.1", name:"Elasticity and demand/supply", n:77},
+          {code:"2.2", name:"Market failure and externalities", n:69, hlOnly:true}]}
+      ]},
+    { id:"bm", group:3, code:"BM", name:"Business Management", sub:"SL / HL", levels:["SL","HL"], status:"in",
+      blurb:"Case-study papers · quantitative + qualitative questions",
+      units:[
+        {name:"Business organisation and environment", idx:"Unit 1", topics:[
+          {code:"1.1", name:"Business aims and objectives", n:58},
+          {code:"1.2", name:"External environment (PESTLE)", n:44}]},
+        {name:"Marketing", idx:"Unit 3", topics:[
+          {code:"3.1", name:"Marketing mix (4Ps)", n:71},
+          {code:"3.2", name:"Market research methods", n:49}]}
+      ]},
+    { id:"physics", group:4, code:"PHY", name:"Physics", sub:"SL / HL · 2025 outline", levels:["SL","HL"], status:"in",
+      blurb:"Paper 1 MCQ · Paper 2 structured · HL Paper 3",
+      units:[
+        {name:"Mechanics", idx:"Topic A", topics:[
+          {code:"A.1", name:"Kinematics and forces", n:91},
+          {code:"A.2", name:"Energy, power and momentum", n:84},
+          {code:"A.3", name:"Circular motion and gravitation", n:43, hlOnly:true}]},
+        {name:"Waves", idx:"Topic B", topics:[
+          {code:"B.1", name:"Standing waves and resonance", n:57},
+          {code:"B.2", name:"Doppler effect", n:36}]}
+      ]},
+    { id:"chemistry", group:4, code:"CHE", name:"Chemistry", sub:"SL / HL · 2025 outline", levels:["SL","HL"], status:"in",
+      blurb:"Stoichiometry → organic · data-booklet papers",
+      units:[
+        {name:"Stoichiometric relationships", idx:"Topic 1", topics:[
+          {code:"1.1", name:"Mole concept and reacting masses", n:88},
+          {code:"1.2", name:"Empirical and molecular formulae", n:61}]},
+        {name:"Atomic structure and bonding", idx:"Topic 2", topics:[
+          {code:"2.1", name:"Electronic configuration", n:57},
+          {code:"2.2", name:"Ionic and covalent bonding", n:64}]}
+      ]},
+    { id:"cs", group:4, code:"CS", name:"Computer Science", sub:"SL / HL · 2025 outline", levels:["SL","HL"], status:"in",
+      blurb:"Paper 1 concepts · Paper 2 problem-solving (programming)",
+      units:[
+        {name:"Computational thinking", idx:"Topic 1", topics:[
+          {code:"1.1", name:"Algorithms and pseudocode", n:79},
+          {code:"1.2", name:"Data structures and sorting", n:54}]},
+        {name:"Systems", idx:"Topic 2", topics:[
+          {code:"2.1", name:"Hardware and operating systems", n:62},
+          {code:"2.2", name:"Networks and the internet", n:47}]}
+      ]},
+    { id:"psychology", group:4, code:"PSY", name:"Psychology", sub:"SL / HL", levels:["SL","HL"], status:"in",
+      blurb:"Paper 1 compulsory · Paper 2 options · HL research",
+      units:[
+        {name:"Biological approach", idx:"Topic 1", topics:[
+          {code:"1.1", name:"Brain and behaviour", n:66},
+          {code:"1.2", name:"Hormones and pheromones", n:41}]},
+        {name:"Cognitive approach", idx:"Topic 2", topics:[
+          {code:"2.1", name:"Memory models", n:72},
+          {code:"2.2", name:"Schema theory and bias", n:48}]}
+      ]},
+    { id:"biology", group:4, code:"BIO", name:"Biology", sub:"SL / HL · 2025 outline", levels:["SL","HL"], status:"in",
+      blurb:"Paper 1 MCQ + data · Paper 2 structured / essay",
+      units:[
+        {name:"Molecules", idx:"Topic 1", topics:[
+          {code:"1.1", name:"Water and biological molecules", n:69},
+          {code:"1.2", name:"Enzymes and catalysis", n:74}]},
+        {name:"Cell biology", idx:"Topic 2", topics:[
+          {code:"2.1", name:"Cell structure and organelles", n:83},
+          {code:"2.2", name:"Cell division and mitosis", n:52}]}
+      ]},
+    { id:"group6", group:6, code:"GRP-6", name:"Group 6 elective", sub:"Visual Arts / Theatre / Dance — coming", levels:[], status:"coming",
+      blurb:"Slot kept so all six groups are represented. Nothing loaded yet.",
+      units:[{name:"Coming later", idx:"—", topics:[{code:"—", name:"No topics loaded in this draft", n:0}]}]}
+  ];
+
+  var GROUPS = {
+    1: "Language and literature",
+    2: "Language acquisition",
+    3: "Individuals and societies",
+    4: "Sciences",
+    5: "Mathematics",
+    6: "The arts / elective"
+  };
+
+  /* Sample questions — invented stems and schemes, clearly for layout testing. */
+  var QUESTIONS = [
+    { id:"q1", subj:"maths-aa", topic:"5.2", level:"SL", paper:"Paper 1", diff:"medium", era:"2021", marks:"7",
+      prov:"May 2023 · TZ2 · Paper 1B · Q4", title:"Integration and area under a curve",
+      stem:"f(x) = x² − 4x + 3. (Sample stem — invented for this draft.)",
+      parts:[
+        {lab:"(a)(i)", q:"Find f'(x). [1]", ms:"f'(x) = 2x − 4. Award 1 for correct derivative."},
+        {lab:"(a)(ii)", q:"Hence find ∫₀³ f(x) dx. [4]", ms:"Integrate termwise → x³/3 − 2x² + 3x; evaluate 0 to 3 = 9 − 18 + 9 = 0. Award M1 method, A1 antiderivative, A1 limits, A1 answer 0 with working."},
+        {lab:"(b)", q:"Explain why the integral being 0 does not mean the area is 0. [2]", ms:"Curve crosses the axis: signed areas cancel. Award 1 for areas either side of axis, 1 for “signed cancellation, not zero area”."}
+      ]},
+    { id:"q2", subj:"maths-aa", topic:"1.1", level:"SL", paper:"Paper 2", diff:"easy", era:"2021", marks:"4",
+      prov:"Nov 2022 · TZ1 · Paper 2 · Q2", title:"Logarithms and exponential growth",
+      stem:"A culture doubles every 3 hours. Initial population 400. (Sample.)",
+      parts:[
+        {lab:"(a)", q:"Write N(t) = 400 · 2^(t/3). [2]", ms:"Base form correct (1), exponent t/3 (1)."},
+        {lab:"(b)", q:"Find t when N = 6400. [2]", ms:"2^(t/3) = 16 → t/3 = 4 → t = 12 h (allow log working)."}
+      ]},
+    { id:"q3", subj:"maths-aa", topic:"5.3", level:"HL", paper:"Paper 3", diff:"hard", era:"2021", marks:"9",
+      prov:"May 2024 · TZ2 · Paper 3 · Q1", title:"Differential equations (HL only)",
+      stem:"dy/dx = ky(y − 5), y(0) = 2. (Sample HL-only item.)",
+      parts:[
+        {lab:"(a)", q:"Solve by separation of variables. [6]", ms:"Partial fractions + integrate both sides; apply y(0)=2. Method marks for separation, partial fractions, ln terms; accuracy for constant."},
+        {lab:"(b)", q:"State the long-term behaviour as t → ∞. [3]", ms:"y → 5 (stable equilibrium from below). Largest/smallest equilibrium reasoning required for full credit."}
+      ]},
+    { id:"q4", subj:"physics", topic:"A.2", level:"SL", paper:"Paper 2", diff:"medium", era:"2025", marks:"6",
+      prov:"Nov 2023 · TZ1 · Paper 2 · Q3", title:"Energy and momentum in a collision",
+      stem:"A 0.80 kg trolley at 3.0 m/s hits a stationary 1.2 kg trolley. They stick. (Sample.)",
+      parts:[
+        {lab:"(a)", q:"Calculate the common speed. [3]", ms:"Conservation of momentum: 0.80·3.0 = 2.0v → v = 1.2 m/s. Units required."},
+        {lab:"(b)", q:"Calculate the kinetic energy lost. [3]", ms:"KEᵢ = 3.6 J, KEf = 1.44 J, loss ≈ 2.2 J (internal/deformation energy)."}
+      ]},
+    { id:"q5", subj:"chemistry", topic:"1.1", level:"SL", paper:"Paper 2", diff:"easy", era:"2025", marks:"5",
+      prov:"May 2022 · TZ3 · Paper 2 · Q1", title:"Reacting masses and the mole",
+      stem:"2CO + O₂ → 2CO₂. 5.6 g CO reacts with excess O₂. (Sample.)",
+      parts:[
+        {lab:"(a)", q:"Find moles of CO. [2]", ms:"n = 5.6/28 = 0.20 mol."},
+        {lab:"(b)", q:"Find mass of CO₂ formed. [3]", ms:"0.20 mol CO₂ → 0.20 × 44 = 8.8 g. Ratio 1:1 from equation required."}
+      ]},
+    { id:"q6", subj:"economics", topic:"2.1", level:"SL", paper:"Paper 1", diff:"medium", era:"2021", marks:"4",
+      prov:"May 2023 · TZ1 · Paper 1 · Q3(a)", title:"Price elasticity of demand",
+      stem:"Price rises 10%, quantity demanded falls 15%. (Sample.)",
+      parts:[
+        {lab:"(a)", q:"Calculate PED. [2]", ms:"PED = −15/10 = −1.5 (sign or “1.5, elastic” accepted depending on guide)."},
+        {lab:"(b)", q:"State whether demand is elastic or inelastic. [2]", ms:"Elastic (|PED| > 1); revenue falls when price rises — link required for second mark."}
+      ]},
+    { id:"q7", subj:"english", topic:"1.1", level:"HL", paper:"Paper 1", diff:"hard", era:"2021", marks:"10",
+      prov:"Nov 2024 · TZ2 · Paper 1 · Q2", title:"Unseen literary text — guided analysis",
+      stem:"Unseen poem extract supplied in the real paper. Discussion points listed. (Sample placeholder.)",
+      parts:[
+        {lab:"(a)", q:"Analyse how the poet presents a turning point. [10]", ms:"Criterion-based (sample): accurate feature identification, analysis of effect, textual evidence, coherent structure. No single “right” reading."}
+      ]},
+    { id:"q8", subj:"biology", topic:"1.2", level:"SL", paper:"Paper 2", diff:"medium", era:"2025", marks:"5",
+      prov:"May 2023 · TZ2 · Paper 2 · Q5", title:"Enzyme activity and temperature",
+      stem:"Amylase activity measured at 5 temperatures. Data table in real paper. (Sample.)",
+      parts:[
+        {lab:"(a)", q:"Describe the effect of temperature on rate. [3]", ms:"Rises to optimum then falls; denaturation above optimum — trend + values required."},
+        {lab:"(b)", q:"Explain the fall at high temperature. [2]", ms:"Active-site shape lost / denaturation; fewer successful collisions (sample wording)."}
+      ]},
+    { id:"q9", subj:"psychology", topic:"2.1", level:"SL", paper:"Paper 1", diff:"easy", era:"2021", marks:"3",
+      prov:"Nov 2022 · TZ1 · Paper 1 · Q4", title:"Multi-store model of memory",
+      stem:"Reference to Atkinson–Shiffrin. (Sample.)",
+      parts:[
+        {lab:"(a)", q:"Name the three stores. [1]", ms:"Sensory, short-term, long-term (order not required, all three needed)."},
+        {lab:"(b)", q:"Outline one criticism of the model. [2]", ms:"Any valid criticism (e.g. STM unitary assumption) + brief elaboration. Two points, or point + example."}
+      ]},
+    { id:"q10", subj:"bm", topic:"3.1", level:"SL", paper:"Paper 2", diff:"medium", era:"2021", marks:"6",
+      prov:"May 2024 · TZ1 · Paper 2 · Q2", title:"Marketing mix for a new entrant",
+      stem:"Case-study extract about a bakery entering a new city. (Sample.)",
+      parts:[
+        {lab:"(a)", q:"Explain two elements of the marketing mix appropriate to this firm. [4]", ms:"Named element (1) + applied explanation using case detail (1) × 2. Generic textbook answers cap at half marks."},
+        {lab:"(b)", q:"Recommend one element to prioritise. [2]", ms:"Clear recommendation + justification linked to case; judgement required."}
+      ]}
+  ];
+
+  var FORMULAE = {
+    "maths-aa": [["Quadratic formula","x = (−b ± √(b²−4ac)) / 2a","degree ≤ 2"],["Binomial theorem","(a+b)ⁿ = Σ C(n,k) aⁿ⁻ᵏ bᵏ","k = 0…n"],["Area (integration)","∫ₐᵇ f(x) dx","signed area"]],
+    "maths-ai": [["Compound interest","A = P(1+r)ⁿ","r per period"],["Normal CDF","P(X ≤ x) via z = (x−μ)/σ","GDC"],["Spearman rank","rₛ = 1 − 6Σd² / n(n²−1)","ranked data"]],
+    "physics": [["Newton II","F = ma","N = kg·m/s²"],["Momentum","p = mv","conserved in closed systems"],["Wave speed","v = fλ","—"]],
+    "chemistry": [["Moles","n = m / M","M in g·mol⁻¹"],["Ideal gas","pV = nRT","data booklet"],["% yield","actual / theoretical × 100","%"]],
+    "economics": [["PED","%ΔQd / %ΔP","elastic if |·| > 1"],["Multiplier","1 / (1 − MPC)","simple model"],["Real GDP","nominal / price index × 100","base year"]],
+    "biology": [["Respiration (aerobic)","C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O","summary equation"],["—","placeholder rows — official booklet later","all subjects"]],
+    "cs": [["—","placeholder: complexity / logic rows go here","draft"]],
+    "english": [["—","placeholder: essay criteria reminder goes here","draft"]],
+    "french-b": [["—","placeholder: thème vocabulary frames go here","draft"]],
+    "spanish": [["—","placeholder: tema vocabulary frames go here","draft"]],
+    "german": [["—","placeholder: Thema vocabulary frames go here","draft"]],
+    "hindi": [["—","placeholder: विषय रूपरेखा यहाँ आएगी","draft"]],
+    "bm": [["Flexibility / variance %","(actual − budgeted) / budgeted × 100","don’t mix with forecast"]],
+    "psychology": [["—","placeholder: study name → finding → evaluation rows","draft"]]
+  };
+
+  /* Sample per-topic progress: [right, wrong, ungraded] (remaining derived) */
+  var PROGRESS_SAMPLE = {
+    "1.1":[42,9,5], "1.2":[18,14,4], "1.3":[9,7,6], "2.1":[25,8,3], "2.2":[4,11,2],
+    "5.1":[51,12,7], "5.2":[33,19,8], "5.3":[2,9,4], "3.1":[28,6,5], "3.2":[19,4,3],
+    "A.1":[47,13,6], "A.2":[38,17,5], "A.3":[6,12,3], "B.1":[24,5,4], "B.2":[15,8,9],
+    "4.1":[44,9,6], "4.2":[21,10,5], "4.3":[3,8,2]
+  };
+
+  /* ================= state ================= */
+  var LS = { theme:"ibqb-theme-v1", marks:"ibqb-marks-v1", marks2:"ibqb-state-v1", combo:"ibqb-combo-v2" };
+  var state = {
+    theme:"light", view:"home",
+    subjectId:"maths-aa", subjectLevel:"SL",
+    bankLevel:"SL", bankPaper:"", bankDiff:"", bankStatus:"", bankQ:"",
+    practiceIdx:0, practiceMarks:{}, bookmarks:{}, reported:{}, revealed:{},
+    builderSubj:"maths-aa", paperSubj:"maths-aa", progSubj:"maths-aa",
+    homeQ:"",
+    topSubject:"maths-aa", topUnit:"", topTopic:"", topEra:"", topLevelRaw:"SL",
+    mySubjects:{}
+  };
+  function loadJSON(k, fallback) {
+    try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : fallback; }
+    catch (e) { return fallback; }
+  }
+  function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function subj(id) { return SUBJECTS.filter(function (s) { return s.id === id; })[0]; }
+  function esc(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function asciiBar(done, total, cells) {
+    cells = cells || 24;
+    var f = total ? Math.round(done / total * cells) : 0;
+    return "[" + "#".repeat(f) + ".".repeat(cells - f) + "]";
+  }
+  function two(n) { return pad(n); }
+
+  /* restore persisted bits */
+  (function restore() {
+    var t = null;
+    try { t = localStorage.getItem(LS.theme); } catch (e) {}
+    if (t === "dark") state.theme = "dark";
+    var saved = loadJSON(LS.marks2, null);
+    if (saved && typeof saved === "object") {
+      if (saved.bookmarks) state.bookmarks = saved.bookmarks;
+      if (saved.reported) state.reported = saved.reported;
+      if (saved.practiceMarks) state.practiceMarks = saved.practiceMarks;
+    }
+    var legacy = loadJSON(LS.marks, null);
+    if (legacy && !saved) state.practiceMarks = legacy;
+    var comboSaved = loadJSON(LS.combo, null);
+    state.mySubjects = (comboSaved && typeof comboSaved === "object") ? comboSaved
+      : { "english":"HL", "maths-aa":"SL", "physics":"HL", "chemistry":"SL", "economics":"SL", "french-b":"B SL" };
+  })();
+
+  function persist() { saveJSON(LS.marks2, { bookmarks: state.bookmarks, reported: state.reported, practiceMarks: state.practiceMarks }); }
+
+  /* ================= theme ================= */
+  var themeBtn = document.getElementById("theme-toggle");
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", state.theme);
+    themeBtn.textContent = state.theme === "dark" ? "[ light mode ]" : "[ dark mode ]";
+    document.querySelector("meta[name='color-scheme']") ;
+  }
+  themeBtn.addEventListener("click", function () {
+    state.theme = state.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem(LS.theme, state.theme); } catch (e) {}
+    applyTheme();
+  });
+  applyTheme();
+
+  /* ================= view switching ================= */
+  var navBtns = Array.prototype.slice.call(document.querySelectorAll("[data-view]"));
+  function showView(v) {
+    state.view = v;
+    navBtns.forEach(function (b) {
+      if (b.getAttribute("data-view") === v) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
+    Array.prototype.slice.call(document.querySelectorAll(".view")).forEach(function (s) {
+      s.classList.toggle("active", s.id === "view-" + v);
+    });
+    if (typeof updateCrumb === "function") updateCrumb();
+    if (v === "practice" && typeof practiceAdjust === "function") practiceAdjust();
+    window.scrollTo(0, 0);
+    if (v === "practice") startTimer();
+  }
+  navBtns.forEach(function (b) {
+    b.addEventListener("click", function () { showView(b.getAttribute("data-view")); });
+  });
+
+  /* ================= HOME ================= */
+  var homeQ = document.getElementById("q-home");
+  var homeMeta = document.querySelector("#view-home .searchmeta");
+  function renderHome() {
+    var wrap = document.getElementById("subject-groups");
+    var tokens = state.homeQ.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var html = "", shown = 0, total = 0;
+    [1,2,3,4,5,6].forEach(function (g) {
+      var list = SUBJECTS.filter(function (s) { return s.group === g; });
+      var visible = list.filter(function (s) {
+        var hay = (s.name + " " + s.sub + " " + s.code + " " + s.levels.join(" ") + " group " + g + " " + s.status).toLowerCase();
+        return tokens.every(function (t) { return hay.indexOf(t) !== -1; });
+      });
+      total += list.length;
+      if (!visible.length) return;
+      shown += visible.length;
+      html += '<p class="grouphead"><span class="idx">Group ' + g + " //</span>" + esc(GROUPS[g]) + '</p>';
+      if (g === 6) html += '<p class="groupnote">Represented so the map is honest — nothing loaded yet.</p>';
+      visible.forEach(function (s) {
+        var n = s.units.reduce(function (a, u) { return a + u.topics.reduce(function (x, t) { return x + (t.n || 0); }, 0); }, 0);
+        var lv = s.levels.length ? s.levels.join(" · ") : "levels TBC";
+        var tag = s.status === "in"
+          ? '<span class="tag in">in scope</span>'
+          : '<span class="tag coming">coming</span>';
+        html += '<button type="button" class="srow" data-subj="' + s.id + '"' +
+          (s.status !== "in" ? " disabled" : "") + '>' +
+          '<span class="code">' + esc(s.code) + '</span>' +
+          '<span class="sname">' + esc(s.name) + ' <span class="dim">// ' + esc(s.sub) + "</span></span>" +
+          '<span class="tag">' + esc(lv) + "</span>" +
+          '<span class="tag">' + n + " sampled</span>" + tag +
+          '<span aria-hidden="true">→</span></button>';
+      });
+    });
+    wrap.innerHTML = html || "";
+    document.getElementById("home-empty").hidden = shown !== 0;
+    homeMeta.innerHTML = shown + " / " + total + " subjects // press <kbd>/</kbd> to focus · <kbd>Esc</kbd> clears";
+    Array.prototype.slice.call(wrap.querySelectorAll("[data-subj]")).forEach(function (b) {
+      b.addEventListener("click", function () { openSubject(b.getAttribute("data-subj")); });
+    });
+  }
+  homeQ.addEventListener("input", function () { state.homeQ = homeQ.value; renderHome(); });
+  homeQ.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { homeQ.value = ""; state.homeQ = ""; renderHome(); homeQ.blur(); }
+    if (e.key === "Enter") {
+      var first = document.querySelector("#subject-groups .srow:not([disabled])");
+      if (first) first.click();
+    }
+  });
+  document.getElementById("clear-home").addEventListener("click", function () {
+    homeQ.value = ""; state.homeQ = ""; renderHome(); homeQ.focus();
+  });
+
+  /* ================= SUBJECT PAGE ================= */
+  function syncSubject(id, level) {
+    var s = subj(id); if (!s) return;
+    state.subjectId = id;
+    state.topSubject = id; state.topUnit = ""; state.topTopic = "";
+    state.subjectLevel = level || state.mySubjects[id] || s.levels[0] || "SL";
+    if (s.levels.length && s.levels.indexOf(state.subjectLevel) === -1) state.subjectLevel = s.levels[0];
+    state.topLevelRaw = state.subjectLevel;
+    state.bankLevel = state.subjectLevel.indexOf("HL") !== -1 ? "HL" : "SL";
+    state.builderSubj = id; state.paperSubj = id; state.progSubj = id;
+    syncSelects();
+    document.getElementById("bank-scope").textContent = "/ " + s.name + " " + state.subjectLevel;
+    document.getElementById("builder-subj-name").textContent = s.name;
+    renderTopbar();
+    syncBankLevelBtns();
+    renderSubject();
+    renderBank();
+    renderPapers();
+    renderBuilder();
+    renderProgress();
+    if (typeof updateCrumb === "function") updateCrumb();
+  }
+  function openSubject(id, level) {
+    syncSubject(id, level);
+    showView("subject");
+  }
+  function renderSubject() {
+    var s = subj(state.subjectId); if (!s) return;
+    document.getElementById("subj-path").textContent = "IB / Group " + s.group + " / " + s.name;
+    document.getElementById("subj-title").textContent = s.name;
+    document.getElementById("subj-level").textContent = s.levels.length ? "/ " + state.subjectLevel : "";
+    document.getElementById("subj-sub").textContent = s.blurb;
+    var total = s.units.reduce(function (a, u) { return a + u.topics.reduce(function (x, t) { return x + (t.n || 0); }, 0); }, 0);
+    document.getElementById("subj-meta").textContent =
+      "Syllabus // sample 2021 (2025 sciences) · " + total + " sampled questions · " + s.levels.join(" / ");
+    /* level switch */
+    var sw = document.getElementById("subj-level-switch");
+    sw.innerHTML = '<span class="lab">Level / course</span>' + s.levels.map(function (L) {
+      return '<button type="button" class="btn lv-switch" data-lv="' + esc(L) + '" aria-pressed="' +
+        (L === state.subjectLevel) + '">[ ' + esc(L) + " ]</button>";
+    }).join("");
+    Array.prototype.slice.call(sw.querySelectorAll(".lv-switch")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.subjectLevel = b.getAttribute("data-lv");
+        state.bankLevel = (state.subjectLevel === "HL") ? "HL" : (state.subjectLevel.indexOf("HL") !== -1 ? "HL" : "SL");
+        syncBankLevelBtns();
+        renderSubject(); renderBank();
+      });
+    });
+    /* overall bar from sample progress */
+    var done = 0, tot2 = 0;
+    s.units.forEach(function (u) { u.topics.forEach(function (t) {
+      var p = PROGRESS_SAMPLE[t.code]; tot2 += (t.n || 0);
+      if (p) done += p[0] + p[1] + p[2];
+    }); });
+    document.getElementById("subj-bar").textContent = asciiBar(done, tot2, 24);
+    document.getElementById("subj-count").textContent = done + " / " + tot2 + " attempted (sample)";
+    /* tree */
+    var html = "";
+    s.units.forEach(function (u, ui) {
+      var un = u.topics.reduce(function (a, t) { return a + (t.n || 0); }, 0);
+      html += '<details class="unit-block" data-unit="' + ui + '"' + (ui === 0 ? " open" : "") + ">" +
+        '<summary class="unit-head"><span class="utog" aria-hidden="true"></span>' +
+        '<span class="uname"><span class="idx2">' + esc(u.idx) + " //</span>" + esc(u.name) + "</span>" +
+        '<span class="ucount">' + un + " sampled</span></summary><div class=\"unit-body\">";
+      u.topics.forEach(function (t) {
+        var p = PROGRESS_SAMPLE[t.code];
+        var doneStr = p ? (p[0] + p[1] + p[2]) + "/" + t.n : "0/" + t.n;
+        html += '<details class="topic" data-topic="' + esc(t.code) + '">' +
+          '<summary><span class="tog" aria-hidden="true"></span>' +
+          '<span class="num">' + esc(t.code) + "</span>" +
+          '<span class="name">' + esc(t.name) + "</span>" +
+          (t.hlOnly ? '<span class="tag">[ HL ]</span>' : "") +
+          '<span class="tcount">' + doneStr + "</span></summary>" +
+          '<div class="topic-actions">' +
+            '<button type="button" class="btn topic-bank" data-code="' + esc(t.code) + '">[ questions → bank ]</button>' +
+            '<button type="button" class="btn topic-prac" data-code="' + esc(t.code) + '">[ practise topic → ]</button>' +
+            '<button type="button" class="btn topic-builder" data-code="' + esc(t.code) + '">[ add to test builder ]</button>' +
+            '<span class="mini">' + (t.hlOnly ? "HL-only — hidden at SL " : "") + "sampled counts, not real coverage</span>" +
+          "</div></details>";
+      });
+      html += "</div></details>";
+    });
+    document.getElementById("subj-tree").innerHTML = html;
+    Array.prototype.slice.call(document.querySelectorAll(".topic-bank")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.bankQ = b.getAttribute("data-code");
+        document.getElementById("q-bank").value = state.bankQ;
+        showView("bank"); renderBank();
+      });
+    });
+    Array.prototype.slice.call(document.querySelectorAll(".topic-prac")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var code = b.getAttribute("data-code");
+        var i = QUESTIONS.findIndex(function (q) { return q.topic === code; });
+        if (i >= 0) state.practiceIdx = i;
+        showView("practice"); renderPractice();
+      });
+    });
+    Array.prototype.slice.call(document.querySelectorAll(".topic-builder")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        ticks[b.getAttribute("data-code")] = true;
+        showView("builder"); renderBuilderTopics(); recalcBuilder();
+      });
+    });
+  }
+  Array.prototype.slice.call(document.querySelectorAll(".era-btn")).forEach(function (b) {
+    b.addEventListener("click", function () {
+      Array.prototype.slice.call(document.querySelectorAll(".era-btn")).forEach(function (x) {
+        x.setAttribute("aria-pressed", x === b ? "true" : "false");
+      });
+      var era = b.getAttribute("data-era");
+      document.getElementById("subj-meta").textContent += "";
+      /* draft: era switch just re-renders with a note via bank filter */
+      state.bankQ = era === "2014" ? "legacy" : state.bankQ;
+      renderSubject();
+    });
+  });
+
+  /* ================= BANK ================= */
+  var bankQ = document.getElementById("q-bank");
+  var bankMeta = document.getElementById("bank-searchmeta");
+  function bankFiltered() {
+    return QUESTIONS.filter(function (q) {
+      if (state.topSubject && q.subj !== state.topSubject) return false;
+      if (state.topTopic && q.topic !== state.topTopic) return false;
+      if (state.topUnit) {
+        var us = subj(state.topSubject || state.subjectId);
+        var inUnit = false;
+        if (us) us.units.forEach(function (u) {
+          if (u.name === state.topUnit) u.topics.forEach(function (t) { if (t.code === q.topic) inUnit = true; });
+        });
+        if (!inUnit) return false;
+      }
+      if (state.topEra && q.era !== state.topEra) return false;
+      if (state.bankLevel !== "ALL" && q.level !== state.bankLevel) return false;
+      if (state.bankPaper && q.paper !== state.bankPaper) return false;
+      if (state.bankDiff && q.diff !== state.bankDiff) return false;
+      if (state.bankStatus === "bookmarked" && !state.bookmarks[q.id]) return false;
+      if (state.bankStatus && state.bankStatus !== "bookmarked") {
+        var r = firstVerdict(q.id);
+        if (state.bankStatus === "not done" && r) return false;
+        if (state.bankStatus !== "not done" && r !== state.bankStatus) return false;
+      }
+      if (state.bankQ) {
+        var hay = (q.prov + " " + q.title + " " + q.topic + " " + q.stem + " " + subj(q.subj).name).toLowerCase();
+        var toks = state.bankQ.toLowerCase().split(/\s+/).filter(Boolean);
+        if (!toks.every(function (t) { return hay.indexOf(t) !== -1; })) return false;
+      }
+      return true;
+    });
+  }
+  function firstVerdict(id) {
+    var m = state.practiceMarks[id]; if (!m) return null;
+    var vals = Object.keys(m).map(function (k) { return m[k]; });
+    if (vals.indexOf("wrong") !== -1) return "wrong";
+    return vals.length ? "right" : null;
+  }
+  function overallStatus(q) {
+    var v = firstVerdict(q.id);
+    return v === "right" ? '<span class="pill right">Right</span>'
+         : v === "wrong" ? '<span class="pill wrong">Wrong</span>'
+         : '<span class="pill">Not done</span>';
+  }
+  function renderBank() {
+    var list = bankFiltered();
+    var html = "";
+    list.forEach(function (q, i) {
+      var s = subj(q.subj);
+      var bm = state.bookmarks[q.id];
+      html += '<article class="qcard">' +
+        '<p class="prov"><b>' + esc(q.prov) + "</b> · " + esc(q.level) + " " + esc(q.topic) + " · " + esc(q.marks) + " marks · sample</p>" +
+        '<h3 class="qtitle">' + esc(q.title) + "</h3>" +
+        '<p class="qstem">' + esc(q.stem) + "</p>" +
+        '<div class="qmeta-row">' +
+          '<span class="pill">' + esc(s.name) + "</span>" +
+          '<span class="pill">' + esc(q.paper) + "</span>" +
+          '<span class="pill">' + esc(q.diff) + "</span>" +
+          '<span class="pill">' + esc(q.era) + " syllabus</span>" +
+          overallStatus(q) +
+          (bm ? '<span class="pill bookmarked">★ bookmarked</span>' : "") +
+        "</div>" +
+        '<div class="btnrow">' +
+          '<button type="button" class="btn practise-btn" data-idx="' + QUESTIONS.indexOf(q) + '">[ practise → ]</button>' +
+          '<button type="button" class="btn bm-btn" data-id="' + q.id + '" aria-pressed="' + !!bm + '">' + (bm ? "[ ★ saved ]" : "[ ☆ bookmark ]") + "</button>" +
+        "</div></article>";
+    });
+    document.getElementById("bank-list").innerHTML = html;
+    document.getElementById("bank-empty").hidden = list.length !== 0;
+    document.getElementById("bank-meta").textContent =
+      list.length + " sampled question(s) match · ★ = bookmarked for review queue";
+    bankMeta.textContent = list.length + " shown // filters: " + state.bankLevel + " · " +
+      (state.bankPaper || "any paper") + " · " + (state.bankDiff || "any difficulty") + " · press / to search";
+    var tcEl = document.getElementById("top-count");
+    if (tcEl) tcEl.innerHTML = "<b>" + list.length + "</b> question(s) match the top-bar filters";
+    if (typeof updateCrumb === "function") updateCrumb();
+    Array.prototype.slice.call(document.querySelectorAll(".practise-btn")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.practiceIdx = parseInt(b.getAttribute("data-idx"), 10);
+        showView("practice"); renderPractice();
+      });
+    });
+    Array.prototype.slice.call(document.querySelectorAll(".bm-btn")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-id");
+        if (state.bookmarks[id]) delete state.bookmarks[id]; else state.bookmarks[id] = true;
+        persist(); renderBank(); updateReviewCounts();
+      });
+    });
+  }
+  function syncBankLevelBtns() {
+    Array.prototype.slice.call(document.querySelectorAll(".lvl-btn")).forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-lvl") === state.bankLevel ? "true" : "false");
+    });
+  }
+  Array.prototype.slice.call(document.querySelectorAll(".lvl-btn")).forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.bankLevel = b.getAttribute("data-lvl"); syncBankLevelBtns(); renderBank();
+    });
+  });
+  document.getElementById("f-paper").addEventListener("change", function (e) { state.bankPaper = e.target.value; renderBank(); });
+  document.getElementById("f-diff").addEventListener("change", function (e) { state.bankDiff = e.target.value; renderBank(); });
+  document.getElementById("f-status").addEventListener("change", function (e) { state.bankStatus = e.target.value; renderBank(); });
+  bankQ.addEventListener("input", function () { state.bankQ = bankQ.value; renderBank(); });
+  bankQ.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { bankQ.value = ""; state.bankQ = ""; renderBank(); bankQ.blur(); }
+  });
+  document.getElementById("clear-bank").addEventListener("click", function () {
+    bankQ.value = ""; state.bankQ = ""; renderBank(); bankQ.focus();
+  });
+
+  /* ================= PRACTICE ================= */
+  var timerSec = 0, timerInt = null;
+  function startTimer() {
+    if (timerInt) return;
+    timerInt = setInterval(function () {
+      timerSec++;
+      var el = document.getElementById("prac-timer");
+      if (el) el.textContent = pad(Math.floor(timerSec / 60)) + ":" + pad(timerSec % 60);
+    }, 1000);
+  }
+  function renderPractice() {
+    var q = QUESTIONS[state.practiceIdx] || QUESTIONS[0];
+    var s = subj(q.subj);
+    document.getElementById("prac-path").textContent = "IB / " + s.name + " " + q.level + " / " + q.topic;
+    document.getElementById("prac-title").textContent = q.title;
+    document.getElementById("prac-prov").textContent = q.prov + " · " + q.marks + " marks · " + q.diff + " · sample stem";
+    document.getElementById("prac-stem").innerHTML = "<strong>Stem //</strong> " + esc(q.stem);
+    var poolNow = bankFiltered();
+    var posNow = poolNow.map(function (x) { return x.id; }).indexOf(q.id);
+    document.getElementById("prac-count").textContent = (posNow >= 0
+      ? "question " + (posNow + 1) + " of " + poolNow.length + " in the current filtered set"
+      : "this question is outside the current top-bar filter") + " · " + QUESTIONS.length + " sampled total";
+    var marks = state.practiceMarks[q.id] || {};
+    var doneParts = q.parts.filter(function (p) { return marks[p.lab]; }).length;
+    document.getElementById("prac-bar").textContent = asciiBar(doneParts, q.parts.length, 16);
+    var html = "";
+    q.parts.forEach(function (part, pi) {
+      var key = q.id + ":" + part.lab;
+      var verdict = marks[part.lab];
+      html += '<div class="part" data-part="' + esc(part.lab) + '">' +
+        '<p style="margin:0"><span class="plab">' + esc(part.lab) + "</span> " + esc(part.q) + "</p>" +
+        '<label class="mini" for="ans-' + pi + '">Your answer (working first, final line last)</label>' +
+        '<textarea id="ans-' + pi + '" rows="3" placeholder="show working…" data-qid="' + q.id + '" data-lab="' + esc(part.lab) + '"></textarea>' +
+        '<div class="btnrow">' +
+          '<button type="button" class="btn reveal-btn" data-key="' + esc(key) + '">' + (state.revealed[key] ? "[ hide markscheme ]" : "[ reveal markscheme ]") + "</button>" +
+          '<button type="button" class="btn got-btn" data-qid="' + q.id + '" data-lab="' + esc(part.lab) + '" aria-pressed="' + (verdict === "right") + '">[ ✓ got it ]</button>' +
+          '<button type="button" class="btn missed-btn" data-qid="' + q.id + '" data-lab="' + esc(part.lab) + '" aria-pressed="' + (verdict === "wrong") + '">[ ✗ missed ]</button>' +
+          (verdict ? '<span class="verdict ' + (verdict === "right" ? "good" : "bad") + '">' + (verdict === "right" ? "Got it — logged" : "Missed — in review queue") + "</span>" : "") +
+        "</div>" +
+        '<div class="scheme' + (state.revealed[key] ? " show" : "") + '" id="scheme-' + pi + '"><span class="label">Markscheme (sample)</span>' + esc(part.ms) + "</div>" +
+      "</div>";
+    });
+    document.getElementById("prac-parts").innerHTML = html;
+    var bmBtn = document.getElementById("prac-bookmark");
+    var bm = !!state.bookmarks[q.id];
+    bmBtn.setAttribute("aria-pressed", bm ? "true" : "false");
+    bmBtn.textContent = bm ? "[ ★ bookmarked ]" : "[ ☆ bookmark ]";
+    var rep = state.reported[q.id];
+    document.getElementById("prac-flag").textContent = rep ? "⚑ Reported — thanks, this sample flag is saved locally (" + rep + ")." : "";
+    document.getElementById("prac-report").textContent = rep ? "[ ⚑ reported ]" : "[ ⚑ report reflects / typo ]";
+    /* wire revealed-state + buttons */
+    Array.prototype.slice.call(document.querySelectorAll(".reveal-btn")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var k = b.getAttribute("data-key");
+        state.revealed[k] = !state.revealed[k];
+        if (!state.revealed[k]) delete state.revealed[k];
+        var partEl = b.closest(".part");
+        var scheme = partEl.querySelector(".scheme");
+        var show = scheme.classList.toggle("show", !!state.revealed[k]);
+        b.textContent = show ? "[ hide markscheme ]" : "[ reveal markscheme ]";
+      });
+    });
+    Array.prototype.slice.call(document.querySelectorAll(".got-btn, .missed-btn")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var isGot = b.classList.contains("got-btn");
+        var qid = b.getAttribute("data-qid"), lab = b.getAttribute("data-lab");
+        if (!state.practiceMarks[qid]) state.practiceMarks[qid] = {};
+        state.practiceMarks[qid][lab] = isGot ? "right" : "wrong";
+        state.revealed[qid + ":" + lab] = true;
+        persist();
+        renderPractice(); renderBank(); updateReviewCounts();
+      });
+    });
+  }
+  function practiceStep(delta) {
+    var pool = bankFiltered();
+    if (!pool.length) pool = QUESTIONS.slice();
+    var ids = pool.map(function (x) { return x.id; });
+    var cur = QUESTIONS[state.practiceIdx];
+    var pos = ids.indexOf(cur ? cur.id : "");
+    if (pos === -1) pos = delta > 0 ? -1 : 0;
+    var nextPos = Math.min(pool.length - 1, Math.max(0, pos + delta));
+    state.practiceIdx = QUESTIONS.indexOf(pool[nextPos]);
+    renderPractice();
+  }
+  document.getElementById("prac-prev").addEventListener("click", function () { practiceStep(-1); });
+  document.getElementById("prac-next").addEventListener("click", function () { practiceStep(1); });
+  document.getElementById("prac-bookmark").addEventListener("click", function () {
+    var q = QUESTIONS[state.practiceIdx];
+    if (state.bookmarks[q.id]) delete state.bookmarks[q.id]; else state.bookmarks[q.id] = true;
+    persist(); renderPractice(); renderBank(); updateReviewCounts();
+  });
+  document.getElementById("prac-report").addEventListener("click", function () {
+    var q = QUESTIONS[state.practiceIdx];
+    state.reported[q.id] = new Date().toISOString();
+    persist(); renderPractice();
+  });
+  document.getElementById("prac-reset").addEventListener("click", function () {
+    var q = QUESTIONS[state.practiceIdx];
+    delete state.practiceMarks[q.id];
+    persist(); renderPractice(); renderBank();
+  });
+
+  /* ================= BY PAPER ================= */
+  var PAPER_ROWS = [
+    ["May 2023","TZ2","Paper 1B","4 (a)(i)–(b)","7","q1"],["May 2023","TZ2","Paper 2","Q2","4","q2"],
+    ["May 2024","TZ2","Paper 3","Q1","9","q3"],["Nov 2023","TZ1","Paper 2","Q3","6","q4"],
+    ["May 2022","TZ3","Paper 2","Q1","5","q5"],["May 2023","TZ1","Paper 1","Q3(a)","4","q6"],
+    ["Nov 2024","TZ2","Paper 1","Q2","10","q7"],["May 2023","TZ2","Paper 2","Q5","5","q8"],
+    ["Nov 2022","TZ1","Paper 1","Q4","3","q9"],["May 2024","TZ1","Paper 2","Q2","6","q10"]
+  ];
+  function renderPapers() {
+    var rows = PAPER_ROWS.map(function (r) {
+      var q = QUESTIONS.filter(function (x) { return x.id === r[5]; })[0];
+      var show = !state.paperSubj || q.subj === state.paperSubj;
+      var done = firstVerdict(q.id) ? "done" : "—";
+      return '<tr data-qid="' + q.id + '"' + (show ? "" : ' style="opacity:.35"') + ">" +
+        "<td>" + esc(r[0]) + " " + esc(r[1]) + "</td><td>" + esc(r[2]) + " " + esc(r[3]) + "</td>" +
+        "<td>1 sampled</td><td>" + r[4] + " marks</td><td>" + done + "</td>" +
+        '<td><button type="button" class="btn paper-open" data-qid="' + q.id + '">[ open → ]</button></td></tr>';
+    }).join("");
+    document.getElementById("paper-rows").innerHTML = rows;
+    Array.prototype.slice.call(document.querySelectorAll(".paper-open")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-qid");
+        var i = QUESTIONS.findIndex(function (q) { return q.id === id; });
+        if (i >= 0) state.practiceIdx = i;
+        showView("practice"); renderPractice();
+      });
+    });
+  }
+
+  /* ================= TEST BUILDER ================= */
+  var ticks = {};
+  function builderTopicsFor(id) {
+    var s = subj(id); var out = [];
+    s.units.forEach(function (u) { u.topics.forEach(function (t) { out.push({ code: t.code, name: t.name, n: t.n, hlOnly: !!t.hlOnly, unit: u.name }); }); });
+    return out;
+  }
+  function builderPool() {
+    var total = 0;
+    builderTopicsFor(state.builderSubj).forEach(function (t) {
+      if (!ticks[t.code]) return;
+      if (t.hlOnly && !document.getElementById("builder-hl").checked) return;
+      total += t.n;
+    });
+    return total;
+  }
+  function renderBuilderTopics() {
+    var list = builderTopicsFor(state.builderSubj);
+    var html = "";
+    list.forEach(function (t) {
+      html += '<label class="pickrow"><input type="checkbox" data-code="' + esc(t.code) + '"' + (ticks[t.code] ? " checked" : "") + ">" +
+        '<span class="box" aria-hidden="true"></span>' +
+        '<span class="pname"><span class="num">' + esc(t.code) + "</span> " + esc(t.name) +
+        ' <span class="dim">// ' + esc(t.unit) + (t.hlOnly ? " · HL only" : "") + "</span></span>" +
+        '<span class="tcount">' + t.n + " sampled</span></label>";
+    });
+    document.getElementById("builder-topics").innerHTML = html;
+    Array.prototype.slice.call(document.querySelectorAll("#builder-topics input[type=checkbox]")).forEach(function (cb) {
+      cb.addEventListener("change", function () {
+        ticks[cb.getAttribute("data-code")] = cb.checked; recalcBuilder();
+      });
+    });
+  }
+  function recalcBuilder() {
+    var target = parseInt(document.getElementById("builder-target").value, 10) || 20;
+    var pool = builderPool();
+    var picked = Object.keys(ticks).filter(function (k) { return ticks[k]; }).length;
+    /* fake draw: ceil toward target in ~4-mark chunks, capped by pool */
+    var drawnQs = pool ? Math.min(pool, Math.max(0, Math.ceil(target / 4))) : 0;
+    var drawnMarks = Math.min(target, drawnQs * 4);
+    var mins = Math.round(drawnQs * 2.2);
+    document.getElementById("t-topics").textContent = picked;
+    document.getElementById("t-pool").textContent = pool;
+    document.getElementById("t-drawn").textContent = drawnQs;
+    document.getElementById("t-marks").textContent = drawnMarks;
+    document.getElementById("t-time").textContent = mins + " min";
+  }
+  function renderBuilder() { renderBuilderTopics(); recalcBuilder(); }
+  document.getElementById("builder-hl").addEventListener("change", recalcBuilder);
+  document.getElementById("builder-target").addEventListener("change", recalcBuilder);
+  document.getElementById("builder-clear").addEventListener("click", function () {
+    ticks = {}; renderBuilderTopics(); recalcBuilder();
+    document.getElementById("builder-out").classList.remove("show");
+  });
+  document.getElementById("builder-generate").addEventListener("click", function () {
+    var pool = builderPool();
+    if (!pool) { document.getElementById("builder-out-meta").textContent = "Tick at least one topic first — pool is 0."; document.getElementById("builder-out").classList.add("show"); return; }
+    var target = parseInt(document.getElementById("builder-target").value, 10) || 20;
+    var n = Math.min(pool, Math.ceil(target / 4));
+    var avail = builderTopicsFor(state.builderSubj).filter(function (t) { return ticks[t.code] && !(t.hlOnly && !document.getElementById("builder-hl").checked); });
+    var lines = [];
+    for (var i = 0; i < n; i++) {
+      var t = avail[i % avail.length];
+      lines.push("<li>Sample Q" + (i + 1) + " // " + esc(t.code) + " " + esc(t.name) + " — 4 marks (fake draw)</li>");
+    }
+    document.getElementById("builder-out-list").innerHTML = lines.join("");
+    document.getElementById("builder-out-meta").textContent =
+      "Fake draw · " + n + " questions · ≈" + (n * 4) + " marks · est. " + Math.round(n * 2.2) + " min · seed-free draft logic.";
+    document.getElementById("builder-out").classList.add("show");
+  });
+  document.getElementById("builder-to-practice").addEventListener("click", function () {
+    showView("practice"); renderPractice();
+  });
+
+  /* ================= PROGRESS ================= */
+  function renderProgress() {
+    var s = subj(state.progSubj); if (!s) return;
+    var rows = [], totals = [0,0,0,0]; /* right wrong ungraded remaining */
+    s.units.forEach(function (u) {
+      u.topics.forEach(function (t) {
+        var p = PROGRESS_SAMPLE[t.code] || [0,0,0];
+        var rem = Math.max(0, (t.n || 0) - p[0] - p[1] - p[2]);
+        var weak = p[1] >= 8 || (p[0] + p[1] > 0 && p[1] / (p[0] + p[1]) >= 0.35);
+        totals[0] += p[0]; totals[1] += p[1]; totals[2] += p[2]; totals[3] += rem;
+        rows.push({ code: t.code, name: t.name, hlOnly: t.hlOnly, p: p, rem: rem, weak: weak });
+      });
+    });
+    rows.sort(function (a, b) { return (b.weak - a.weak) || (b.p[1] - a.p[1]); });
+    document.getElementById("prog-rows").innerHTML = rows.map(function (r) {
+      var total = r.p[0] + r.p[1] + r.p[2] + r.rem;
+      return '<tr' + (r.weak ? ' class="weak"' : "") + ">" +
+        "<td><span class='num'>" + esc(r.code) + "</span> " + esc(r.name) + (r.hlOnly ? ' <span class="tag">[ HL ]</span>' : "") + "</td>" +
+        '<td class="tablebar ascii">' + asciiBar(r.p[0], total, 16) + "</td>" +
+        '<td class="numcell">' + r.p[0] + "</td><td class=\"numcell\">" + r.p[1] + "</td>" +
+        '<td class="numcell">' + r.p[2] + "</td><td class=\"numcell\">" + r.rem + "</td>" +
+        "<td>" + (r.weak ? '<span class="pill wrong">weak — review first</span>' : '<span class="pill right">ok</span>') + "</td></tr>";
+    }).join("");
+    var done = totals[0] + totals[1] + totals[2];
+    var totAll = done + totals[3];
+    document.getElementById("prog-bar").textContent = asciiBar(done, totAll, 24);
+    document.getElementById("prog-count").textContent =
+      done + " / " + totAll + " attempted · right " + totals[0] + " · wrong " + totals[1] + " · ungraded " + totals[2] + " · remaining " + totals[3] + " (sample · " + s.name + ")";
+    renderReviewList();
+  }
+  function reviewQueue() {
+    var out = [];
+    QUESTIONS.forEach(function (q) {
+      var missed = state.practiceMarks[q.id] && Object.keys(state.practiceMarks[q.id]).some(function (k) { return state.practiceMarks[q.id][k] === "wrong"; });
+      if (state.bookmarks[q.id] || missed) out.push(q);
+    });
+    return out;
+  }
+  function updateReviewCounts() {
+    var n = reviewQueue().length;
+    var a = document.getElementById("review-count"); if (a) a.textContent = n;
+    var b = document.getElementById("review-count-2"); if (b) b.textContent = n;
+  }
+  function renderReviewList() {
+    var q = reviewQueue();
+    var el = document.getElementById("review-list");
+    if (!q.length) { el.innerHTML = '<p class="empty">Review queue is empty. Bookmark a question or mark a part “Missed”.</p>'; return; }
+    el.innerHTML = '<p class="grouphead" style="border-top:0;margin-top:6px"><span class="idx">Review //</span>' + q.length + ' queued</p>' +
+      q.map(function (x) {
+        return '<div class="qmeta-row" style="padding:6px 2px;border-bottom:1px solid var(--hair)">' +
+          "<span><b>" + esc(x.topic) + "</b> " + esc(x.title) + "</span>" +
+          (state.bookmarks[x.id] ? '<span class="pill bookmarked">★ bookmarked</span>' : "") +
+          '<button type="button" class="btn review-open" data-qid="' + x.id + '">[ open → ]</button></div>';
+      }).join("");
+    Array.prototype.slice.call(el.querySelectorAll(".review-open")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var i = QUESTIONS.findIndex(function (x) { return x.id === b.getAttribute("data-qid"); });
+        if (i >= 0) state.practiceIdx = i;
+        showView("practice"); renderPractice();
+      });
+    });
+  }
+  document.getElementById("prog-review").addEventListener("click", function () {
+    document.getElementById("review-list").scrollIntoView({ behavior: "smooth" });
+  });
+
+  /* ================= FORMULAE ================= */
+  function renderFormulae() {
+    var html = "";
+    SUBJECTS.filter(function (s) { return s.status === "in"; }).forEach(function (s, i) {
+      var rows = FORMULAE[s.id] || [["—","placeholder — official booklet later","draft"]];
+      html += '<details class="unit-block"' + (i === 0 ? " open" : "") + ">" +
+        '<summary class="unit-head"><span class="utog" aria-hidden="true"></span>' +
+        '<span class="uname"><span class="idx2">' + esc(s.code) + " //</span>" + esc(s.name) + "</span>" +
+        '<span class="ucount">' + rows.length + " rows</span></summary>" +
+        '<div class="unit-body"><div class="tablewrap" style="margin-top:4px"><table>' +
+        "<thead><tr><th>Formula / frame</th><th>Meaning</th><th>Notes</th></tr></thead><tbody>" +
+        rows.map(function (r) { return "<tr><td><code>" + esc(r[0]) + "</code></td><td>" + esc(r[1]) + "</td><td>" + esc(r[2]) + "</td></tr>"; }).join("") +
+        "</tbody></table></div></div></details>";
+    });
+    document.getElementById("formula-tree").innerHTML = html;
+  }
+
+  /* ================= selects sync ================= */
+  function fillSelect(id, val) {
+    var el = document.getElementById(id);
+    el.innerHTML = SUBJECTS.filter(function (s) { return s.status === "in"; })
+      .map(function (s) { return '<option value="' + s.id + '"' + (s.id === val ? " selected" : "") + ">" + esc(s.name) + " " + esc(s.levels.join("/")) + "</option>"; }).join("");
+  }
+  function syncSelects() {
+    fillSelect("paper-subj", state.paperSubj);
+    fillSelect("builder-subj", state.builderSubj);
+    fillSelect("prog-subj", state.progSubj);
+  }
+  document.getElementById("paper-subj").addEventListener("change", function (e) { state.paperSubj = e.target.value; renderPapers(); });
+  document.getElementById("builder-subj").addEventListener("change", function (e) {
+    state.builderSubj = e.target.value; ticks = {}; renderBuilder();
+  });
+  document.getElementById("prog-subj").addEventListener("change", function (e) { state.progSubj = e.target.value; renderProgress(); });
+
+  /* ================= keyboard ================= */
+  document.addEventListener("keydown", function (e) {
+    var tag = (document.activeElement && document.activeElement.tagName) || "";
+    var inField = /^(INPUT|TEXTAREA|SELECT)$/.test(tag);
+    if (e.key === "/" && !inField) {
+      e.preventDefault();
+      var target = state.view === "bank" ? bankQ : homeQ;
+      if (state.view === "subject" || state.view === "papers" || state.view === "builder" || state.view === "progress" || state.view === "formulae" || state.view === "practice") {
+        showView("bank"); target = bankQ;
+        setTimeout(function () { bankQ.focus(); bankQ.select(); }, 30);
+        return;
+      }
+      target.focus(); if (target.select) target.select();
+    }
+    if ((e.key === "d" || e.key === "D") && !inField && !e.metaKey && !e.ctrlKey) {
+      themeBtn.click();
+    }
+  });
+
+  /* ================= Iter2: top bar, crumb, My subjects ================= */
+  var VIEW_LABELS = { home:"Subjects home", subject:"Subject & topics", bank:"Question bank",
+    practice:"Practice", papers:"By paper", builder:"Test builder", progress:"Progress", formulae:"Formulae" };
+
+  function practiceAdjust() {
+    var pool = bankFiltered();
+    if (!pool.length) return;
+    var cur = QUESTIONS[state.practiceIdx];
+    var inPool = pool.some(function (q) { return cur && q.id === cur.id; });
+    if (!inPool) state.practiceIdx = QUESTIONS.indexOf(pool[0]);
+    if (state.view === "practice") renderPractice();
+  }
+
+  function updateCrumb() {
+    var el = document.getElementById("crumb-text"); if (!el) return;
+    var s = subj(state.topSubject && state.topSubject !== "" ? state.topSubject : state.subjectId);
+    var bits = ["<b>" + (VIEW_LABELS[state.view] || state.view) + "</b>"];
+    if (s) bits.push(esc(s.name));
+    if (state.topLevelRaw && state.topLevelRaw !== "ALL") bits.push(esc(state.topLevelRaw));
+    if (state.topUnit) bits.push(esc(state.topUnit));
+    if (state.topTopic) {
+      var tn = state.topTopic;
+      if (s) s.units.forEach(function (u) { u.topics.forEach(function (t) { if (t.code === tn) tn = t.code + " — " + t.name; }); });
+      bits.push(esc(tn));
+    }
+    if (state.bankPaper) bits.push(esc(state.bankPaper));
+    if (state.bankDiff) bits.push(esc(state.bankDiff));
+    if (state.topEra) bits.push(esc(state.topEra) + " syllabus");
+    if (state.bankStatus) bits.push("status: " + esc(state.bankStatus));
+    el.innerHTML = bits.join(" &nbsp;›&nbsp; ");
+  }
+
+  function renderTopbar() {
+    var selSubj = document.getElementById("top-subject");
+    var selUnit = document.getElementById("top-unit");
+    var selTopic = document.getElementById("top-topic");
+    var selLevel = document.getElementById("top-level");
+    if (!selSubj) return;
+    var myIds = Object.keys(state.mySubjects).filter(function (id) { return subj(id); });
+    var opts = '<option value=""' + (!state.topSubject ? " selected" : "") + ">All subjects</option>";
+    if (myIds.length) {
+      opts += '<optgroup label="★ My subjects">';
+      myIds.forEach(function (id) {
+        var s = subj(id);
+        opts += '<option value="' + id + '"' + (state.topSubject === id ? " selected" : "") + ">★ " + esc(s.name) + " — " + esc(state.mySubjects[id]) + "</option>";
+      });
+      opts += "</optgroup>";
+    }
+    opts += '<optgroup label="All subjects">';
+    SUBJECTS.filter(function (s) { return s.status === "in" && !state.mySubjects[s.id]; }).forEach(function (s) {
+      opts += '<option value="' + s.id + '"' + (state.topSubject === s.id ? " selected" : "") + ">" + esc(s.name) + " (" + esc(s.levels.join(" / ")) + ")</option>";
+    });
+    opts += "</optgroup>";
+    selSubj.innerHTML = opts;
+
+    var focusId = state.topSubject || state.subjectId;
+    var fs = subj(focusId);
+    var unitOpts = '<option value="">All units</option>';
+    var topicOpts = '<option value="">All topics</option>';
+    if (fs) {
+      fs.units.forEach(function (u) {
+        unitOpts += '<option value="' + esc(u.name) + '"' + (state.topUnit === u.name ? " selected" : "") + ">" + esc(u.idx) + " — " + esc(u.name) + "</option>";
+        u.topics.forEach(function (t) {
+          topicOpts += '<option value="' + esc(t.code) + '"' + (state.topTopic === t.code ? " selected" : "") + ">" + esc(t.code) + " — " + esc(t.name) + "</option>";
+        });
+      });
+    }
+    selUnit.innerHTML = unitOpts;
+    selTopic.innerHTML = topicOpts;
+
+    var levelOpts = ['<option value="ALL"' + (state.topLevelRaw === "ALL" ? " selected" : "") + ">All levels</option>"];
+    ["SL", "HL", "ab initio", "B SL", "B HL"].forEach(function (L) {
+      var relevant = !fs || fs.levels.indexOf(L) !== -1 || L === "SL" || L === "HL";
+      if (!relevant) return;
+      levelOpts.push('<option value="' + L + '"' + (state.topLevelRaw === L ? " selected" : "") + ">" + L + "</option>");
+    });
+    selLevel.innerHTML = levelOpts.join("");
+    document.getElementById("top-paper").value = state.bankPaper || "";
+    document.getElementById("top-diff").value = state.bankDiff || "";
+    document.getElementById("top-status").value = state.bankStatus || "";
+    document.getElementById("top-era").value = state.topEra || "";
+    var cc = document.getElementById("combo-count");
+    if (cc) cc.textContent = myIds.length;
+  }
+
+  function renderMyPanel() {
+    var grid = document.getElementById("my-grid"); if (!grid) return;
+    var ids = Object.keys(state.mySubjects).filter(function (id) { return subj(id); });
+    var cc = document.getElementById("combo-count"); if (cc) cc.textContent = ids.length;
+    if (!ids.length) {
+      grid.innerHTML = '<p class="mini">No subjects saved yet. Choose your subjects and levels — they will be pinned here and put first in the Subject dropdown.</p>';
+      return;
+    }
+    grid.innerHTML = '<div class="mypanel-grid">' + ids.map(function (id) {
+      var s = subj(id);
+      var n = s.units.reduce(function (a, u) { return a + u.topics.reduce(function (x, t) { return x + (t.n || 0); }, 0); }, 0);
+      var qOf = QUESTIONS.filter(function (q) { return q.subj === id; }).length;
+      return '<div class="mycard"><div class="mc-name">★ ' + esc(s.name) + '</div>' +
+        '<div class="mc-sub">Group ' + s.group + " · " + esc(s.sub) + "<br>Your level: <b>" + esc(state.mySubjects[id]) + "</b> · " + n + " sampled · " + qOf + " here</div>" +
+        '<div class="btnrow">' +
+        '<button type="button" class="btn my-open" data-id="' + id + '">Topics</button>' +
+        '<button type="button" class="btn my-bank" data-id="' + id + '">Questions</button>' +
+        '<button type="button" class="btn my-prac" data-id="' + id + '">Practise</button></div></div>';
+    }).join("") + "</div>";
+    Array.prototype.slice.call(grid.querySelectorAll(".my-open")).forEach(function (b) {
+      b.addEventListener("click", function () { openSubject(b.getAttribute("data-id"), state.mySubjects[b.getAttribute("data-id")]); });
+    });
+    Array.prototype.slice.call(grid.querySelectorAll(".my-bank")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        syncSubject(b.getAttribute("data-id"), state.mySubjects[b.getAttribute("data-id")]);
+        showView("bank");
+      });
+    });
+    Array.prototype.slice.call(grid.querySelectorAll(".my-prac")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-id");
+        openSubject(id, state.mySubjects[id]);
+        var i = QUESTIONS.findIndex(function (q) { return q.subj === id; });
+        if (i >= 0) state.practiceIdx = i;
+        showView("practice"); renderPractice();
+      });
+    });
+  }
+
+  function renderCombo() {
+    var list = document.getElementById("combo-list"); if (!list) return;
+    list.innerHTML = SUBJECTS.filter(function (s) { return s.status === "in"; }).map(function (s) {
+      var on = !!state.mySubjects[s.id];
+      var lv = state.mySubjects[s.id] || s.levels[0];
+      return '<div class="combo-row' + (on ? "" : " off") + '" data-row="' + s.id + '">' +
+        '<input type="checkbox" data-combo-check="' + s.id + '"' + (on ? " checked" : "") + ' aria-label="Include ' + esc(s.name) + '">' +
+        '<span class="cname">' + esc(s.name) + '<span class="dim">Group ' + s.group + " · " + esc(s.sub) + "</span></span>" +
+        '<select data-combo-level="' + s.id + '"' + (on ? "" : " disabled") + ">" +
+        s.levels.map(function (L) { return '<option value="' + esc(L) + '"' + (L === lv ? " selected" : "") + ">" + esc(L) + "</option>"; }).join("") +
+        "</select></div>";
+    }).join("") + '<p class="mini" style="margin-top:8px">Group 6 (arts/elective) is not loaded yet, so it is not offered here — honesty over completeness.</p>';
+    Array.prototype.slice.call(list.querySelectorAll("[data-combo-check]")).forEach(function (cb) {
+      cb.addEventListener("change", function () {
+        var row = cb.closest(".combo-row");
+        var sel = row.querySelector("[data-combo-level]");
+        sel.disabled = !cb.checked;
+        cb.closest(".combo-row").classList.toggle("off", !cb.checked);
+      });
+    });
+  }
+  function openCombo() {
+    renderCombo();
+    document.getElementById("combo-status").textContent = "";
+    document.getElementById("combo-modal").classList.add("show");
+    var b = document.getElementById("combo-save"); if (b) b.focus();
+  }
+  function closeCombo() { document.getElementById("combo-modal").classList.remove("show"); }
+  function saveCombo() {
+    var next = {};
+    Array.prototype.slice.call(document.querySelectorAll("[data-combo-check]:checked")).forEach(function (cb) {
+      var id = cb.getAttribute("data-combo-check");
+      var sel = document.querySelector('[data-combo-level="' + id + '"]');
+      next[id] = sel ? sel.value : (subj(id).levels[0] || "SL");
+    });
+    state.mySubjects = next;
+    saveJSON(LS.combo, next);
+    document.getElementById("combo-status").textContent = "Saved ✓ " + Object.keys(next).length + " subject(s) — pinned on Home and in the Subject dropdown.";
+    renderMyPanel(); renderTopbar(); updateCrumb();
+  }
+
+  /* top-bar + combo wiring */
+  document.getElementById("top-subject").addEventListener("change", function (e) {
+    var v = e.target.value;
+    if (v) {
+      var keepView = state.view;
+      syncSubject(v, state.mySubjects[v]);
+      if (keepView !== "subject") showView(keepView);
+    } else {
+      state.topSubject = ""; state.topUnit = ""; state.topTopic = "";
+      renderTopbar(); renderBank(); practiceAdjust(); updateCrumb();
+    }
+  });
+  document.getElementById("top-unit").addEventListener("change", function (e) {
+    state.topUnit = e.target.value; state.topTopic = "";
+    renderTopbar(); renderBank(); practiceAdjust(); updateCrumb();
+  });
+  document.getElementById("top-topic").addEventListener("change", function (e) {
+    state.topTopic = e.target.value;
+    renderBank(); practiceAdjust(); updateCrumb();
+  });
+  document.getElementById("top-level").addEventListener("change", function (e) {
+    var raw = e.target.value;
+    state.topLevelRaw = raw;
+    state.bankLevel = raw === "ALL" ? "ALL" : (raw.indexOf("HL") !== -1 ? "HL" : "SL");
+    var s = subj(state.subjectId);
+    if (s && s.levels.indexOf(raw) !== -1) state.subjectLevel = raw;
+    syncBankLevelBtns(); renderBank(); practiceAdjust(); updateCrumb();
+  });
+  document.getElementById("top-paper").addEventListener("change", function (e) {
+    state.bankPaper = e.target.value;
+    document.getElementById("f-paper").value = e.target.value;
+    renderBank(); practiceAdjust(); updateCrumb();
+  });
+  document.getElementById("top-diff").addEventListener("change", function (e) {
+    state.bankDiff = e.target.value;
+    document.getElementById("f-diff").value = e.target.value;
+    renderBank(); practiceAdjust(); updateCrumb();
+  });
+  document.getElementById("top-status").addEventListener("change", function (e) {
+    state.bankStatus = e.target.value;
+    document.getElementById("f-status").value = e.target.value;
+    renderBank(); practiceAdjust(); updateCrumb();
+  });
+  document.getElementById("top-era").addEventListener("change", function (e) {
+    state.topEra = e.target.value;
+    renderBank(); practiceAdjust(); updateCrumb();
+  });
+  document.getElementById("top-reset").addEventListener("click", function () {
+    state.topUnit = ""; state.topTopic = ""; state.topEra = "";
+    state.bankPaper = ""; state.bankDiff = ""; state.bankStatus = "";
+    state.topLevelRaw = state.subjectLevel;
+    state.bankLevel = state.subjectLevel.indexOf("HL") !== -1 ? "HL" : "SL";
+    document.getElementById("f-paper").value = "";
+    document.getElementById("f-diff").value = "";
+    document.getElementById("f-status").value = "";
+    syncBankLevelBtns();
+    renderTopbar(); renderBank(); practiceAdjust(); updateCrumb();
+  });
+  document.getElementById("top-goto-bank").addEventListener("click", function () { showView("bank"); });
+  document.getElementById("open-combo").addEventListener("click", openCombo);
+  document.getElementById("open-combo-home").addEventListener("click", openCombo);
+  document.getElementById("combo-close").addEventListener("click", closeCombo);
+  document.getElementById("combo-save").addEventListener("click", saveCombo);
+  document.getElementById("combo-clear").addEventListener("click", function () {
+    state.mySubjects = {};
+    saveJSON(LS.combo, {});
+    document.getElementById("combo-status").textContent = "Cleared ✓ — no pinned subjects. Save again to re-add.";
+    renderCombo(); renderMyPanel(); renderTopbar(); updateCrumb();
+  });
+  document.getElementById("combo-modal").addEventListener("click", function (e) {
+    if (e.target === e.currentTarget) closeCombo();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && document.getElementById("combo-modal").classList.contains("show")) closeCombo();
+  });
+
+  /* ================= init ================= */
+  renderTopbar();
+  renderMyPanel();
+  renderHome();
+  syncSelects();
+  /* default ticks for builder demo */
+  ticks["5.1"] = true; ticks["5.2"] = true; ticks["1.1"] = true;
+  renderSubject();
+  syncBankLevelBtns();
+  renderBank();
+  renderPractice();
+  renderPapers();
+  renderBuilder();
+  renderProgress();
+  renderFormulae();
+  updateReviewCounts();
+})();
+</script>
+</body>
+</html>
