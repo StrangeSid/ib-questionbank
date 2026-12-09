@@ -1,0 +1,21 @@
+# Cloudflare Pages project for exams.sidevv.xyz (friends-only question bank).
+# See README_DEPLOY.md for the full dashboard checklist. Do NOT add apex/other
+# DNS records by hand for this project: attach the custom domain via the Pages
+# dashboard flow (Workers & Pages -> ib-questionbook -> Custom domains), which
+# creates the proxied CNAME for exams.sidevv.xyz itself.
+
+name = "ib-questionbook"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "./public"
+
+# D1 progress sync (database created; id below is the real one).
+[[d1_databases]]
+binding = "DB"
+database_name = "ibqb-progress"
+database_id = "4270fc54-a518-4704-8101-4eaa87f72fb1"
+
+# Private question images. The bucket must stay private: no r2.dev subdomain,
+# no custom domain/public access. Images are served only via /img/* below.
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "ibqb-images"
