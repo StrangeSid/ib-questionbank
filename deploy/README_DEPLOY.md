@@ -73,3 +73,12 @@ Wrangler prints the per-deployment URL (`https://<id>.ib-questionbook.pages.dev`
 - Export progress any time: `npx wrangler d1 export ibqb-progress --remote --output=backup.sql`
 - `wrangler.toml` in this directory is reference for bindings; the deployed project config lives in Cloudflare (Pages project `ib-questionbook`).
 - Recent fix (2026-12-10, deploy `2cc10802`): Contents navigation after visiting Your set could silently stick in some browser sessions; `go()` now has a hash watchdog and render dispatch falls back to home on error. `index.html` is served `no-cache` via `_headers`.
+
+## Run log 22 — 2026-12-10 Contents returns to filtered subject
+
+With a subject chosen in the strip, Contents (nav or breadcrumb) now lands on
+that subject's screen with the other filters still applied, instead of the
+generic "Choose a subject" home. The home route (`#/`) renders the filtered
+subject whenever `filters.subject` names a loaded subject; strip Subject =
+All subjects restores the true contents list. Verified headless + Safari GUI
+(deploy `3ceaec43`).

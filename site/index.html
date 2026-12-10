@@ -1492,6 +1492,10 @@ function marginProgress(){
 
 /* ---------- Screen 1: subjects home (contents) ---------- */
 function renderHome(){
+  /* Contents semantics: with a subject filter active there is no generic home —
+     funnel through render() so the dispatcher lands on the filtered subject. */
+  const fs0 = state.filters.subject ? subjectById(state.filters.subject) : null;
+  if (fs0 && fs0.hasData && fs0.loaded){ render(); return; }
   const q = homeQuery.trim().toLowerCase();
   const o = overallStats();
   const pctRight = o.attempted ? Math.round(100*o.secure/o.attempted) : 0;
@@ -1591,7 +1595,7 @@ function renderHome(){
     const caret = inp.selectionStart;
     renderHome(); updateFindStrip();
     const ni = document.getElementById("searchInput");
-    ni.focus(); try{ ni.setSelectionRange(caret,caret); }catch(e){}
+    if (ni){ ni.focus(); try{ ni.setSelectionRange(caret,caret); }catch(e){} }
   });
 }
 
@@ -2437,6 +2441,8 @@ async function render(){
   /* lazy-load the subject this route needs (deep-linked practice routes
      load subjects in manifest order until the question is found) */
   let needId = (route.name==="subject" || route.name==="topic" || route.name==="subjectQuestions") ? (route.subjectId || null) : null;
+  const homeFilterSubj = (route.name==="home" && state.filters.subject) ? subjectById(state.filters.subject) : null;
+  if (homeFilterSubj && homeFilterSubj.hasData && !needId) needId = homeFilterSubj.id;
   if (route.name==="practice" && !findQuestion(route.qid)){
     for (const id of QB.manifestOrder){ await ensureSubjectLoaded(id); if (gen !== renderGen) return; if (findQuestion(route.qid)) break; }
   }
@@ -2470,7 +2476,9 @@ async function render(){
     window.scrollTo({top:0});
     return;
   }
-  if (route.name==="home") renderHome();
+  const homeSubject = (homeFilterSubj && homeFilterSubj.hasData && homeFilterSubj.loaded) ? homeFilterSubj : null;
+  if (route.name==="home" && homeSubject) renderSubject(homeSubject.id);
+  else if (route.name==="home") renderHome();
   else if (route.name==="subject") renderSubject(route.subjectId);
   else if (route.name==="subjectQuestions") renderSubjectQuestions(route.subjectId);
   else if (route.name==="topic") renderTopic(route.subjectId, route.topicCode);
@@ -2486,7 +2494,7 @@ async function render(){
       ss.push(String((e && e.message) || e));
       sessionStorage.setItem("qb-render-errors", JSON.stringify(ss.slice(-5)));
     }catch(_){}
-    try{ renderHome(); }catch(e2){}
+    try{ if (homeSubject) renderSubject(homeSubject.id); else renderHome(); }catch(e2){ try{ renderHome(); }catch(e3){} }
   }
   try{ updateFindStrip(); }catch(e){}
   window.scrollTo({top:0});
