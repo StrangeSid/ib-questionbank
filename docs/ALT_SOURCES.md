@@ -7,7 +7,7 @@ trees), `data/inventory/SUMMARY.md` (past-paper inventory), Economics deep-dive
 lane (`pipeline/economics/` + `syllabus-map/eco-bm-psych.md` — cross-linked,
 not duplicated here).
 
-Ground truth used: local index `~/ib-resource-scraping/store/index.sqlite`
+Ground truth used: local index `a local resource index (SQLite, not included in this repo)`
 (66k+ rows), `manifests/*.json` (tfm_ROOT 21,614 rows = repo.pirateib.sh tree;
 dufs_ROOT 11,635 = dl.pirateib.sh; xtreme 23,594; brilliantlearning 4,828),
 `FINDINGS.md`, plus 8 file samples fetched 2026-12-09 (see Validation).

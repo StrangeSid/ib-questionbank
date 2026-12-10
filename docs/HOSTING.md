@@ -1,5 +1,11 @@
 # Hosting + login — easiest free setup (verified Dec 2026)
 
+> **Superseded:** the Access-based plan below was replaced by Clerk sign-in
+> (embedded/hosted flows in the app, `/api/*` verified server-side). The live
+> setup is documented in [`deploy/README_DEPLOY.md`](../deploy/README_DEPLOY.md).
+> This file is kept as the decision record.
+
+
 ## DECISION (user, 2026-12-09)
 **Going with Cloudflare Pages + Access + D1 + R2. Domain: `sidevv.xyz` (already on Cloudflare). App subdomain: `exams.sidevv.xyz`.**
 Friends-only via Access email allowlist. Live account mutations only via user's own wrangler login; Access app + custom-domain steps are dashboard checklist items (see below).

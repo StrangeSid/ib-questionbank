@@ -1,96 +1,110 @@
-# ib-questionbank — IB Question Book (documentation + code edition)
+# The Question Book — IB Question Bank
 
-Private-use IB question bank: real past-paper questions, split per question/part,
-tagged by syllabus topic code (e.g. `1.2`, `5.2`, `A.1`), browsable by topic and by paper.
+Real IB past-paper questions, split per sub-question and tagged by syllabus topic code, with markschemes, figures, and your own progress tracked per topic. Built for private revision — the author and friends.
 
-Modelled on revisionhub.study, extended to subjects it lacks.
-Aesthetic adapted from `../ib-workspace` exam-pack shells, **plus dark mode**.
+**Hosted version:** [exams.sidevv.xyz](https://exams.sidevv.xyz) — sign-in required (private site).
 
-> **This public repository is the documentation + code edition.** It contains
-> the product plan, syllabus maps, pipeline scripts, UI drafts, the frontend,
-> and the deploy code — but **no question/data payloads**. The real banks
-> (past-paper, predicted-paper, QB6/Pestle/RevisionHub extracts; ~30k records
-> in the deduped master bank alone) stay local: they are third-party IB source
-> material for private use, several files exceed GitHub's 100 MB limit, and
-> every one regenerates from the local corpus (`~/ib-resource-scraping`) via
-> the `pipeline/` scripts. Each excluded directory carries a placeholder
-> `README.md` recording contents, record counts, format, and regeneration
-> path. Two clearly-labelled **synthetic** sample records live in `examples/`
-> (format illustration only — not real exam questions).
+![Signed-in home page: subject contents with your set, search, and progress](docs/assets/home-signed-in.png)
 
-## Architecture
+## How it works
 
-```
-~/ib-resource-scraping (local index + source PDFs)        ← discovery only, never the Vercel deploy
-        │  pipeline/<lane>/…py                             ← ingest, split, tag, validate (pipeline/SCHEMA.md)
-        ▼
-data/mapping/<lane>/questions.jsonl  +  papers.json/SUMMARY  ← per-lane banks (local only)
-        │  pipeline/master/ + pipeline/fixes/ + pipeline/review/
-        ▼
-data/master/questions.jsonl (~29,834 records, local only)  ← deduped master bank
-        │  site/tools/convert_master.py …
-        ▼
-site/data/*.json chunks + search indexes + manifest        ← frontend payload (local only)
-        │  site/index.html (static SPA, no build step)
-        ▼
-deploy/  Cloudflare Pages (functions, D1 progress sync, R2 images) @ exams.sidevv.xyz
+```mermaid
+flowchart LR
+  A[Past-paper sources<br/>local corpus, not in this repo] --> B[Extract + segment<br/>per question / sub-part]
+  B --> C[Tag by syllabus topic<br/>code, paper, marks, AO]
+  C --> D[Dedupe + review<br/>single master bank]
+  D --> E[Static site chunks<br/>+ per-subject search indexes]
+  E --> F[Cloudflare Pages<br/>+ R2 figures]
+  F --> G[Clerk sign-in<br/>+ D1 progress sync]
 ```
 
-Auth is Clerk (publishable key in the frontend by design; the secret key
-lives only in the Cloudflare Pages secret store — see `docs/CLERK_MCP.md`
-and `deploy/README_DEPLOY.md`). Progress sync uses D1; question images are
-served privately via R2 through `/img/*`.
+1. **Discover & download** papers from a local resource index (kept outside this repo).
+2. **Extract** each paper and markscheme to text, segment into questions and sub-parts, and crop figures.
+3. **Tag** every sub-question with its syllabus topic code, paper, marks, assessment objectives, and difficulty tier.
+4. **Deduplicate** across sources into one master bank (predicted papers are kept separate and badged in the UI).
+5. **Publish** as static JSON chunks per subject plus prebuilt search indexes; figures live in object storage.
+6. **Sync** sign-in-based progress (answers, bookmarks, working, preferences) per user, with local storage as the offline cache.
 
-## Status
+## Features
 
-- Pipeline lanes built and validated for maths, sciences, languages,
-  economics (current + superseded), eco/BM/psych, predicted papers
-  (STEM / hum-lang / economics), QB6, Pestle, and RevisionHub.
-- Master deduped bank built; frontend chunks + search indexes generated.
-- Site frontend finalised (Draft C lineage); UI drafts A–E retained.
-- Deploy: Cloudflare Pages functions (Clerk Bearer verification, `/api/me`,
-  `/api/progress`, `/img/*`), D1 schema, Wrangler config. Checklist and run
-  log in `deploy/README_DEPLOY.md`.
+- **Topic tree by syllabus codes** — e.g. Economics `2.11`, Maths `SL 5.2`, Biology `A.1` — with question counts and a quiet progress marker per topic.
+- **Finding strip filters** — subject, multi-select units/subunits (checkbox panels), level, paper, difficulty (Core / Hard / Enrichment), and status. Filters persist across every page and combine with search.
+- **Intent-aware search** — type plain words (“elasticity”, “may 2023 paper 2”, “2.11 price”); topic codes, paper, session, TZ, marks, difficulty, type, and subject aliases are detected as removable chips, the rest is stemmed/fuzzy ranked text search over all subjects. Results always respect the active filters.
+- **Practice page per question** — full provenance (session · timezone · paper · question · marks), type and assessment objectives, figures in place, a working area per sub-part, and the markscheme revealed per sub-part.
+- **Self-marking** — *Got it right* / *Got it wrong* per sub-part, plus bookmarks; weakest topics surface on the progress page.
+- **Formula booklets** where the data provides them (Maths, Physics, Chemistry, Biology, Economics toolkit).
+- **Predicted papers** badged separately from real past papers — provenance is always visible, never blended silently.
+- Warm paper light theme by default, with an “evening paper” dark mode. Keyboard: `/` focuses search, `d` toggles theme.
 
-## Repository contents
+## Using the site
 
-| Path | What it is | Data payloads? |
-|---|---|---|
-| `docs/` | Product plan, feature map, hosting + Clerk decisions, alt-source notes | No (docs) |
-| `syllabus-map/` | Per-subject syllabus versions, topic trees, paper sessions | No (docs) |
-| `pipeline/` | Ingestion/tagging/review scripts (`.py`/`.md`) + `SCHEMA.md` record format | No (code/docs) |
-| `ui-drafts/` | Throwaway HTML design drafts A–E (invented samples) | No |
-| `site/` | Finalised Question Book frontend (`index.html`, `tools/`, README) | No — `site/data/` is placeholder-only |
-| `deploy/` | Pages functions, Wrangler/D1 schema, deploy runbook | No (code/docs; secrets never committed) |
-| `examples/` | 2 synthetic records illustrating the schema | No (invented) |
-| `data/mapping/<lane>/`, `data/master/`, `data/inventory/`, `data/review/`, `site/data/` | Local banks/inventory/reviews/chunks | **Excluded** — placeholder `README.md` in each |
+1. **Pick your subjects** on the home page (or in *Your set*) and choose SL/HL per subject.
+2. **Filter** with the strip at the top — units and subunits are multi-select checkbox panels; paper, difficulty, and status combine freely and stay applied as you move between pages.
+3. **Search** from the header box or press `/`. Plain words work (“elasticity”, “may 2023 paper 2”); detected topics/papers/sessions appear as chips you can remove.
+4. **Practise**: open a question, write your working per sub-part, reveal the markscheme when ready, and mark each part *Got it right* or *Got it wrong*. Star questions to revisit them.
+5. **Progress** summarises answered questions and your weakest topics, with one-click jumps back into practice.
 
-Excluded locally (regenerable, see each placeholder): `data/corpus/`
-(~4.3 GB source PDFs/assets), `data/backup-prefixed/`, `data/mapping/**/*.jsonl`
-(incl. RevisionHub ~102 MB and master ~152 MB files over GitHub's limit),
-`site/data/` chunks/indexes/fallback (~69 MB), `deploy/staging/`,
-`node_modules/`, downloaded PDFs. `.gitignore` enforces all of this.
+## Quick start
 
-## Scope (launch subjects)
+You need the generated data to run the full bank. The corpus itself is **not** distributed in this repo (see [Sources & honesty](#sources--honesty)); everything here regenerates from the pipeline.
 
-- English A — SL/HL
-- French, Spanish, German — Language B (SL/HL) + ab initio
-- Hindi — Language B (SL/HL), **no ab initio**
-- Mathematics — all levels (AA SL/HL, AI SL/HL)
-- Economics, Business Management
-- Physics, Chemistry, Computer Science, Psychology, Biology
+```bash
+git clone https://github.com/StrangeSid/ib-questionbank.git
+cd ib-questionbank/site
+python3 -m http.server 8000   # preview (needs generated site/data chunks — see below)
+```
 
-## Layout
+Generate the data (local corpus required — see [Sources & honesty](#sources--honesty)):
 
-- `docs/` — product plan, feature map (learned from incumbents), decisions
-- `research/` — competitor teardowns
-- `syllabus-map/` — per-subject current syllabus version, topic tree, matching past-paper sessions
-- `pipeline/` — ingestion: PDF → split questions → tag topics → markscheme pairing
-- `ui-drafts/` — throwaway HTML drafts for visual/UX iteration (not production frontend)
-- `data/` — manifests/extracts (generated; corpus lives in `~/ib-resource-scraping`)
+```bash
+# 1. Build the master bank from your local corpus
+python3 pipeline/master/build_master.py        # example entry point; see pipeline/ per lane
 
-## Sources
+# 2. Convert master records to site chunks + search indexes
+python3 site/tools/convert_master.py
+python3 site/tools/build_search_index.py
+python3 site/tools/validate_site.py
+```
 
-- File catalog + connectors: `~/ib-resource-scraping` (66,791 records) — **use the local index** (`store/index.sqlite` / local API mode), never the Vercel deployment, for all pipeline/API calls
-- Taxonomy/design conventions: `../ib-workspace`
-- Private use only.
+Deploy your own instance (Cloudflare account + a domain on Cloudflare):
+
+```bash
+cd deploy
+npx wrangler pages deploy staging --project-name <your-project> --branch main
+```
+
+See [`docs/HOSTING.md`](docs/HOSTING.md) for the hosting decision record and [`deploy/README_DEPLOY.md`](deploy/README_DEPLOY.md) for the deploy guide (secrets, custom domain, verification). Sign-in uses Clerk: create a production instance, add your origin(s) under redirect URLs, and set the publishable key in `site/index.html` and the secret key as a Pages secret — details in the deploy guide. Without Clerk configured the site still previews locally with progress kept in the browser only.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `site/` | The single-page app (`index.html`, no build step) plus `tools/` converters and generated `data/` chunks (git-ignored; regenerable). |
+| `pipeline/` | Ingest/extract/tag/dedupe scripts per source lane, plus `SCHEMA.md` — the record format contracts. |
+| `data/` | Generated banks and manifests (git-ignored payloads; each directory has a placeholder `README.md` with counts and regeneration notes). |
+| `deploy/` | Cloudflare Pages Functions (auth + sync API), D1 schema, wrangler config, and the deploy guide. `staging/` is the deployable copy of the site. |
+| `docs/` | Product plan, feature map, hosting notes, and working rules. |
+| `syllabus-map/` | Per-subject topic-code maps used for tagging, with catalog counts. |
+| `examples/` | Two clearly labelled synthetic records illustrating the data format. |
+| `ui-drafts/` | Early design explorations (A–E); the shipped design comes from the “paper book” draft. |
+| `research/` | Source audits that informed scope decisions. |
+
+## Sources & honesty
+
+- **Syllabus & assessment structure:** [IBO subject guides and the official Questionbank](https://www.ibo.org/programmes/diploma-programme/curriculum-and-assessment/). Topic codes, paper structures, and markschemes follow the official guides for each syllabus version.
+- **Past papers:** collected from public mirrors reachable through git, notably [pirateIB/pestle](https://git.pirateIB.sh/pirateIB/pestle) (mirror at [repo.pirateib.sh](https://repo.pirateib.sh)), indexed locally by the companion project [ib-resource-scraping](https://github.com/StrangeSid/ib-resource-scraping).
+- **Platform:** [Cloudflare Pages](https://developers.cloudflare.com/pages/), [D1](https://developers.cloudflare.com/d1/), and [R2](https://developers.cloudflare.com/r2/) for hosting, sync storage, and figures; [Clerk](https://clerk.com/docs) for sign-in.
+- **Related projects by the author:** [ib-workspace](https://github.com/StrangeSid/ib-workspace) (the wider IB/MYP study workspace this bank grew out of) and [ib-resource-scraping](https://github.com/StrangeSid/ib-resource-scraping) (the local corpus index).
+
+The question corpus is **not redistributed in this repository** — it is third-party exam material, it is large, and every record regenerates locally from the sources above via `pipeline/`. Within the app, real past papers and predicted papers are always labelled by provenance (session and paper are shown on every question), and older syllabus eras are badged rather than silently mixed in.
+
+## Status & limitations
+
+- The hosted site is a private instance for the author and friends; the code and docs here are public so others can build the same thing for their own cohorts.
+- Coverage follows the generated bank (roughly 30k deduped records across subjects); some subjects and old-syllabus papers are thinner than others — counts are shown honestly per topic in the app.
+- Formula booklets appear only where booklet data exists; figures render where image extraction succeeded and hide gracefully otherwise.
+- Progress sync is per-section last-write-wins — more than enough at this scale, not a collaborative editor.
+
+## Licence & privacy
+
+Code and documentation in this repository are the author's work. Exam questions, markschemes, and figures are © their respective publishers/boards and are **not** included in this repository. The hosted instance is private and sign-in gated; no student data is published.

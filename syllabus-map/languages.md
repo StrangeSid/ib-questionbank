@@ -1,7 +1,7 @@
 # Languages — Syllabus & Past-Paper Map (Dec 2026)
 
 Condensed from explorer lane report (full text in session archive). Local catalog only
-(`~/ib-resource-scraping/store/index.sqlite`, 66,137 remote_files rows). Counts = catalog
+(`a local resource index (SQLite, not included in this repo)`, 66,137 remote_files rows). Counts = catalog
 rows (files with real extension, folder rows + MYP excluded), **not deduped files**.
 
 ## Existence (official IB subject list)

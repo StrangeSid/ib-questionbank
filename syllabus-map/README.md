@@ -2,7 +2,7 @@
 
 Current-syllabus era boundaries, topic trees/codes, paper structures, and local-catalog
 counts per subject, mapped Dec 2026 against the **local index**
-(`~/ib-resource-scraping/store/index.sqlite`; counts are catalog rows, not deduped files).
+(`a local resource index (SQLite, not included in this repo)`; counts are catalog rows, not deduped files).
 
 | File | Covers | Live era(s) |
 |---|---|---|

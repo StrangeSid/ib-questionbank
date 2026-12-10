@@ -25,7 +25,7 @@ Era rule: key every question `(syllabus_era, session)` — `maths-2021`, `sci-20
 Corroborated by IB Questionbank labels: Bio/Chem/Phys first 2025 / last 2024; CS last 2026 / first 2027.
 
 ## Local catalog audit (read-only, local index)
-Method: `~/ib-resource-scraping/store/index.sqlite` fts rows, rtype∈{paper,markscheme,specimen}. **Rows ≠ deduped files** (same exam × xtreme/brilliantlearning/tfm, TZ variants). Dedup by `(session,subject,level,paper,TZ)`.
+Method: `a local resource index (SQLite, not included in this repo)` fts rows, rtype∈{paper,markscheme,specimen}. **Rows ≠ deduped files** (same exam × xtreme/brilliantlearning/tfm, TZ variants). Dedup by `(session,subject,level,paper,TZ)`.
 
 | Subject | Current-era rows | Old/other |
 |---|---|---|
