@@ -1304,7 +1304,15 @@ function parseHash(){
   if (seg[0]==="practice" && seg[1]) return {name:"practice", qid:seg[1]};
   return {name:"home"};
 }
-function go(hash){ if (location.hash === hash){ render(); } else { location.hash = hash; } }
+function go(hash){
+  if (location.hash === hash){ render(); return; }
+  location.hash = hash;
+  /* watchdog: if hashchange never delivered a matching render (Safari quirks,
+     in-flight async renders), force one so navigation can never silently stick */
+  setTimeout(()=>{
+    try{ if (parseHash().name !== route.name) render(); }catch(e){}
+  }, 350);
+}
 
 /* ================================================================
    RENDERING
@@ -2439,6 +2447,7 @@ async function render(){
     await ensureSubjectLoaded(needId);
     if (gen !== renderGen) return;
   }
+  try{
   if (route.name==="search"){
     if (!route.q || !route.q.trim()){ go("#/"); return; }
     if (location.protocol.indexOf('http') === 0){
@@ -2470,7 +2479,16 @@ async function render(){
   else if (route.name==="booklet") renderBooklet(route.subjectId);
   else if (route.name==="progress") renderProgress();
   else renderHome();
-  updateFindStrip();
+  }catch(e){
+    /* dispatch must never silently no-op: log + fall back to home */
+    try{
+      const ss = JSON.parse(sessionStorage.getItem("qb-render-errors") || "[]");
+      ss.push(String((e && e.message) || e));
+      sessionStorage.setItem("qb-render-errors", JSON.stringify(ss.slice(-5)));
+    }catch(_){}
+    try{ renderHome(); }catch(e2){}
+  }
+  try{ updateFindStrip(); }catch(e){}
   window.scrollTo({top:0});
 }
 
