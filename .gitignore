@@ -1,0 +1,55 @@
+# --- Secrets / local env (never commit real values) ---
+.env
+.env.*
+!.env.example
+deploy/.dev.vars
+
+# --- Dependencies / tooling state ---
+node_modules/
+.wrangler/
+__pycache__/
+*.pyc
+.venv/
+**/.venv/
+
+# --- OS / editor junk ---
+.DS_Store
+
+# --- Local source corpora (regenerated from ~/ib-resource-scraping + pipeline/) ---
+data/corpus/
+data/backup-prefixed/
+downloaded_files/
+*.crdownload
+*.pdf
+data/alt-samples/*.txt
+
+# --- Generated data payloads (placeholders describe format + regeneration) ---
+data/**/*.jsonl
+data/**/*.json
+data/**/*.md
+data/**/*.txt
+data/**/*.tsv
+data/**/*.html
+!data/**/README.md
+data/mapping/economics-alt/samples/
+site/data/*
+!site/data/README.md
+deploy/staging/
+
+# --- Pipeline run artefacts (scripts + docs only are committed) ---
+pipeline/**/*.jsonl
+pipeline/**/*.log
+pipeline/**/batches/
+pipeline/**/decisions/
+pipeline/**/check/
+pipeline/**/*snapshot*.jsonl
+pipeline/**/snapshot_*.jsonl
+pipeline/fixes/*.txt
+pipeline/retag*/**/*.txt
+pipeline/retag*/**/*.json
+pipeline/assets/*.log
+pipeline/assets/*.json
+pipeline/eco-bm-psych/*.json
+pipeline/master/*.json
+
+pipeline/master/logs/

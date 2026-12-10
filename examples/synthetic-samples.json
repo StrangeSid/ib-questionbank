@@ -1,0 +1,114 @@
+[
+  {
+    "_sample_note": "Synthetic sample — format illustration only, not a real exam question",
+    "synthetic": true,
+    "id": "SYNTHETIC-ECON-SL-2026-05-TZ0-P2-Q01",
+    "subject": "Economics",
+    "course": "SL",
+    "era": "eco-2022",
+    "session": "2026-05",
+    "tz": "TZ0",
+    "paper": "2",
+    "q_no": "1",
+    "stem_text": "Synthetic sample — format illustration only, not a real exam question. On the fictional island of Exampleland, a baker must choose between using the morning's only oven hour to bake bread for sale or to bake cakes for sale. The baker can sell all the bread produced in that hour for 40 credits, or all the cakes for 30 credits.",
+    "parts": [
+      {
+        "label": "a",
+        "text": "Define the term opportunity cost, using the baker's oven hour as your example.",
+        "marks": 2,
+        "command_term": "Define"
+      },
+      {
+        "label": "b",
+        "text": "Explain why the opportunity cost of the bread is not measured in credits.",
+        "marks": 3,
+        "command_term": "Explain"
+      }
+    ],
+    "total_marks": 5,
+    "topic_codes": [
+      "1.1"
+    ],
+    "topic_confidence": "high",
+    "difficulty_guess": "core",
+    "ao": [
+      "AO1 Knowledge & understanding",
+      "AO2 Application"
+    ],
+    "type": "data_response",
+    "typeLabel": "Data response",
+    "markscheme": {
+      "source_file": "synthetic — none",
+      "parts": {
+        "a": "Two marks: the next-best alternative forgone (1) when a choice is made (1), illustrated with the cakes forgone for the bread.",
+        "b": "Up to 3 marks for a developed explanation that opportunity cost is the value of the best alternative given up, here the cake sales forgone, not the money price."
+      }
+    },
+    "assets": [],
+    "source": {
+      "paper_file": "synthetic — none",
+      "paper_url": "",
+      "ms_file": "synthetic — none",
+      "ms_url": ""
+    },
+    "review_flags": [
+      "synthetic_sample"
+    ]
+  },
+  {
+    "_sample_note": "Synthetic sample — format illustration only, not a real exam question",
+    "synthetic": true,
+    "id": "SYNTHETIC-MATHS-AA-HL-2026-05-TZ0-P1-Q01",
+    "subject": "Mathematics AA",
+    "course": "HL",
+    "era": "maths-2021",
+    "session": "2026-05",
+    "tz": "TZ0",
+    "paper": "1",
+    "q_no": "1",
+    "stem_text": "Synthetic sample — format illustration only, not a real exam question. Let f(x) = x^3 - 3x^2 + 2 for x in the real numbers.",
+    "parts": [
+      {
+        "label": "a",
+        "text": "Find f'(x).",
+        "marks": 2,
+        "command_term": "Find"
+      },
+      {
+        "label": "b",
+        "text": "Find the x-coordinate of the local maximum point of f.",
+        "marks": 3,
+        "command_term": "Find"
+      }
+    ],
+    "total_marks": 5,
+    "topic_codes": [
+      "5.1"
+    ],
+    "topic_confidence": "high",
+    "difficulty_guess": "core",
+    "ao": [
+      "AO1 Knowledge & understanding",
+      "AO2 Application"
+    ],
+    "type": "structured",
+    "typeLabel": "Structured",
+    "markscheme": {
+      "source_file": "synthetic — none",
+      "parts": {
+        "a": "f'(x) = 3x^2 - 6x.",
+        "b": "Set f'(x) = 0, giving x = 0 or x = 2; sign of f' changes from positive to negative at x = 0, so the local maximum is at x = 0 (value 2)."
+      }
+    },
+    "assets": [],
+    "source": {
+      "paper_file": "synthetic — none",
+      "paper_url": "",
+      "ms_file": "synthetic — none",
+      "ms_url": ""
+    },
+    "review_flags": [
+      "synthetic_sample"
+    ]
+  }
+]
