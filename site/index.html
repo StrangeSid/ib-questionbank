@@ -294,7 +294,7 @@
     width:100%;border:0;resize:vertical;min-height:84px;
     font-family:var(--serif);font-size:16.5px;line-height:28px;color:var(--ink);
     background-color:transparent;background-attachment:local;
-    background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 27px,var(--hair) 27px,var(--hair) 28px);
+    background-image:none;
     padding:0 2px;
   }
   .pwork:focus{outline:none;border-bottom:2px solid var(--accent)}
@@ -370,6 +370,281 @@
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation:none!important;transition:none!important}
   }
+  #fUTBtn{min-width:168px}
+  .ut-backdrop{
+    position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;
+    background:rgba(24,16,10,.48);
+  }
+  .ut-backdrop[hidden]{display:none}
+  .ut-card{
+    width:min(620px,94vw);max-height:74vh;display:flex;flex-direction:column;overflow:hidden;
+    background:var(--paper-2);border:1.5px solid var(--hair-2);border-radius:10px;
+    box-shadow:0 22px 54px rgba(20,14,8,.38);
+  }
+  .ut-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px 10px;border-bottom:1px solid var(--hair)}
+  .ut-head h2{font-size:19px;margin:0}
+  .ut-count{font-size:13px;font-style:italic;color:var(--dim)}
+  .ut-headbtns{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .ut-linkbtn{font-size:13.5px;font-style:italic;color:var(--accent);text-decoration:underline;text-underline-offset:3px;min-height:36px;padding:6px 8px;border-radius:6px}
+  .ut-linkbtn:hover{background:var(--ux-rust-tint)}
+  .ut-done{
+    border:1.5px solid var(--accent);background:var(--accent);color:var(--paper);
+    border-radius:6px;min-height:38px;padding:8px 18px;font-size:14px;
+    transition:background-color .18s ease,color .18s ease;
+  }
+  .ut-done:hover{background:var(--accent-soft)}
+  .ut-sub{margin:0;padding:9px 18px 0;font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+  .ut-list{overflow-y:auto;padding:8px 10px 14px}
+  .ut-unitrow{
+    position:sticky;top:0;z-index:1;background:var(--paper-2);
+    display:flex;align-items:center;gap:10px;min-height:44px;padding:9px 10px;
+    border-radius:6px;cursor:pointer;font-weight:600;
+  }
+  .ut-topicrow{
+    display:flex;align-items:center;gap:10px;min-height:42px;padding:8px 10px 8px 44px;
+    border-radius:6px;cursor:pointer;font-size:15px;
+  }
+  .ut-unitrow:hover,.ut-topicrow:hover{background:var(--paper-3)}
+  .ut-unitrow:has(> input:checked){background:var(--ux-rust-tint-2)}
+  .ut-topicrow:has(> input:checked){background:var(--ux-rust-tint)}
+  .ut-uname{font-size:15px}
+  .ut-ucount{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--dim);white-space:nowrap}
+  .ut-tcode{color:var(--accent);min-width:46px;flex:0 0 auto}
+  .ut-ttitle{flex:1 1 auto}
+  .ut-tcount{font-family:var(--mono);font-size:11px;color:var(--dim);white-space:nowrap}
+  .ut-card input[type="checkbox"]{width:19px;height:19px;flex:0 0 auto;margin:0;accent-color:var(--accent);cursor:pointer}
+  .ut-card input[type="checkbox"]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  /* clean geometric check/X icons (inline SVG, currentColor) */
+  .ux-ic{display:inline-block;vertical-align:-2px;margin-left:6px;flex:0 0 auto}
+  .chip .ux-ic{width:11px;height:11px;margin-left:5px;vertical-align:-1px}
+  .savednote .ux-ic,.statusline .ux-ic{width:12px;height:12px;margin-left:3px}
+  .qmeta .status .ux-ic{margin-left:0;vertical-align:-3px}
+  .textbtn .ux-ic{margin-left:2px}
+  /* per-part working + marking */
+
+  /* ============================================================
+     UX-V2 DRAFT ONLY (ui-drafts/ux-v2) — defined, unmistakable
+     navigation + controls within the paper-book identity.
+     Overrides above; port-ready CSS/classes, no layout change.
+     ============================================================ */
+  :root{
+    --ux-rust-tint:color-mix(in srgb,var(--accent) 14%,var(--paper));
+    --ux-rust-tint-2:color-mix(in srgb,var(--accent) 24%,var(--paper));
+    --ux-good:#2f6b33;
+    --ux-good-bg:color-mix(in srgb,var(--ux-good) 15%,var(--paper));
+  }
+  html[data-theme="dark"]{
+    --ux-good:#9ccb8e;
+    --ux-good-bg:color-mix(in srgb,var(--ux-good) 18%,var(--paper));
+  }
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+  /* header nav — INTENTIONALLY UNSTYLED HERE: the original runhead
+     treatment from the base CSS above applies verbatim (wordmark left;
+     Contents/Your set/Progress/theme as borderless small-caps text tabs
+     at right; active = rust text + rust underline; full-width double
+     rule under the bar). Do not add boxes/backgrounds to .running-nav. */
+
+  /* finding strip — every filter a defined bordered control */
+  .findstrip-in{gap:10px;align-items:flex-end;padding:10px 32px 13px;flex-wrap:wrap;overflow-x:visible}
+  .fitem{gap:5px}
+  .fitem>span{font-size:10px;color:var(--ink-soft)}
+  .fitem select,.fcheck-btn,#gSearch{
+    border:1.5px solid var(--hair-2);border-radius:6px;background-color:var(--paper-2);
+    color:var(--ink);min-height:38px;font-size:14px;font-style:normal;
+    padding:7px 30px 7px 12px;
+  }
+  .fitem select,.fcheck-btn{background-position:right 11px center;background-size:11px}
+  .fitem select:hover,.fcheck-btn:hover,#gSearch:hover{border-color:var(--accent)}
+  .fitem select:focus,.fcheck-btn:focus{outline:none;border-color:var(--accent)}
+  .fitem select:focus-visible,.fcheck-btn:focus-visible,#gSearch:focus-visible{
+    outline:3px solid var(--accent);outline-offset:2px;border-color:var(--accent);
+  }
+  #gSearch{
+    padding-left:36px;min-width:190px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Ccircle cx='7' cy='7' r='4.6' fill='none' stroke='%23b85c38' stroke-width='1.7'/%3E%3Cpath d='M10.6 10.6L14 14' stroke='%23b85c38' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:11px center;background-size:16px;
+  }
+  #gSearch:focus{outline:none;border-color:var(--accent)}
+  .fitem.is-active>span{color:var(--accent)}
+  .fitem.is-active select,.fitem.is-active .fcheck-btn,.fitem.is-active #gSearch{
+    background-color:var(--ux-rust-tint);border-color:var(--accent);
+  }
+  #clearFilters{
+    align-self:flex-end;border:1.5px solid var(--accent);border-radius:6px;
+    background:var(--ux-rust-tint);color:var(--accent);
+    font-size:13.5px;font-style:normal;text-decoration:none;
+    padding:8px 15px;min-height:38px;margin-bottom:1px;
+    display:inline-flex;align-items:center;
+    transition:background-color .18s ease,color .18s ease,transform .18s ease;
+  }
+  #clearFilters:hover{background:var(--accent);color:var(--paper);transform:translateY(-1px)}
+  #clearFilters[hidden]{display:none}
+  .fcheck-btn[aria-expanded="true"]{border-color:var(--accent);background-color:var(--ux-rust-tint)}
+
+  /* checkbox panels — large hit areas, custom visible checkboxes, counts */
+  .fpanel{
+    border:1.5px solid var(--hair-2);border-radius:10px;padding:10px;min-width:268px;
+    background:var(--paper-2);box-shadow:0 16px 38px rgba(20,14,8,.32);
+  }
+  .fpanel label{
+    min-height:42px;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;font-size:15px;
+  }
+  .fpanel label:hover{background:var(--paper-3)}
+  .fpanel label:has(input:checked){background:var(--ux-rust-tint)}
+  .fpanel label:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:1px}
+  /* filter ticking: normal native checkbox (size + accent only);
+     larger hit area comes from the label padding above */
+  .fpanel input[type="checkbox"]{
+    width:19px;height:19px;flex:0 0 auto;margin:0;cursor:pointer;accent-color:var(--accent);
+  }
+  .fpanel input[type="checkbox"]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  /* chips / counts */
+  .chip{
+    display:inline-flex;align-items:center;min-height:34px;padding:6px 13px;margin-right:6px;
+    border:1.5px solid var(--hair-2);border-radius:6px;background:var(--paper-2);
+    font-size:13px;font-style:normal;color:var(--ink);
+    transition:border-color .18s ease,color .18s ease,background-color .18s ease;
+  }
+  .chip:hover{border-color:var(--accent);color:var(--accent);background:var(--ux-rust-tint)}
+  .filtersummary{align-items:center;font-style:normal}
+  .filtersummary button{font-style:normal;min-height:34px}
+
+  /* breadcrumbs — pill links, filled current, clear separator */
+  .crumbs{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:11.5px}
+  .crumbs button{
+    display:inline-flex;align-items:center;min-height:32px;padding:5px 12px;
+    border:1px solid var(--hair-2);border-radius:6px;background:var(--paper-2);
+    color:var(--ink-soft);border-bottom:1px solid var(--hair-2);
+    transition:color .18s ease,border-color .18s ease,background-color .18s ease;
+  }
+  .crumbs button:hover{
+    color:var(--accent);border-color:var(--accent);border-bottom-color:var(--accent);
+    text-decoration:underline;text-underline-offset:3px;background:var(--ux-rust-tint);
+  }
+  .crumbs span[aria-hidden="true"]{color:var(--accent);font-size:16px;line-height:1}
+  .crumbs .here{
+    display:inline-flex;align-items:center;min-height:32px;padding:5px 12px;border-radius:6px;
+    background:var(--accent);color:var(--paper);border-bottom:1px solid var(--accent);
+  }
+
+  /* search box (home/search views) — bordered box + focus ring */
+  .searchbox{
+    align-items:center;border:1.5px solid var(--hair-2);border-radius:10px;
+    background:var(--paper-2);padding:12px 16px;
+  }
+  .searchbox:focus-within{border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px;margin-bottom:0}
+  #searchInput:focus-visible{outline:none}
+
+  /* contents + question rows — defined hover, left rule (questions) */
+  .crow{padding:13px 14px;border-radius:8px}
+  button.crow:hover{background:var(--paper-2);transform:none}
+  .qlist li{border-bottom:1px solid var(--hair)}
+  .qrow{
+    padding:16px 14px 15px 18px;border-left:4px solid transparent;
+    transition:background-color .18s ease,border-color .18s ease;
+  }
+  .qrow:hover{background:var(--paper-2);border-left-color:var(--accent);transform:none}
+  .qrow:hover .qstem{color:var(--ink)}
+  .qmeta .status{
+    display:inline-block;padding:2px 10px;border-radius:6px;font-size:14.5px;line-height:1.5;
+    border:1.5px solid var(--hair-2);background:var(--paper-2);color:var(--dim);
+  }
+  .qmeta .status.got{color:var(--ux-good);border-color:var(--ux-good);background:var(--ux-good-bg)}
+  .qmeta .status.missed{color:var(--accent);border-color:var(--accent);background:var(--ux-rust-tint)}
+  .qmeta .status.partly{color:var(--ink-soft);border-color:var(--hair-2)}
+  .bmflag{font-size:14px}
+
+  /* SL/HL subject level switch — original text-tab treatment (italic
+     muted text, active rust + underline, no boxes), labels sized up a
+     little vs live (18px vs 14px) per feedback. Set-level + question
+     filters below keep the segmented rounded-rectangle treatment. */
+  .levels button{font-size:18px}
+  .qfilters{gap:8px;align-items:center}
+  .qfilters button{
+    border:1.5px solid var(--hair-2);border-radius:6px;background:var(--paper-2);
+    color:var(--ink-soft);font-size:13px;font-style:normal;padding:7px 14px;min-height:36px;
+  }
+  .qfilters button:hover{color:var(--accent);border-color:var(--accent);background:var(--ux-rust-tint)}
+  .qfilters button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);border-bottom-color:var(--accent);color:var(--paper)}
+  .setlevels{gap:8px}
+  .setlevels button{
+    border:1.5px solid var(--hair-2);border-radius:6px;background:var(--paper-2);
+    color:var(--ink-soft);font-size:12.5px;font-style:normal;padding:6px 12px;min-height:36px;
+  }
+  .setlevels button:hover{color:var(--accent);border-color:var(--accent);background:var(--ux-rust-tint)}
+  .setlevels button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);border-bottom-color:var(--accent);color:var(--paper)}
+  .settoggle{
+    border:1.5px solid var(--hair-2);border-radius:6px;background:var(--paper-2);
+    color:var(--ink);font-size:13px;font-style:normal;text-decoration:none;
+    padding:7px 14px;min-height:36px;display:inline-flex;align-items:center;
+    transition:background-color .18s ease,color .18s ease,border-color .18s ease;
+  }
+  .settoggle:hover{color:var(--accent);border-color:var(--accent);background:var(--ux-rust-tint)}
+  .settoggle[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+
+  /* practice actions — solid defined buttons, >=44px, press states */
+  .textbtn{
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    min-height:40px;padding:8px 16px;border:1.5px solid var(--hair-2);border-radius:6px;
+    background:var(--paper-2);color:var(--ink);
+    font-size:14.5px;font-style:normal;text-decoration:none;
+    transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .18s ease;
+  }
+  .textbtn:hover{border-color:var(--accent);color:var(--accent);border-bottom-color:var(--accent);background:var(--ux-rust-tint);transform:translateY(-1px)}
+  .textbtn[data-selfmark="got"]{border-color:var(--ux-good);background:var(--ux-good-bg);color:var(--ux-good)}
+  .textbtn[data-selfmark="got"]:hover{background:color-mix(in srgb,var(--ux-good) 26%,var(--paper))}
+  .textbtn[data-selfmark="got"][aria-pressed="true"]{background:var(--ux-good);border-color:var(--ux-good);color:var(--paper)}
+  .textbtn[data-selfmark="missed"]{border-color:var(--accent);background:var(--ux-rust-tint);color:var(--accent)}
+  .textbtn[data-selfmark="missed"]:hover{background:var(--ux-rust-tint-2)}
+  .textbtn[data-selfmark="missed"][aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+  .partmark .textbtn{min-height:40px;padding:8px 16px;font-size:14.5px}
+  .partmark{gap:14px;border-top:1px solid var(--hair);padding-top:14px;margin-top:14px}
+  .selfmark{gap:14px;align-items:center}
+  .bmbtn{border-color:var(--accent);color:var(--accent);background:transparent}
+  .bmbtn:hover{background:var(--ux-rust-tint)}
+  .bmbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+  .keybtn{
+    display:inline-flex;align-items:center;min-height:38px;padding:8px 16px;margin-top:12px;
+    border:1.5px solid var(--accent);border-radius:6px;background:transparent;
+    color:var(--accent);font-size:14px;font-style:normal;text-decoration:none;
+    transition:background-color .18s ease,color .18s ease,transform .18s ease;
+  }
+  .keybtn:hover{background:var(--ux-rust-tint);text-decoration:none}
+  .keybtn[aria-expanded="true"]{background:var(--accent);color:var(--paper)}
+
+  /* working box — clearer border + label, lined paper kept */
+  .working-label{font-size:11.5px;color:var(--ink-soft);margin:36px 0 8px;padding-bottom:7px}
+  .pworklabel{font-size:10.5px;color:var(--ink-soft);margin:18px 0 6px}
+  .pwork{
+    border:1.5px solid var(--hair-2);border-radius:8px;background-color:var(--paper-2);
+    background-image:none;padding:8px 14px;min-height:92px;
+  }
+  .pwork:hover{border-color:var(--accent)}
+  .pwork:focus{outline:3px solid var(--accent);outline-offset:2px;border-bottom:1.5px solid var(--accent);border-color:var(--accent)}
+
+  /* prev/next */
+  .pagenav{gap:12px}
+  .pagenav button{
+    display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;
+    border:1.5px solid var(--hair-2);border-radius:6px;background:var(--paper-2);
+    color:var(--ink);font-size:14px;font-style:normal;
+    transition:border-color .18s ease,color .18s ease,background-color .18s ease;
+  }
+  .pagenav button:hover{border-color:var(--accent);color:var(--accent);background:var(--ux-rust-tint)}
+  .pagenav button:disabled{background:transparent;border-color:var(--hair);color:var(--dim-soft)}
+
+  @media (max-width:640px){
+    .ut-card{max-height:82vh}
+    .ut-topicrow{min-height:44px}
+    .ut-unitrow{min-height:46px}
+    .fitem select,.fcheck-btn,#gSearch{font-size:16px;min-height:44px}
+    .findstrip-in{padding:10px 18px 12px}
+    .textbtn,.partmark .textbtn,.pagenav button{min-height:44px}
+    .crumbs button,.crumbs .here{min-height:36px}
+  }
+
   @media print{
     .runhead,.margin,.searchhint{display:none!important}
     body{background:#fff}
@@ -391,8 +666,7 @@
   <div class="findstrip">
     <div class="findstrip-in" role="group" aria-label="Find questions — subject, unit, topic, level, paper, difficulty, status">
       <label class="fitem wide"><span>Subject</span><select id="fSubject" aria-label="Subject"></select></label>
-      <div class="fitem" id="fUnitsWrap"><span>Units</span><button type="button" id="fUnitsBtn" class="fcheck-btn" aria-haspopup="true" aria-expanded="false">All units</button><div class="fpanel" id="fUnitsPanel" hidden></div></div>
-      <div class="fitem" id="fTopicsWrap"><span>Topics</span><button type="button" id="fTopicsBtn" class="fcheck-btn" aria-haspopup="true" aria-expanded="false">All topics</button><div class="fpanel" id="fTopicsPanel" hidden></div></div>
+      <div class="fitem wide" id="fUTWrap"><span>Units &amp; topics</span><button type="button" id="fUTBtn" class="fcheck-btn" aria-haspopup="dialog" aria-expanded="false">All</button></div>
       <label class="fitem"><span>Level</span>
         <select id="fLevel" aria-label="Level">
           <option value="">All levels</option><option value="SL">SL</option><option value="HL">HL</option><option value="ab initio">ab initio</option>
@@ -410,10 +684,26 @@
           <option value="">Any status</option><option value="got">Got it right ✓</option><option value="missed">Got it wrong ✗</option><option value="partly">Partly marked</option><option value="none">Not yet</option><option value="bookmark">Bookmarked ★</option>
         </select></label>
       <div class="fitem"><span>Search</span><input id="gSearch" type="search" autocomplete="off" placeholder="Search questions…" aria-label="Search questions"></div>
-      <button type="button" id="clearFilters" hidden>Clear finding ×</button>
+      <button type="button" id="clearFilters" hidden>Clear filter <svg class="ux-ic" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5"/></svg></button>
     </div>
   </div>
 </header>
+
+<div class="ut-backdrop" id="utBackdrop" hidden>
+  <div class="ut-card" role="dialog" aria-modal="true" aria-labelledby="utTitle">
+    <div class="ut-head">
+      <h2 id="utTitle">Units &amp; topics</h2>
+      <span class="ut-count" id="utCount">0 topics selected</span>
+      <span class="ut-headbtns">
+        <button type="button" class="ut-linkbtn" id="utSelectAll">Select all</button>
+        <button type="button" class="ut-linkbtn" id="utClear">Clear</button>
+        <button type="button" class="ut-done" id="utDone">Done</button>
+      </span>
+    </div>
+    <p class="ut-sub" id="utSub"></p>
+    <div class="ut-list" id="utList"></div>
+  </div>
+</div>
 
 <div class="page">
   <div class="layout" id="layout">
@@ -1018,23 +1308,6 @@ function stripSubject(){
   if (state.filters.subject) return subjectById(state.filters.subject) || null;
   return null;
 }
-let openPanel = null; /* "units" | "topics" | null — survives render() rebuilds */
-function positionPanel(btn, panel){
-  if (!btn || !panel) return;
-  const r = btn.getBoundingClientRect();
-  panel.style.top = (r.bottom + 6) + "px";
-  panel.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 320)) + "px";
-}
-function syncPanelVisibility(){
-  const ub = document.getElementById("fUnitsBtn"), tb = document.getElementById("fTopicsBtn"),
-        up = document.getElementById("fUnitsPanel"), tp = document.getElementById("fTopicsPanel");
-  if (up) up.hidden = openPanel !== "units";
-  if (tp) tp.hidden = openPanel !== "topics";
-  if (ub) ub.setAttribute("aria-expanded", openPanel === "units" ? "true" : "false");
-  if (tb) tb.setAttribute("aria-expanded", openPanel === "topics" ? "true" : "false");
-  if (openPanel === "units") positionPanel(ub, up);
-  if (openPanel === "topics") positionPanel(tb, tp);
-}
 /* ---------- natural unit/subunit ordering ----------
    Hierarchy order, not lexicographic: units ascending (1,2,...10 numeric;
    A,B,C,D,E themes; letter+number units like B4<B10 via natural segments),
@@ -1091,6 +1364,117 @@ function compareUnits(a, b){
   return a < b ? -1 : (a > b ? 1 : 0);
 }
 function naturalUnitGroupKey(code){ return topicSortParts(code).unitSeg; }
+/* Combined Units & topics picker: topics[] is the exact selection (source
+   of truth); units[] stays synced only when the selection is exactly a
+   union of whole units (matchesFilters unchanged). Legacy units-only state
+   expands into topics[] on first sync. Ordering uses the natural
+   comparators above (compareTopicCodes/compareUnits/segCmp). */
+let utOpen = false;
+let utBuiltFor = "";
+function utVisibleTopics(subj){
+  return visibleTopics(subj, levelOf(subj)).slice().sort((a,b)=>compareTopicCodes(a.code, b.code));
+}
+function utDeriveUnits(sel, vis){
+  const selSet = new Set(sel);
+  const units = [...new Set(vis.map(unitOf))];
+  const full = units.filter(u=>vis.filter(t=>unitOf(t)===u).every(t=>selSet.has(t.code)));
+  const unionLen = vis.filter(t=>full.includes(unitOf(t))).length;
+  return (sel.length && unionLen === sel.length && sel.every(c=>vis.some(t=>t.code===c))) ? full.slice().sort(compareUnits) : [];
+}
+function utSyncState(subj, vis){
+  if (!subj) return;
+  if (!state.filters.topics.length && state.filters.units.length){
+    state.filters.topics = vis.filter(t=>state.filters.units.includes(unitOf(t))).map(t=>t.code);
+  }
+  state.filters.topics.sort(compareTopicCodes);
+  state.filters.units = utDeriveUnits(state.filters.topics, vis);
+}
+function utSummary(subj, vis){
+  const sel = state.filters.topics;
+  if (!sel.length) return "All";
+  const visCodes = vis.map(t=>t.code);
+  if (sel.length === visCodes.length && sel.every(c=>visCodes.includes(c))) return "All";
+  const full = utDeriveUnits(sel, vis);
+  if (full.length) return full.length === 1 ? "Unit " + full[0] : "Units " + full.join(", ");
+  const sorted = sel.slice().sort(compareTopicCodes);
+  return sorted.length <= 2 ? sorted.join(", ") : sorted[0] + ", " + sorted[1] + "…";
+}
+function utRefreshPopupBits(subj, vis){
+  if (!subj) return;
+  const sel = new Set(state.filters.topics);
+  const byUnit = {};
+  vis.forEach(t=>{
+    const u = naturalUnitGroupKey(t.code);
+    byUnit[u] = byUnit[u] || {n:0, total:0, q:0};
+    byUnit[u].total++; byUnit[u].q += t.total;
+    if (sel.has(t.code)) byUnit[u].n++;
+  });
+  document.querySelectorAll(".ut-unitcheck").forEach(cb=>{
+    const u = cb.getAttribute("data-unit"), b = byUnit[u];
+    if (!b) return;
+    cb.checked = (b.n > 0 && b.n === b.total);
+    cb.indeterminate = (b.n > 0 && b.n < b.total);
+    const row = cb.closest(".ut-unitrow");
+    const cnt = row ? row.querySelector(".ut-ucount") : null;
+    if (cnt) cnt.textContent = b.n + "/" + b.total + " topics · " + b.q + " q";
+  });
+  document.querySelectorAll(".ut-topiccheck").forEach(cb=>{
+    cb.checked = sel.has(cb.getAttribute("data-topic"));
+  });
+  const cntEl = document.getElementById("utCount");
+  if (cntEl) cntEl.textContent = sel.size + (sel.size === 1 ? " topic selected" : " topics selected");
+}
+function utBuildPopup(subj, vis){
+  const list = document.getElementById("utList");
+  if (!list) return;
+  const sub = document.getElementById("utSub");
+  if (sub) sub.textContent = subj ? subj.name : "";
+  if (!subj || !vis.length){
+    list.innerHTML = '<p class="noresults" style="padding:8px 4px">Select a subject first</p>';
+    utBuiltFor = "";
+    return;
+  }
+  const sel = new Set(state.filters.topics);
+  const groupKeys = [...new Set(vis.map(t=>naturalUnitGroupKey(t.code)))].sort(segCmp);
+  list.innerHTML = groupKeys.map(gk=>{
+    const ts = vis.filter(t=>naturalUnitGroupKey(t.code)===gk);
+    let h = '<section class="ut-unit"><label class="ut-unitrow"><input type="checkbox" class="ut-unitcheck" data-unit="' + esc(gk) + '"><span class="ut-uname">Unit ' + esc(gk) + '</span><span class="ut-ucount"></span></label>';
+    h += ts.map(t=>'<label class="ut-topicrow"><input type="checkbox" class="ut-topiccheck" data-topic="' + esc(t.code) + '"'+(sel.has(t.code) ? " checked" : "")+'><span class="ut-tcode">' + esc(t.code) + '</span><span class="ut-ttitle">' + esc(t.title) + '</span><span class="ut-tcount">' + t.total + ' q</span></label>').join("");
+    return h + "</section>";
+  }).join("");
+  utBuiltFor = subj.id + "|" + levelOf(subj);
+  utRefreshPopupBits(subj, vis);
+}
+function utOpenPopup(){
+  const subj = stripSubject();
+  if (!subj) return;
+  const vis = utVisibleTopics(subj);
+  utSyncState(subj, vis);
+  utBuildPopup(subj, vis);
+  utOpen = true;
+  const bd = document.getElementById("utBackdrop");
+  if (bd) bd.hidden = false;
+  const btn = document.getElementById("fUTBtn");
+  if (btn) btn.setAttribute("aria-expanded", "true");
+  const done = document.getElementById("utDone");
+  if (done) done.focus();
+}
+function utClosePopup(){
+  utOpen = false;
+  const bd = document.getElementById("utBackdrop");
+  if (bd) bd.hidden = true;
+  const btn = document.getElementById("fUTBtn");
+  if (btn){ btn.setAttribute("aria-expanded", "false"); btn.focus(); }
+}
+function utApplyTick(){
+  const subj = stripSubject();
+  if (!subj) return;
+  const vis = utVisibleTopics(subj);
+  utSyncState(subj, vis);
+  saveState();
+  if (utOpen) utRefreshPopupBits(subj, vis);
+  render();
+}
 function updateFindStrip(){
   /* Central strip sync — called at the end of EVERY render(), so selects,
      checkbox panels and the global search always reflect state.filters /
@@ -1103,39 +1487,18 @@ function updateFindStrip(){
   const subj = stripSubject();
   fS.innerHTML = '<option value="">All subjects</option>' + SUBJECTS.filter(s=>s.hasData)
     .map(s=>'<option value="'+s.id+'"'+(subj && subj.id===s.id ? " selected" : "")+'>'+esc(s.name)+'</option>').join("");
-  const visTopics = subj ? visibleTopics(subj, levelOf(subj)) : [];
-  const unitList = [...new Set(visTopics.map(unitOf))].sort(compareUnits);
-  const uBtn = document.getElementById("fUnitsBtn"), tBtn = document.getElementById("fTopicsBtn"),
-        uPanel = document.getElementById("fUnitsPanel"), tPanel = document.getElementById("fTopicsPanel");
-  if (uPanel && tPanel){
-    if (subj){
-      uPanel.innerHTML = unitList.map(u=>{
-        const c = visTopics.filter(t=>unitOf(t)===u).reduce((a,t)=>a+t.total,0);
-        return '<label><input type="checkbox" class="fcheck" data-kind="unit" value="'+esc(u)+'"'+(state.filters.units.includes(u)?" checked":"")+'><span>Unit '+esc(u)+' <span style="color:var(--dim)">· '+c+' q</span></span></label>';
-      }).join("") || '<p class="noresults" style="padding:4px 0">No units</p>';
-      let th = "";
-      const groupKeys = [...new Set(visTopics.map(t=>naturalUnitGroupKey(t.code)))].sort(segCmp);
-      groupKeys.forEach(gk=>{
-        th += '<div class="fgroup">Unit '+esc(gk)+'</div>';
-        visTopics.filter(t=>naturalUnitGroupKey(t.code)===gk).sort((x,y)=>compareTopicCodes(x.code,y.code)).forEach(t=>{
-          th += '<label><input type="checkbox" class="fcheck" data-kind="topic" value="'+esc(t.code)+'"'+(state.filters.topics.includes(t.code)?" checked":"")+'><span><b style="font-weight:400;color:var(--accent)">'+esc(t.code)+'</b> '+esc(t.title)+' <span style="color:var(--dim)">· '+t.total+' q</span></span></label>';
-        });
-      });
-      tPanel.innerHTML = th || '<p class="noresults" style="padding:4px 0">No topics</p>';
-    } else {
-      uPanel.innerHTML = '<p class="noresults" style="padding:4px 0">Select a subject first</p>';
-      tPanel.innerHTML = '<p class="noresults" style="padding:4px 0">Select a subject first</p>';
-    }
+  const visTopics = subj ? utVisibleTopics(subj) : [];
+  if (subj) utSyncState(subj, visTopics);
+  const utBtn = document.getElementById("fUTBtn");
+  if (utBtn){
+    utBtn.disabled = !subj;
+    utBtn.textContent = subj ? utSummary(subj, visTopics) : "All";
+    utBtn.setAttribute("aria-expanded", utOpen ? "true" : "false");
   }
-  if (uBtn){
-    uBtn.disabled = !subj;
-    uBtn.textContent = !state.filters.units.length ? "All units" : (state.filters.units.length === 1 ? "Unit "+state.filters.units[0] : state.filters.units.length+" units");
+  if (utOpen && subj){
+    if (utBuiltFor !== subj.id + "|" + levelOf(subj)) utBuildPopup(subj, visTopics);
+    else utRefreshPopupBits(subj, visTopics);
   }
-  if (tBtn){
-    tBtn.disabled = !subj;
-    tBtn.textContent = !state.filters.topics.length ? "All topics" : (state.filters.topics.length === 1 ? state.filters.topics[0] : state.filters.topics.length+" topics");
-  }
-  syncPanelVisibility();
   fL.value = state.filters.level || "";
   fP.value = state.filters.paper || "";
   fD.value = state.filters.diff || "";
@@ -1338,7 +1701,7 @@ function renderSubject(subjectId){
   const activeLabels = activeFilterLabels();
 
   let html = '<div class="view-enter">'
-    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> <span class="here">Group '+g.n+' · '+esc(g.name)+'</span></p>'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">›</span> <span class="here">Group '+g.n+' · '+esc(g.name)+'</span></p>'
     + '<p class="eyebrow">Group '+g.n+'<span class="sep">·</span>'+esc(g.name)+'</p>'
     + '<h2>'+esc(subject.name)+(subject.sub?(' <em>— '+esc(subject.sub)+'</em>'):'')+'</h2>'
     + '<p class="lede">'+(filterActive
@@ -1411,8 +1774,8 @@ function renderSubjectQuestions(subjectId){
   const g = GROUPS[subject.group];
 
   let html = '<div class="view-enter">'
-    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> '
-    + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">/</span> <span class="here">Matching questions</span></p>'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">›</span> '
+    + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">›</span> <span class="here">Matching questions</span></p>'
     + '<p class="eyebrow">Group '+g.n+'<span class="sep">·</span>'+esc(g.name)+'<span class="sep">·</span>'+esc(level)+'</p>'
     + '<h2>Matching <em>questions</em></h2>'
     + '<p class="lede">'+list.length+' shown · '+esc(level)+'</p>'
@@ -1431,8 +1794,8 @@ function renderSubjectQuestions(subjectId){
 /* ---------- Screen 3: question list ---------- */
 function statusOf(q){
   const s = qStatus(q);
-  if (s==="got") return {cls:"got", glyph:"✓", word:"got it right"};
-  if (s==="missed") return {cls:"missed", glyph:"✗", word:"got it wrong"};
+  if (s==="got") return {cls:"got", glyph:'<svg class="ux-ic" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="2.5 8.5 6 12 13.5 3.5"/></svg>', word:"got it right"};
+  if (s==="missed") return {cls:"missed", glyph:'<svg class="ux-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5"/></svg>', word:"got it wrong"};
   if (s==="partly") return {cls:"", glyph:"◐", word:"partly marked"};
   return {cls:"", glyph:"—", word:"not yet"};
 }
@@ -1447,8 +1810,8 @@ function renderTopic(subjectId, topicCode){
   const activeLabels = activeFilterLabels();
 
   let html = '<div class="view-enter">'
-    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> '
-    + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">/</span> <span class="here">'+esc(topic.code)+' · '+esc(topic.title)+'</span></p>'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">›</span> '
+    + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">›</span> <span class="here">'+esc(topic.code)+' · '+esc(topic.title)+'</span></p>'
     + '<p class="eyebrow">Topic '+esc(topic.code)+'<span class="sep">·</span>'+esc(level)+'</p>'
     + '<h2>'+esc(topic.title)+'</h2>'
     + '<p class="lede">'+list.length+' of '+allInTopic.length+' shown · '+topic.total+' questions · '+st.attempted+' answered · '+st.secure+' right · '+st.missed+' wrong</p>'
@@ -1718,9 +2081,9 @@ function renderPractice(qid){
   }
 
   let html = '<div class="view-enter">'
-    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> '
-    + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">/</span> '
-    + '<button type="button" data-goto="topic" data-subject="'+subject.id+'" data-topic="'+esc(q.topic)+'">'+esc(q.topic)+'</button> <span aria-hidden="true">/</span> <span class="here">Practice</span></p>'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">›</span> '
+    + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">›</span> '
+    + '<button type="button" data-goto="topic" data-subject="'+subject.id+'" data-topic="'+esc(q.topic)+'">'+esc(q.topic)+'</button> <span aria-hidden="true">›</span> <span class="here">Practice</span></p>'
     + '<div class="practice-head">'
     + '<p class="eyebrow">'+esc(q.prov)+'<span class="sep">·</span>'+esc(q.total)+' marks'+(q.level?('<span class="sep">·</span>'+esc(q.level)):'')+'<span class="sep">·</span>'+esc(paperLabel(q))+'<span class="sep">·</span>'+esc(qtypeOf(q))+'<span class="sep">·</span>'+esc(diffLabel(diffOf(q)))+'</p>'
     + '<p class="eyebrow" style="margin-top:-8px">'+esc(aoOf(q).join(" · "))+'</p>'
@@ -1746,7 +2109,7 @@ function renderPractice(qid){
       + '<div><p class="ptext">'+text+'</p>'
       + (marks ? '<span class="pmarks" style="margin-left:0;display:inline-block;margin-top:4px">['+marks+' mark'+(marks>1?"s":"")+']</span><br>' : '')
       + figuresHTML(partAssets[normPartKey(label)] || [], q)
-      + '<label class="pworklabel" for="work-'+pi+'"><span>Working</span><span class="savednote">'+(savedVal?"Saved ✓":"")+'</span></label>'
+      + '<label class="pworklabel" for="work-'+pi+'"><span>Working</span><span class="savednote">'+(savedVal?'Saved <svg class="ux-ic" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="2.5 8.5 6 12 13.5 3.5"/></svg>':"")+'</span></label>'
       + '<textarea class="pwork" id="work-'+pi+'" data-qid="'+q.id+'" data-part="'+pi+'" rows="3" placeholder="Answer for '+esc(label)+'">'+esc(savedVal)+'</textarea>';
     if (scheme.length){
       html += '<button type="button" class="keybtn" data-key="'+pi+'" data-qid="'+q.id+'" aria-expanded="'+(!!revealed[pi])+'">'
@@ -1758,8 +2121,8 @@ function renderPractice(qid){
       html += '</ol>' + figuresHTML(schemeAssets, q) + '</div>';
     }
     html += '<div class="partmark" role="group" aria-label="Mark part '+esc(label)+'">'
-      + '<button type="button" class="textbtn" data-selfmark="got" data-part="'+pi+'" data-qid="'+q.id+'" aria-pressed="'+(pm==="got")+'">Got it right<span class="glyph">✓</span></button>'
-      + '<button type="button" class="textbtn" data-selfmark="missed" data-part="'+pi+'" data-qid="'+q.id+'" aria-pressed="'+(pm==="missed")+'">Got it wrong<span class="glyph">✗</span></button>'
+      + '<button type="button" class="textbtn" data-selfmark="got" data-part="'+pi+'" data-qid="'+q.id+'" aria-pressed="'+(pm==="got")+'">Got it right<svg class="ux-ic" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="2.5 8.5 6 12 13.5 3.5"/></svg></button>'
+      + '<button type="button" class="textbtn" data-selfmark="missed" data-part="'+pi+'" data-qid="'+q.id+'" aria-pressed="'+(pm==="missed")+'">Got it wrong<svg class="ux-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5"/></svg></button>'
       + '</div></div></div>';
   });
 
@@ -1767,8 +2130,8 @@ function renderPractice(qid){
     + '<button type="button" class="textbtn bmbtn" style="margin-left:0" data-bookmark="'+q.id+'" aria-pressed="'+bm+'">'+(bm?"★ Bookmarked":"☆ Bookmark")+'</button>'
     + '</div>'
     + '<p class="statusline" id="statusLine" aria-live="polite">'
-    + (overall==="got" ? '<span class="got">✓</span> All parts: got it right'
-      : overall==="missed" ? '✗ '+partsGot+' right · '+partsMissed+' wrong'
+    + (overall==="got" ? '<span class="got"><svg class="ux-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="2.5 8.5 6 12 13.5 3.5"/></svg></span> All parts: got it right'
+      : overall==="missed" ? '<svg class="ux-ic" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5"/></svg> '+partsGot+' right · '+partsMissed+' wrong' 
       : overall==="partly" ? '◐ '+partsGot+' right · '+partsMissed+' wrong'
       : 'Not yet marked')
     + '</p>'
@@ -1859,7 +2222,7 @@ function renderProgress(){
         + '<span><span class="qprov">'+esc(r.q.prov)+' · <span class="tc">'+esc(r.q.topic)+'</span> · '+esc(r.subject.name)+'</span>'
         + '<span class="qstem">'+previewRich(r.q.parts[0]?r.q.parts[0][1]:"", 180)+'</span></span>'
         + '<span class="qmeta"><span class="marks">'+r.q.total+(r.q.total===1?' mark':' marks')+'</span><br>'
-        + (r.missed?'<span class="status missed">✗</span> got it wrong':'')+(r.missed&&r.bm?' · ':'')+(r.bm?'<span class="bmflag">★</span>':'')
+        + (r.missed?'<span class="status missed"><svg class="ux-ic" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5"/></svg></span> got it wrong':'')+(r.missed&&r.bm?' · ':'')+(r.bm?'<span class="bmflag">★</span>':'')
         + '</span></button></li>';
     }
     html += '</ul>';
@@ -1878,7 +2241,7 @@ function marginSet(){
 function renderSet(){
   const entries = Object.keys(state.set);
   let html = '<div class="view-enter">'
-    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> <span class="here">Your set</span></p>'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">›</span> <span class="here">Your set</span></p>'
     + '<p class="eyebrow">Your set<span class="sep">·</span>Subject combination</p>'
     + '<h2>Your set</h2>'
     + '<p class="lede">'+entries.length+' subject'+(entries.length===1?'':'s')+'</p>';
@@ -1900,7 +2263,7 @@ function renderSet(){
         + '<span class="setlevels" role="group" aria-label="Level for '+esc(s.name)+'">'
         + s.levels.map(lv=>'<button type="button" data-setlevel="'+esc(lv)+'" data-subject="'+s.id+'" aria-pressed="'+(inSet && state.set[s.id]===lv)+'">'+esc(lv)+'</button>').join("")
         + '</span>'
-        + '<button type="button" class="settoggle" data-settoggle="'+s.id+'" aria-pressed="'+inSet+'" style="margin-left:18px">'+(inSet?"✓ In your set":"+ Add")+'</button>'
+        + '<button type="button" class="settoggle" data-settoggle="'+s.id+'" aria-pressed="'+inSet+'" style="margin-left:18px">'+(inSet?'<svg class="ux-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="2.5 8.5 6 12 13.5 3.5"/></svg> In your set':"+ Add")+'</button>'
         + '</div></li>';
     }
     html += '</ul></section>';
@@ -1926,15 +2289,15 @@ function renderBooklet(subjectId){
   const b = subject ? QB.booklets[subject.id] : null;
   if (!subject){ go("#/"); return; }
   if (!b){
-    view.innerHTML = '<div class="view-enter"><p class="crumbs"><button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">/</span> <span class="here">Formula booklet</span></p>'
+    view.innerHTML = '<div class="view-enter"><p class="crumbs"><button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">›</span> <span class="here">Formula booklet</span></p>'
       + '<h2>Formula booklet</h2><p class="lede">No booklet for '+esc(subject.name)+'.</p></div>';
     marginEl.innerHTML = marginBooklet(subject);
     layoutEl.classList.remove("single");
     return;
   }
   let html = '<div class="view-enter">'
-    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> '
-    + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">/</span> <span class="here">Formula booklet</span></p>'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">›</span> '
+    + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">›</span> <span class="here">Formula booklet</span></p>'
     + '<p class="eyebrow">'+esc(b.title)+'</p>'
     + '<h2>'+esc(subject.name)+' <em>— '+esc(b.intro.split("— ")[1] || b.intro)+'</em></h2>';
   b.sections.forEach((sec, si)=>{
@@ -2200,11 +2563,11 @@ async function renderSearchPrebuilt(qraw, interp, shownCount){
   const freeChip = interp.freeTokens.length ? [{kind:"text", label:"'"+interp.freeRaw+"'", raw:interp.freeRaw}] : [];
   const allChips = interp.chips.concat(freeChip);
   let html = '<div class="view-enter">'
-    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> <span class="here">Search</span></p>'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">›</span> <span class="here">Search</span></p>'
     + '<p class="eyebrow">Search</p>'
     + '<h2>Results for <em>“'+esc(qraw)+'”</em></h2>'
     + '<p class="lede">'+allScored.length+' matches of '+scopeIds.reduce(function(a,id){return a+(QB.searchIdx[id]?QB.searchIdx[id].meta.length:0);},0)+' shown'+(interp.freeTokens.length ? ' — exact phrase '+phraseCount+' · stemmed '+(allScored.length-phraseCount) : '')+'</p>'
-    + (allChips.length ? '<p class="filtersummary">Searching: '+allChips.map(c=>'<button type="button" class="chip" data-chipraw="'+esc(c.raw)+'" aria-label="Remove '+esc(c.label)+'">'+esc(c.label)+' ×</button>').join(" ") +'</p>' : '')
+    + (allChips.length ? '<p class="filtersummary">Searching: '+allChips.map(c=>'<button type="button" class="chip" data-chipraw="'+esc(c.raw)+'" aria-label="Remove '+esc(c.label)+'">'+esc(c.label)+' <svg class="ux-ic" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5"/></svg></button>').join(" ") +'</p>' : '')
     + (activeLabels.length ? '<p class="filtersummary">Finding: '+esc(activeLabels.join(" · "))+' — <button type="button" data-clear="all">clear finding</button></p>' : '')
     + '<ul class="qlist" style="margin-top:14px">';
   if (!allScored.length){
@@ -2297,11 +2660,11 @@ function renderSearchLegacy(qraw, interpIn, shownCount){
   const freeChip = interp.freeTokens.length ? [{kind:"text", label:"'"+interp.freeRaw+"'", raw:interp.freeRaw}] : [];
   const allChips = interp.chips.concat(freeChip);
   let html = '<div class="view-enter">'
-    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">/</span> <span class="here">Search</span></p>'
+    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">›</span> <span class="here">Search</span></p>'
     + '<p class="eyebrow">Search</p>'
     + '<h2>Results for <em>“'+esc(qraw)+'”</em></h2>'
     + '<p class="lede">'+scored.length+' matches of '+searchable+' shown'+(interp.freeTokens.length ? ' — exact phrase '+phraseCount+' · stemmed '+(scored.length-phraseCount) : '')+'</p>'
-    + (allChips.length ? '<p class="filtersummary">Searching: '+allChips.map(c=>'<button type="button" class="chip" data-chipraw="'+esc(c.raw)+'" aria-label="Remove '+esc(c.label)+'">'+esc(c.label)+' ×</button>').join(" ") +'</p>' : '')
+    + (allChips.length ? '<p class="filtersummary">Searching: '+allChips.map(c=>'<button type="button" class="chip" data-chipraw="'+esc(c.raw)+'" aria-label="Remove '+esc(c.label)+'">'+esc(c.label)+' <svg class="ux-ic" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5"/></svg></button>').join(" ") +'</p>' : '')
     + (activeLabels.length ? '<p class="filtersummary">Finding: '+esc(activeLabels.join(" · "))+' — <button type="button" data-clear="all">clear finding</button></p>' : '')
     + '<ul class="qlist" style="margin-top:14px">';
   if (!scored.length){
@@ -2407,9 +2770,11 @@ function clearFinding(which){
   saveState();
 }
 document.addEventListener("click", (e)=>{
-  if (e.target.closest("#fUnitsBtn")){ openPanel = openPanel === "units" ? null : "units"; syncPanelVisibility(); return; }
-  if (e.target.closest("#fTopicsBtn")){ openPanel = openPanel === "topics" ? null : "topics"; syncPanelVisibility(); return; }
-  if (openPanel && !e.target.closest("#fUnitsWrap") && !e.target.closest("#fTopicsWrap")){ openPanel = null; syncPanelVisibility(); }
+  if (e.target.closest("#fUTBtn")){ if (utOpen) utClosePopup(); else utOpenPopup(); return; }
+  if (e.target.closest("#utSelectAll")){ const s0 = stripSubject(); if (s0){ state.filters.topics = utVisibleTopics(s0).map(t=>t.code); utApplyTick(); } return; }
+  if (e.target.closest("#utClear")){ state.filters.topics = []; utApplyTick(); return; }
+  if (e.target.closest("#utDone")){ utClosePopup(); return; }
+  if (e.target.id === "utBackdrop"){ utClosePopup(); return; }
   if (e.target.closest("#themeBtn")){ toggleTheme(); return; }
   if (e.target.closest("#clearFilters")){ clearFinding("all"); render(); return; }
   const t = e.target.closest("[data-goto],[data-nav],[data-level],[data-key],[data-selfmark],[data-bookmark],[data-settoggle],[data-setlevel],[data-clearset],[data-clear]");
@@ -2501,19 +2866,30 @@ document.addEventListener("click", (e)=>{
 /* finding-strip selects */
 document.addEventListener("change", (e)=>{
   const sel = e.target;
-  if (sel && sel.classList && sel.classList.contains("fcheck")){
-    const kind = sel.getAttribute("data-kind"), val = sel.value;
-    const arr = kind === "unit" ? state.filters.units : state.filters.topics;
-    const i = arr.indexOf(val);
-    if (sel.checked && i<0) arr.push(val); else if (!sel.checked && i>=0) arr.splice(i,1);
-    if (kind === "unit") arr.sort(compareUnits); else arr.sort(compareTopicCodes);
-    saveState(); render(); return;
+  if (sel && sel.classList && (sel.classList.contains("ut-topiccheck") || sel.classList.contains("ut-unitcheck"))){
+    const subj0 = stripSubject();
+    if (!subj0) return;
+    const vis0 = utVisibleTopics(subj0);
+    if (sel.classList.contains("ut-topiccheck")){
+      const code = sel.getAttribute("data-topic");
+      const arr = state.filters.topics, i = arr.indexOf(code);
+      if (sel.checked && i < 0) arr.push(code);
+      else if (!sel.checked && i >= 0) arr.splice(i, 1);
+    } else {
+      const codes = vis0.filter(t=>naturalUnitGroupKey(t.code) === sel.getAttribute("data-unit")).map(t=>t.code);
+      if (sel.checked) codes.forEach(c=>{ if (!state.filters.topics.includes(c)) state.filters.topics.push(c); });
+      else state.filters.topics = state.filters.topics.filter(c=>!codes.includes(c));
+    }
+    utApplyTick();
+    return;
   }
   if (!sel || !sel.id || sel.id.indexOf("f")!==0) return;
   const subj = stripSubject();
   if (sel.id==="fSubject"){
     state.filters.subject = sel.value; state.filters.units = []; state.filters.topics = [];
-    openPanel = null;
+    utOpen = false;
+    const bd0 = document.getElementById("utBackdrop");
+    if (bd0) bd0.hidden = true;
     saveState();
     if (sel.value) go("#/subject/"+sel.value); else go("#/");
     return;
@@ -2544,7 +2920,7 @@ document.addEventListener("input", (e)=>{
   workTimer = setTimeout(()=>{
     state.workParts[key] = el.value;
     saveState();
-    if (note) note.textContent = "Saved ✓";
+    if (note) note.innerHTML = 'Saved <svg class="ux-ic" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="2.5 8.5 6 12 13.5 3.5"/></svg>';
   }, 350);
 });
 
@@ -2585,7 +2961,7 @@ document.addEventListener("keydown", (e)=>{
     return;
   }
   if ((e.key==="d" || e.key==="D") && !typing){ toggleTheme(); return; }
-  if (e.key==="Escape" && openPanel){ openPanel = null; syncPanelVisibility(); return; }
+  if (e.key==="Escape" && utOpen){ utClosePopup(); return; }
   if (e.key==="Escape" && typing && el.id==="searchInput"){
     homeQuery=""; renderHome(); updateFindStrip();
     const i=document.getElementById("searchInput"); if (i) i.focus();
@@ -2607,6 +2983,36 @@ window.addEventListener("hashchange", render);
     return;
   }
   render();
+})();
+</script>
+<script>
+/* ux-v2 draft only: rust-tint any finding control that holds a value.
+   Presentation only — state itself is unchanged (syncFindingFilters). */
+(function(){
+  function sync(){
+    document.querySelectorAll(".fitem select").forEach(function(s){
+      var w = s.closest(".fitem"); if (w) w.classList.toggle("is-active", !!s.value);
+    });
+    var g = document.getElementById("gSearch");
+    if (g){ var gw = g.closest(".fitem"); if (gw) gw.classList.toggle("is-active", !!g.value); }
+    var utB = document.getElementById("fUTBtn");
+    if (utB){
+      var n = document.querySelectorAll('#utList input.ut-topiccheck:checked').length;
+      var active = n > 0;
+      try { active = active || !!(state.filters.topics.length || state.filters.units.length); } catch(e){}
+      var w = utB.closest(".fitem"); if (w) w.classList.toggle("is-active", active);
+    }
+  }
+  document.addEventListener("change", function(){ setTimeout(sync, 0); });
+  document.addEventListener("input", function(){ setTimeout(sync, 0); });
+  document.addEventListener("click", function(e){
+    if (e.target.closest && e.target.closest("#clearFilters")) setTimeout(sync, 0);
+  });
+  sync();
+  /* data loads async and rehydrates saved filters without firing change —
+     re-sync briefly until panels are populated, then stop. */
+  var tries = 0;
+  var iv = setInterval(function(){ sync(); if (++tries >= 10) clearInterval(iv); }, 400);
 })();
 </script>
 </body>

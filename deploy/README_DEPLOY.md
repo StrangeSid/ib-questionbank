@@ -155,3 +155,45 @@ summary and checkbox state use the same comparator
 Maths AA/Eco/Physics panel order headless and on deployment `9e2487c0`.
 Note: this deploy carries the parallel dark-lane palette already present in
 the working tree (evening ground #100d0b) — untouched by this change.
+
+## Run log 27 — 2026-12-13 topic titles + mapping merged (local only, NOT deployed)
+
+Backup: `data/master/questions.jsonl` →
+`data/backup-prefixed/pre-topicfix/questions.jsonl` (sha256 `3194c00c…`
+pre-merge). Lane titles consolidated (932 titles, 20 subjects, 0 conflicts)
+into tracked `site/tools/topic_titles.json` via
+`pipeline/topicfix-merge/consolidate_titles.py`; `convert_master.py` now
+looks up (subject, code) titles before the legacy unit-title/code
+fallbacks (including sibling-sequence derivation for English "Text N"
+codes), so no topic falls back to displaying its raw code.
+`pipeline/topicfix-merge/apply_topicfix.py` applied 4757 corrections
+vs backup — languages 6 (renumber), bm-psych 222, history 2010, sciences
+791, maths-cs-eco 430, ess-geo 431, dt-ds-sports 867 of 869 (2 already
+correct) — matched by id + subject + lane stem_sig, empty `topic_codes`
+only (languages renumber excepted), `topic_history` appended on change:
+0 unmatched/ambiguous/mismatched, reruns idempotent. Per-subject counts
+in `pipeline/topicfix-merge/SUMMARY.md` + `MERGE_LOG.md`.
+`remaining-review_corrections.jsonl` was ABSENT at apply time and is
+EXCLUDED from this merge (flagged in that SUMMARY); remaining empty
+topic_codes: 6848 → 2097, mostly sciences (Bio 607, Chem 836, Phys 634).
+
+Regenerated chunks (`convert_master.py` exit 0; 29834 questions ==
+master per subject) and search indexes (`build_search_index.py`,
+TeX-strip retained; largest chemistry 4,182,765 bytes), `validate_site.py`
+RESULT OK. Restaged `site/` → `deploy/staging/` only — NOT deployed.
+Verified locally against staging served on port 8145: English, BM,
+Psychology, History, Physics and CS topic lists show human titles
+(History: 99 topics, 2 unmapped left; mapped History practice heading
+human); searches "Cold War" (History), "Asymmetric information" (Eco),
+"Advertisement" (English) return sensible top hits; gibberish search
+graceful (~508 ms). Screenshots (local, not committed):
+`/tmp/topicfix-{english-a,bm,psychology,history,physics,cs}-topics.png`,
+`/tmp/topicfix-history-practice.png`.
+
+Committed locally only (tooling + this log; the ux-v2 `site/index.html`
+port committed exactly as prepared):
+- `feat: topic titles and unmapped mapping for all subjects`
+- `feat: port ux-v2 controls to Question Book`
+NOT pushed and NOT deployed. To publish after approval:
+`git push origin main`, then
+`cd deploy && npx wrangler pages deploy staging --project-name ib-questionbook --branch main`.
