@@ -1,0 +1,1079 @@
+# Remaining-review — SUMMARY
+
+Lane scope: reviewed every still-unmapped record after applying ALL lanes' corrections in-memory
+(id+stem_sig matching exactly as each lane defines stem_sig; see pipeline/topicfix/remaining-review/review_remaining.py),
+read stem+parts (+markscheme where in record) for each, assigned where justified, left unmapped where honest.
+Audit of existing multi-code assignments included. No master/site/other-lane files modified.
+
+## Method (sciences)
+- Remaining sciences records (2,077) were read in batches (stem+parts excerpts with keyword + Naive-Bayes
+  proposals trained on the mapped corpus, SL filtered from HL-only codes). Manual adjudications are in
+  pipeline/topicfix/remaining-review/_overrides.jsonl (id, codes|EMPTY, confidence, basis).
+- Default rule where no manual override: keyword top code if score>=3 and margin>=1 over runner-up,
+  else Naive-Bayes top code. Confidence 'med' when keyword rule fired or keyword and NB tops agree, else 'low'.
+- HL-only codes were NEVER given to SL P1/P2 records (left unmapped, e.g. Biology C2.1 melatonin SL P1,
+  A3.2 classification SL P1). Exception documented: SL-labelled Paper 3 option records whose content is
+  demonstrably HL option material (relativity A.5, rigid-body A.4, thermodynamics B.4, NMR D.4) WERE assigned
+  the HL code — the master 'course' field for P3 option papers is unreliable (same finding as SEHS lane).
+  Every such row basis says 'SL-labelled P3'. Merger: reject/accept this exception explicitly if policy differs.
+- Multi-code (max 3) only for (a) span: different parts/sub-questions examine different units, or
+  (b) undecidable-legit: question as posed legitimately covers both/all codes. Basis states type.
+
+## Counts: remaining unmapped BEFORE -> AFTER this lane
+| Subject | Before | After |
+|---|---|---|
+| Biology | 607 | 48 |
+| Business Management | 1 | 0 |
+| Chemistry | 836 | 110 |
+| History | 2 | 1 |
+| Physics | 634 | 95 |
+| Psychology | 15 | 15 |
+| Sports Exercise Health Science | 2 | 2 |
+
+Applied-correction matching per lane: {'bm-psych': 'rows=222 matched=222 unmatched_sig/id=0', 'ess-geo': 'rows=431 matched=431 unmatched_sig/id=0', 'dt-ds-sports': 'rows=869 matched=869 unmatched_sig/id=0', 'maths-cs-eco': 'rows=430 matched=430 unmatched_sig/id=0', 'history': 'rows=2010 matched=2010 unmatched_sig/id=0', 'sciences': 'rows=791 matched=791 unmatched_sig/id=0', 'languages': 'rows=6 matched=6 unmatched_sig/id=0'}
+Sciences lane INCLUDED (data/topicfix/sciences_corrections.jsonl present at start; its 2,077-record residual is the bulk below).
+
+## New assignments in remaining-review_corrections.jsonl
+Rows total: 1839 (1826 new assignments for previously-unmapped records + 13 audit revisions appended last).
+New-assignment rows by code-count: {1: 1687, 2: 118, 3: 21}
+Orphan manual overrides (id not in remaining set, ignored): none
+
+### Multi-code assignments (new) with rationale
+- `PESTLE-BIOLEG-16N.2.HL.TZ0.4` [Biology] ['D4.1', 'A4.1'] (med) — remaining-review manual read MULTI span: parts on variation contributing to evolution by natural selection (D4.1) and speciation requirement (A4.1) examine different units
+- `PESTLE-BIOLEG-16N.2.SL.TZ0.6` [Biology] ['B3.2', 'B3.1'] (med) — remaining-review manual read MULTI span: capillary exchange + artery/vein structure (B3.2) vs part on alveoli (B3.1)
+- `PESTLE-BIOLEG-16N.2.HL.TZ0.7` [Biology] ['B3.2', 'D3.1', 'D1.1'] (med) — remaining-review manual read MULTI span: translocation in vascular plants (B3.2), sexual reproduction processes (D3.1), DNA replication (D1.1) - three parts, three units
+- `PESTLE-BIOLEG-16N.2.HL.TZ0.8` [Biology] ['C1.3', 'C4.2'] (med) — remaining-review manual read MULTI span: light to chemical energy conversion (C1.3 photosynthesis) vs energy flow through ecosystems (C4.2)
+- `PESTLE-BIOLEG-17M.2.HL.TZ1.4` [Biology] ['C4.2', 'B3.2'] (med) — remaining-review manual read MULTI span: characteristics of ecosystems (C4.2) vs phloem active transport + transpiration replacement (B3.2)
+- `PESTLE-BIOLEG-17M.3.SL.TZ2.10` [Biology] ['B1.1', 'D1.3'] (med) — remaining-review manual read MULTI span: amylopectin cross-linking/gel formation and high-amylopectin advantage (B1.1 carbohydrates) vs GM Amflora approval/withdrawal (D1.3)
+- `PESTLE-BIOLEG-17M.3.HL.TZ1.14` [Biology] ['A3.1', 'C4.2'] (low) — remaining-review manual read MULTI span: define indicator species (A3.1 diversity monitoring) vs biomagnification + open/closed island ecosystems (C4.2)
+- `PESTLE-BIOLEG-17M.3.HL.TZ2.19` [Biology] ['B3.2', 'D3.3'] (med) — remaining-review manual read MULTI span: ECG/QRS/ventricular fibrillation heart events (B3.2) framed by blood potassium homeostasis in anorexia/kidney failure (D3.3)
+- `PESTLE-BIOLEG-17N.2.SL.TZ0.02` [Biology] ['A2.2', 'D1.3'] (low) — remaining-review manual read MULTI span (SL): electron vs light microscope resolution for virus particles (A2.2) and plasmid applications in biotechnology (D1.3); virus/antibiotics part is A2.3 HL-only, unavailable to SL
+- `PESTLE-BIOLEG-17N.2.HL.TZ0.05` [Biology] ['D2.1', 'D3.2'] (med) — remaining-review manual read MULTI span: crossing over in meiosis (D2.1) vs linked genes deviating from Mendel inheritance pattern (D3.2)
+- `PESTLE-BIOLEG-17N.2.SL.TZ0.06` [Biology] ['A2.1', 'D3.1'] (med) — remaining-review manual read MULTI span: endosymbiotic origin of eukaryotic cells (A2.1) vs menstrual cycle hormones + natural cloning (D3.1)
+- `PESTLE-BIOLEG-17N.2.HL.TZ0.07` [Biology] ['B1.2', 'D1.2', 'D3.3'] (med) — remaining-review REVISED (supersedes earlier B3.2 line): peptide bond condensation (B1.2), transcription vs translation (D1.2), insect nitrogenous excretion (D3.3) - mapped corpus twin BIO-HL-2017-11-TZ0-P2-Q07 carries e
+- `PESTLE-BIOLEG-17N.2.SL.TZ0.07` [Biology] ['A2.2', 'C1.3', 'C4.2'] (med) — remaining-review manual read MULTI span: palisade vs pancreatic cell structures (A2.2), photosynthesis process (C1.3), peat formation (C4.2)
+- `PESTLE-BIOLEG-17N.2.HL.TZ0.08` [Biology] ['D3.1', 'B3.2'] (med) — remaining-review manual read MULTI span: internal seed structure (D3.1 reproduction) vs water uptake and transport by plants (B3.2)
+- `PESTLE-BIOLEG-17N.3.HL.TZ0.03` [Biology] ['A1.2', 'D2.2'] (low) — remaining-review manual read MULTI span: DNA hereditary material functions of nucleic acids (A1.2) vs other functions of non-coding sequences incl regulation (D2.2) [duplicate-id guard: this PESTLE id also appears in ove
+- `PESTLE-BIOLEG-17N.3.HL.TZ0.04` [Biology] ['A1.2', 'D2.2'] (low) — remaining-review manual read MULTI span: Hershey-Chase evidence DNA is hereditary material (A1.2) vs functions of non-coding DNA sequences incl regulation (D2.2)
+- `PESTLE-BIOLEG-17N.3.SL.TZ0.13` [Biology] ['C4.1', 'C4.2'] (med) — remaining-review manual read MULTI span: predator effects on mussel population (C4.1) vs construct food web of interacting species (C4.2)
+- `PESTLE-BIOLEG-18M.3.HL.TZ1.4` [Biology] ['D3.1', 'C2.2'] (med) — remaining-review manual read MULTI span: neurulation next stage + spina bifida causes (D3.1) vs neural pruning process (C2.2)
+- `PESTLE-BIOLEG-18M.3.SL.TZ1.8` [Biology] ['C1.1', 'D1.3'] (low) — remaining-review manual read MULTI span: citric acid continuous fermentation yield/uses/batch-vs-continuous (C1.1) vs pathway engineering of production organism (D1.3)
+- `PESTLE-BIOLEG-18M.3.SL.TZ2.8` [Biology] ['C1.1', 'A2.2'] (low) — remaining-review manual read MULTI span: vinegar fermentation by Acetobacter (C1.1) vs Gram-stain prediction for Gram-negative cell envelope (A2.2)
+- `PESTLE-BIOLEG-18M.3.HL.TZ1.9` [Biology] ['C1.1', 'A2.2'] (med) — remaining-review manual read MULTI span: anaerobic fermenter fuel/variables/microorganism activity factors (C1.1) vs Gram-positive/negative cell wall layers diagram (A2.2)
+- `PESTLE-BIOLEG-18M.3.HL.TZ1.11` [Biology] ['A2.2', 'A4.2'] (med) — remaining-review manual read MULTI span: define biofilm + treatment difficulties for biofilm microorganisms (A2.2) vs named bacterium in bioremediation (A4.2)
+- `PESTLE-BIOLEG-18M.3.HL.TZ1.12` [Biology] ['D1.3', 'A3.2'] (low) — remaining-review manual read MULTI span: genome-sequenced model organism benefits for studying gene function (D1.3) vs BLAST establishing phylogenetic relationships (A3.2)
+- `PESTLE-BIOLEG-18M.3.HL.TZ1.14` [Biology] ['B4.2', 'C4.1'] (low) — remaining-review manual read MULTI span: keystone species characteristics (B4.2 niche/role) vs mutualism example (C4.1 species interactions)
+- `PESTLE-BIOLEG-18M.3.SL.TZ2.16` [Biology] ['C3.2', 'B3.2'] (med) — remaining-review manual read MULTI span: Vibrio cholerae infection and dehydration (C3.2) vs defibrillation for cardiac conditions (B3.2)
+- `PESTLE-BIOLEG-18M.3.HL.TZ1.17` [Biology] ['C4.1', 'A4.2'] (med) — remaining-review manual read MULTI span: reindeer population growth type/decline on island (C4.1) vs biogeographic factors making nature reserves effective (A4.2)
+- `PESTLE-BIOLEG-18M.3.HL.TZ1.19` [Biology] ['C3.1', 'C2.1'] (med) — remaining-review manual read MULTI span: vitamin importance in diet + gastric vs pancreatic juice (C3.1) vs steroid hormone mode of action (C2.1)
+- `PESTLE-BIOLEG-18N.2.HL.TZ0.3` [Biology] ['A1.2', 'D3.2'] (low) — remaining-review manual read MULTI span: gene vs short tandem repeat structure (A1.2) vs STR role in DNA profiling/inherited identification (D3.2)
+- `PESTLE-BIOLEG-18N.2.HL.TZ0.4` [Biology] ['C4.2', 'D4.3'] (med) — remaining-review manual read MULTI span: peat accumulation in boreal forest gaps (C4.2 nutrient/carbon stores) vs consequences of global temperature increase for boreal ecosystem (D4.3); dominant phylum naming is minor
+- `PESTLE-BIOLEG-18N.2.HL.TZ0.6` [Biology] ['B2.1', 'C1.2', 'B3.1'] (med) — remaining-review manual read MULTI span: active transport benefits in gut calcium absorption (B2.1), oxygen role in aerobic respiration (C1.2), gas exchange maintenance in respiratory system (B3.1)
+- `PESTLE-BIOLEG-18N.2.SL.TZ0.6` [Biology] ['D3.2', 'A4.1', 'C3.2'] (med) — remaining-review manual read MULTI span: red-green colour blindness inheritance (D3.2), adaptive radiation outline (A4.1), defence against pathogens (C3.2)
+- `PESTLE-BIOLEG-18N.2.HL.TZ0.7` [Biology] ['D3.2', 'A4.1'] (med) — remaining-review manual read MULTI span: colour blindness inheritance + causes of continuous variation (D3.2) vs how evolution occurs/rapid evolution factors (A4.1)
+- `PESTLE-BIOLEG-18N.2.HL.TZ0.8` [Biology] ['D4.2', 'D2.1', 'A4.1'] (low) — remaining-review manual read MULTI span: sustainability of natural vs agricultural ecosystems (D4.2), shoot apex roles in plant growth (D2.1 cell division/growth), polyploidy leading to speciation (A4.1)
+- `PESTLE-BIOLEG-18N.3.SL.TZ0.9` [Biology] ['B1.1', 'D1.3'] (med) — remaining-review manual read MULTI span: amylose vs amylopectin comparison + Amflora starch composition/use (B1.1) vs concerns about growing GM crop (D1.3)
+- `PESTLE-BIOLEG-19M.3.HL.TZ2.1` [Biology] ['A3.2', 'D3.1'] (low) — remaining-review manual read MULTI span: deduce plant phylum from flower drawing visible feature (A3.2) vs flower structure/bee relationship/fertilisation seeds (D3.1)
+- `PESTLE-BIOLEG-19M.3.HL.TZ1.9` [Biology] ['A2.2', 'C2.1', 'C3.2'] (low) — remaining-review manual read MULTI span (grab-bag P3 parts): antibiotic disc action/resistance on Bacillus (C3.2 treatment) + Gram-positive determination (A2.2) + biofilm quorum sensing part (C2.1, HL record)
+- `PESTLE-BIOLEG-19M.3.HL.TZ2.10` [Biology] ['C2.1', 'A2.2'] (med) — remaining-review manual read MULTI span: quorum sensing process in biofilm formation (C2.1) vs other antibiotic-resistance reason + environmental problems from biofilms (A2.2); HL record
+- `PESTLE-BIOLEG-19M.3.HL.TZ2.11` [Biology] ['D1.2', 'D1.3'] (low) — remaining-review manual read MULTI span: open reading frame determination/use in gene research (D1.2) vs gene knockout and BLASTn uses (D1.3 gene research techniques)
+- `PESTLE-BIOLEG-19M.3.SL.TZ1.11` [Biology] ['A3.1', 'C4.1'] (med) — remaining-review manual read MULTI span: greatest species richness depth on transect (A3.1) vs Zooxanthellae-coral relationship + depth as limiting factor (C4.1)
+- `PESTLE-BIOLEG-19M.3.SL.TZ1.15` [Biology] ['D3.3', 'B3.2'] (med) — remaining-review manual read MULTI span: vitamin D activation/osteomalacia + latitude falls relationship (D3.3 calcium homeostasis) vs ECG traces/T wave heart events (B3.2)
+- `PESTLE-BIOLEG-19M.3.HL.TZ1.17` [Biology] ['A4.2', 'B4.2'] (med) — remaining-review manual read MULTI span: grey squirrel alien distribution change reasons (A4.2 invasive species) vs niche overlap/competitive exclusion explanation (B4.2)
+- `PESTLE-BIOLEG-19M.3.HL.TZ1.21` [Biology] ['B3.2', 'B3.3'] (med) — remaining-review manual read MULTI span: pacemaker condition/how it works for heart rhythm (B3.2) vs intercalated junction + cardiac muscle cell structure propagating stimuli (B3.3)
+- `PESTLE-BIOLEG-19M.3.HL.TZ2.22` [Biology] ['B3.2', 'B3.3'] (med) — remaining-review manual read MULTI span: atrioventricular node function (B3.2) vs cardiac muscle cell structure enabling function (B3.3)
+- `PESTLE-BIOLEG-19N.2.HL.TZ0.8` [Biology] ['D3.1', 'D2.1', 'C4.2'] (med) — remaining-review manual read MULTI span: animal-pollinated flower drawing (D3.1), shoot apex growth (D2.1), ecosystem energy/inorganic nutrient movement (C4.2)
+- `PESTLE-BIOLEG-19N.3.HL.TZ0.9` [Biology] ['D1.2', 'D1.3'] (med) — remaining-review manual read MULTI span: DNA reading frames/ORF characteristics (D1.2) vs marker genes in genetic modification + physical gene introduction method (D1.3)
+- `PESTLE-BIOLEG-19N.3.HL.TZ0.12` [Biology] ['D1.3', 'C3.2'] (low) — remaining-review manual read MULTI span: biopharming application + viral vector gene therapy (D1.3) vs ELISA test principles (C3.2 antibody detection)
+- `PESTLE-BIOLEG-19N.3.HL.TZ0.14` [Biology] ['C4.2', 'B4.2'] (med) — remaining-review manual read MULTI span: feed conversion ratios sustainability + food web models of communities (C4.2) vs keystone species protection + niche concept (B4.2)
+- `PESTLE-BIOLEG-19N.3.SL.TZ0.14` [Biology] ['C4.2', 'A3.1'] (med) — remaining-review manual read MULTI span: radioisotope accumulation in top carnivore tuna (C4.2 bioaccumulation) vs indicator species monitoring environmental change (A3.1)
+- `PESTLE-BIOLEG-19N.3.HL.TZ0.15` [Biology] ['A4.2', 'C4.2', 'A3.1'] (low) — remaining-review manual read MULTI span: marine debris entanglement/ingestion impacts (A4.2), plastic biomagnification (C4.2), indicator species monitoring (A3.1)
+- `PESTLE-BIOLEG-19N.3.HL.TZ0.16` [Biology] ['A4.2', 'A3.1'] (low) — remaining-review manual read MULTI span: panda reserve in situ conservation/corridors/area shape-size (A4.2) vs Simpson reciprocal index meaning (A3.1)
+- `PESTLE-BIOLEG-20N.3.SL.TZ0.9` [Biology] ['A4.2', 'D1.3'] (med) — remaining-review manual read MULTI span: glyphosate/herbicide environmental impact evaluation from EIQ data (A4.2) vs Agrobacterium role introducing glyphosate resistance into soybean (D1.3)
+- `PESTLE-BIOLEG-20N.3.SL.TZ0.10` [Biology] ['D1.3', 'D1.2'] (med) — remaining-review manual read MULTI span: GFP marker gene function + electroporation gene insertion into plants (D1.3) vs open reading frame identification (D1.2)
+- `PESTLE-BIOLEG-20N.3.HL.TZ0.15` [Biology] ['A3.1', 'B4.2', 'C4.1'] (low) — remaining-review manual read MULTI span: sea urchin sampling method per area (A3.1), keystone otter effect on algae (B4.2), urchin grazing destroying kelp forests population effects (C4.1)
+- `PESTLE-BIOLEG-20N.3.HL.TZ0.23` [Biology] ['B3.2', 'B3.1', 'C3.2'] (med) — remaining-review manual read MULTI span: Bohr shift + CO2 transport in blood (B3.2) vs CO2 effect on ventilation (B3.1) vs haemoglobin breakdown from old red cells (C3.2 liver recycling)
+- `BM-HLSL-2025-05-TZ3-P1-Q07` [Business Management] ['4.5', '1.4'] (med) — remaining-review (undecidable-legit multi): single 8-mark part asks entry mode (acquisition specified) but stem bifurcates finance (how funded, 2m) vs entry-mode criteria (6m); entry choice genuinely covers both 4.5 inte
+- `PESTLE-CHMLEG-16N.2.HL.TZ0.4` [Chemistry] ['S1.3', 'R3.2'] (med) — remaining-review manual read MULTI span: emission/absorption lines + hydrogen spectrum convergence limit (S1.3) vs molten MgCl2 electrolysis half-equations (R3.2)
+- `PESTLE-CHMLEG-16N.2.SL.TZ0.4` [Chemistry] ['S1.2', 'S3.1'] (med) — remaining-review manual read MULTI span: Mg-26 nuclear notation + mass-spec relative atomic mass (S1.2) vs period 3 oxide acid-base trend (S3.1 periodic trends)
+- `PESTLE-CHMLEG-16N.2.HL.TZ0.5` [Chemistry] ['S2.2', 'R3.3'] (med) — remaining-review manual read MULTI span: sigma/pi bond formation diagrams and counts in propane/propene (S2.2) vs curly-arrow mechanism of HBr addition to propene (R3.3)
+- `PESTLE-CHMLEG-16N.3.SL.TZ0.6` [Chemistry] ['S2.4', 'S3.2'] (low) — remaining-review manual read MULTI span: phthalate plasticizer bonding/leaching reason (S2.4 intermolecular forces in materials) vs polymer repeating unit/atom economy/combustion parts (S3.2 polymers)
+- `PESTLE-CHMLEG-16N.3.HL.TZ0.8` [Chemistry] ['S2.4', 'S1.4'] (low) — remaining-review manual read MULTI span: X-ray diffraction/Bragg condition for chromium crystal layers (S2.4 materials structure) vs unit-cell moles calculation using Ar (S1.4 mole)
+- `PESTLE-CHMLEG-16N.3.SL.TZ0.10` [Chemistry] ['S3.2', 'R3.1'] (low) — remaining-review manual read MULTI span: amino-acid IUPAC naming/electrophoretic separation positions (S3.2) vs separation explained by protonation/charge at pH (R3.1)
+- `PESTLE-CHMLEG-16N.3.SL.TZ0.12` [Chemistry] ['R1.3', 'S3.2'] (med) — remaining-review manual read MULTI span: octane number vs alkane molecular structure (R1.3 fuels) vs catalytic reforming heptane to methylbenzene equation (S3.2 alkanes)
+- `PESTLE-CHMLEG-16N.3.HL.TZ0.16` [Chemistry] ['S3.2', 'S2.4', 'R3.1'] (med) — remaining-review manual read MULTI span: anthocyanin visible absorption from conjugated structure (S3.2), aqueous vs lipid location from polarity (S2.4), pH indicator colours from UV-vis spectra (R3.1)
+- `PESTLE-CHMLEG-16N.3.SL.TZ0.19` [Chemistry] ['S3.2', 'R3.1'] (med) — remaining-review manual read MULTI span: ranitidine development from histamine structure + omeprazole action site (S3.2 medicines) vs antacid neutralisation equation (R3.1)
+- `PESTLE-CHMLEG-16N.3.HL.TZ0.22` [Chemistry] ['S2.2', 'S2.1'] (med) — remaining-review manual read MULTI span: UF6 molecular shape (S2.2 covalent geometry) vs UO2 very high melting point contrasted with UF6 vaporising (S2.1 ionic lattice vs molecular covalent)
+- `PESTLE-CHMLEG-17M.2.SL.TZ2.6` [Chemistry] ['R3.3', 'S3.2'] (med) — remaining-review manual read MULTI span: methane chlorination initiation/propagation + bromine reactions with hexane/hexene/benzene (R3.3 mechanisms) vs PVC monomer structural formula (S3.2 polymers)
+- `PESTLE-CHMLEG-17M.3.SL.TZ1.19` [Chemistry] ['S2.4', 'S3.2'] (low) — remaining-review manual read MULTI span: aspirin slight water solubility from polarity/intermolecular forces (S2.4) vs soluble derivative equation + IR characterisation parts (S3.2)
+- `PESTLE-CHMLEG-17N.2.SL.TZ0.1` [Chemistry] ['R2.1', 'R1.1'] (med) — remaining-review manual read MULTI span: titration concentration calculation (R2.1 stoichiometry) vs heat q and enthalpy change of neutralisation from temperature graph (R1.1)
+- `PESTLE-CHMLEG-17N.2.SL.TZ0.2` [Chemistry] ['S3.1', 'R3.2', 'S1.3'] (med) — remaining-review manual read MULTI span: period-3 first IE trend + group-1 melting point trend (S3.1), strongest reducing agent + Mn/Ni voltaic cell (R3.2), hydrogen emission spectrum description (S1.3); P4O10+water equa
+- `PESTLE-CHMLEG-17N.2.HL.TZ0.3` [Chemistry] ['S3.1', 'R3.4'] (med) — remaining-review manual read MULTI span: group melting-point trends down groups 1 and 17 (S3.1) vs cobalt complex ion shape/charge/oxidation state (R3.4)
+- `PESTLE-CHMLEG-17N.2.HL.TZ0.5` [Chemistry] ['R1.1', 'R1.4'] (med) — remaining-review manual read MULTI span: standard enthalpy change calculation from data (R1.1) vs entropy change + spontaneity/DeltaG sign reasoning (R1.4)
+- `PESTLE-CHMLEG-17N.2.SL.TZ0.5` [Chemistry] ['R2.3', 'R3.1'] (med) — remaining-review manual read MULTI span: H2/I2/HI equilibrium position effects (R2.3) vs amphiprotic species/conjugate base definitions for bicarbonate equilibria (R3.1)
+- `PESTLE-CHMLEG-17N.2.HL.TZ0.6` [Chemistry] ['R2.3', 'R3.1'] (med) — remaining-review manual read MULTI span: Kc expression/value + DeltaG from Kc for H2/I2/HI equilibrium (R2.3) vs carbonic acid Ka/Kb calculations from pH (R3.1)
+- `PESTLE-CHMLEG-17N.2.HL.TZ0.8` [Chemistry] ['S3.2', 'R3.3'] (med) — remaining-review manual read MULTI span: optical activity/enantiomers of shown compounds + benzene nitration/NO2+ formation (S3.2) vs SN1 curly-arrow mechanism for (CH3)3CBr + NaOH (R3.3)
+- `PESTLE-CHMLEG-17N.3.SL.TZ0.4` [Chemistry] ['S2.4', 'S2.3'] (low) — remaining-review manual read MULTI span: alloy/composite composition (S2.4 materials) vs alloy hardness from metallic structure (S2.3); ICP mercury part is analytical technique with no clean subtopic code
+- `PESTLE-CHMLEG-17N.3.HL.TZ0.7` [Chemistry] ['S3.2', 'S2.4'] (med) — remaining-review manual read MULTI span: addition vs condensation polymer monomers (S3.2) vs Kevlar strength intermolecular bonding type (S2.4)
+- `PESTLE-CHMLEG-17N.3.SL.TZ0.7` [Chemistry] ['S2.4', 'S3.2'] (med) — remaining-review manual read MULTI span: liquid-crystal display substance properties (S2.4 materials) vs LDPE/HDPE branching mechanical property + IR spectra of polyethene/PTFE (S3.2)
+- `PESTLE-CHMLEG-17N.3.SL.TZ0.8` [Chemistry] ['S1.4', 'S3.2'] (low) — remaining-review manual read MULTI span: linoleic acid empirical formula (S1.4) vs iodine titration of C=C bonds/reaction type endpoint volume (S3.2)
+- `PESTLE-CHMLEG-17N.3.SL.TZ0.13` [Chemistry] ['S3.2', 'R1.3'] (low) — remaining-review manual read MULTI span: heptane conversion to increase octane number (S3.2 reforming/isomerisation) vs greenhouse warming/carbon footprint parts (R1.3 fuels/environment)
+- `PESTLE-CHMLEG-17N.3.SL.TZ0.15` [Chemistry] ['S3.2', 'R1.3'] (med) — remaining-review manual read MULTI span: chlorophyll visible-absorption structural feature (S3.2 conjugated system) vs methanol transesterification of vegetable oil to lower-viscosity fuel (R1.3 fuels)
+- `PESTLE-CHMLEG-18M.2.HL.TZ2.3` [Chemistry] ['S1.3', 'R3.2'] (med) — remaining-review manual read MULTI span: hydrogen convergence-limit frequency to ionization energy/wavelength calculations (S1.3) vs electrolysis colour change + anode gas with graphite vs copper electrodes (R3.2)
+- `PESTLE-CHMLEG-18N.2.HL.TZ0.1` [Chemistry] ['R2.1', 'R1.1'] (med) — remaining-review manual read MULTI span: limiting reactant + percentage yield of copper (R2.1) vs calorimeter temperature rise to enthalpy change (R1.1)
+- `PESTLE-CHMLEG-18N.2.HL.TZ0.5` [Chemistry] ['R2.3', 'R1.4', 'R1.1'] (med) — remaining-review manual read MULTI span: homogeneous equilibrium + Kc mixture direction (R2.3) vs entropy sign + DeltaG calculation at 1000K (R1.4) vs predicting exo/endothermic from signs (R1.1)
+- `PESTLE-CHMLEG-18N.2.HL.TZ0.6` [Chemistry] ['R3.1', 'R3.2'] (med) — remaining-review manual read MULTI span: weak acid/base reactions with water, conjugate delocalisation, Ka/Kb/Kw pH calculations (R3.1) vs average oxidation state of carbon in butanoic acid (R3.2)
+- `PESTLE-CHMLEG-18N.3.SL.TZ0.2` [Chemistry] ['S2.4', 'S3.2'] (low) — remaining-review manual read MULTI span: bonding-type classification unsatisfactory for MgB2 (S2.4 materials bonding) vs thermoplastic/thermosetting polymer structures (S3.2)
+- `PESTLE-CHMLEG-18N.3.HL.TZ0.3` [Chemistry] ['S1.4', 'R2.3'] (low) — remaining-review manual read MULTI span: lead concentration ug/dm3 to mol/dm3 (S1.4 mole) vs Pb(OH)2 precipitation prediction from Ksp and hydroxide concentration (R2.3 solubility equilibrium)
+- `PESTLE-CHMLEG-18N.3.SL.TZ0.3` [Chemistry] ['S1.4', 'R3.2'] (med) — remaining-review manual read MULTI span: lead concentration ug/dm3 to mol/dm3 (S1.4) vs electrolysis time to produce lead from Pb2+ using Q=It (R3.2)
+- `PESTLE-CHMLEG-18N.3.SL.TZ0.4` [Chemistry] ['S2.4', 'R3.2'] (low) — remaining-review manual read MULTI span: liquid-crystal observations + biphenyl nitrile elongated structure feature (S2.4 materials) vs CNT arc-discharge electrode decomposition prediction (R3.2 electrochemistry)
+- `PESTLE-CHMLEG-18N.3.SL.TZ0.6` [Chemistry] ['S2.4', 'R2.2'] (low) — remaining-review manual read MULTI span: secondary-structure interaction responsible in proteins (S2.4 hydrogen bonding) vs enzyme action/limitation + detergent enzyme efficiency (R2.2 catalysis)
+- `PESTLE-CHMLEG-18N.3.HL.TZ0.12` [Chemistry] ['S1.2', 'S2.2'] (low) — remaining-review manual read MULTI span: fusion/breeder/fission/Cs-137 half-life parts (S1.2 nuclear) vs superoxide free-radical Lewis structure part (S2.2)
+- `PESTLE-CHMLEG-18N.3.HL.TZ0.23` [Chemistry] ['S3.2', 'R3.2'] (low) — remaining-review manual read MULTI span: analytical separation technique for anabolic steroids (S3.2 identification/separation) vs ethanol breath detection by redox reaction (R3.2)
+- `PESTLE-CHMLEG-19M.3.SL.TZ2.7` [Chemistry] ['S3.2', 'R1.3'] (low) — remaining-review manual read MULTI span: phosphatidylcholine formation structure/reaction type lipid parts (S3.2) vs carbohydrate vs lipid relative energy density prediction (R1.3 fuels)
+- `PESTLE-CHMLEG-19N.2.HL.TZ0.3` [Chemistry] ['S3.2', 'R2.2', 'R3.3'] (med) — remaining-review manual read MULTI span: propene addition Markovnikov major product + NaOH substitution equation (S3.2) vs rate expression determination from data (R2.2) vs SN mechanism type + curly-arrow sketch (R3.3)
+- `PESTLE-CHMLEG-19N.3.HL.TZ0.5` [Chemistry] ['S3.2', 'S2.4'] (med) — remaining-review manual read MULTI span: Kevlar condensation monomers with HCl by-product (S3.2) vs plasticizer purpose explained by intermolecular forces between chains (S2.4)
+- `PESTLE-CHMLEG-19N.3.SL.TZ0.7` [Chemistry] ['S3.2', 'R3.1'] (med) — remaining-review manual read MULTI span: Asp-Phe dipeptide structure drawing from amino acids (S3.2 condensation) vs different isoelectric points from side-chain acid-base (R3.1)
+- `PESTLE-CHMLEG-19N.3.SL.TZ0.12` [Chemistry] ['R1.3', 'S3.2'] (med) — remaining-review manual read MULTI span: high-octane preference + heptane reforming products (R1.3 fuels) vs NMR integration deduction of reforming product structure (S3.2)
+- `PESTLE-CHMLEG-19N.3.HL.TZ0.13` [Chemistry] ['S3.2', 'S2.4'] (low) — remaining-review manual read MULTI span: nucleotide components list (S3.2 DNA structure) vs double-helix stabilisation interactions once formed (S2.4 intermolecular)
+- `PESTLE-CHMLEG-19N.3.HL.TZ0.14` [Chemistry] ['R3.1', 'S3.2'] (low) — remaining-review manual read MULTI span: pH effect on haemoglobin saturation/Bohr shift (R3.1 protonation effect) vs vitamin functional group from booklet structures (S3.2); DDT biomagnification part has no clean Chemist
+- `PESTLE-CHMLEG-19N.3.HL.TZ0.15` [Chemistry] ['S3.2', 'S2.4'] (low) — remaining-review manual read MULTI span: chlorophyll function + starch/cellulose structure comparison (S3.2) vs maltose water solubility explained by polarity/hydrogen bonding (S2.4)
+- `PESTLE-CHMLEG-19N.3.HL.TZ0.16` [Chemistry] ['S2.4', 'R1.4'] (low) — remaining-review manual read MULTI span: butane/pentane STP data discussion from intermolecular forces/states (S2.4) vs meaning of degradation/dispersal of energy (R1.4 entropy/thermodynamics)
+- `PESTLE-CHMLEG-20N.2.HL.TZ0.3` [Chemistry] ['R1.1', 'R1.4'] (med) — remaining-review manual read MULTI span: propane combustion standard enthalpy by two data-booklet methods (R1.1) vs entropy sign prediction + DeltaS calculation from molar entropies (R1.4)
+- `PESTLE-CHMLEG-20N.2.HL.TZ0.4` [Chemistry] ['R2.2', 'S2.4', 'R3.2'] (med) — remaining-review manual read MULTI span: catalyst/temperature rate effects (R2.2) vs propanone/propan-2-ol volatility from intermolecular forces (S2.4) vs Pb/Ni voltaic cell labelling/Ecell/DeltaG (R3.2)
+- `PESTLE-CHMLEG-20N.3.HL.TZ0.3` [Chemistry] ['S2.4', 'S3.2'] (med) — remaining-review manual read MULTI span: CFRP phases + thermoplastic advantage + phthalate plasticizer flexibility/replacement reasons (S2.4 materials) vs PVC/PET addition-condensation classification and structures (S3.2
+- `PESTLE-CHMLEG-20N.3.HL.TZ0.4` [Chemistry] ['S2.4', 'R3.2'] (low) — remaining-review manual read MULTI span: carbon nanotube properties + Type2 superconductor usefulness + BCS electrons (S2.4 materials) vs magnesium obtained by molten MgCl2 electrolysis (R3.2)
+- `PESTLE-CHMLEG-20N.3.SL.TZ0.13` [Chemistry] ['S1.2', 'S3.2'] (low) — remaining-review manual read MULTI span: hospital low-level radioactive waste disposal (S1.2 nuclear context) vs green chemistry solution for organic solvent problems (S3.2 sustainable synthesis/solvents)
+- `PESTLE-CHMLEG-20N.3.HL.TZ0.18` [Chemistry] ['S1.5', 'S1.1'] (low) — remaining-review manual read MULTI span: mole fraction + Raoult vapour pressure of ethanal above mixture (S1.5 partial pressures) vs fractional-distillation separation by volatility (S1.1 states/change of state)
+- `PESTLE-CHMLEG-21N.2.HL.TZ0.1` [Chemistry] ['S1.4', 'S3.2'] (med) — remaining-review manual read MULTI span: empirical + molecular formula of C/H/O combustion-analysis compound (S1.4) vs IR identification of propanol/propanal/propanoic acid + NMR prediction parts (S3.2)
+- `PESTLE-CHMLEG-21N.2.HL.TZ0.6` [Chemistry] ['R2.1', 'R3.2'] (med) — remaining-review manual read MULTI span: thiosulfate titration moles/mole-ratio/dissolved-oxygen concentration calculations (R2.1 stoichiometry, % uncertainty part generic minor) vs Winkler steps deduced as redox reactio
+- `PESTLE-CHMLEG-21N.2.HL.TZ0.10` [Chemistry] ['S2.2', 'S3.2', 'R3.3'] (med) — remaining-review manual read MULTI span: sigma/pi distinction + carbon hybridisation in ethane/ethene/ethyne (S2.2) vs but-1-ene cis-trans + HI addition type/stereoisomer product (S3.2) vs curly-arrow HI addition mechani
+- `PESTLE-CHM25M-23M.2.HL.TZ1.2` [Chemistry] ['S1.3', 'R3.2'] (low) — remaining-review manual read MULTI span (visible fragments): boron ground-state orbital diagram annotation (S1.3) vs metals/sulfate reaction results table (R3.2 reactivity)
+- `CHEM-HL-2023-05-TZ1-P2-Q2` [Chemistry] ['S1.3', 'S3.1', 'S2.2'] (med) — remaining-review manual read MULTI span: boron orbital diagram + occupied orbital shapes (S1.3), Li-to-Cs first IE decrease (S3.1), ammonia electron-domain geometry + Lewis/3D shape (S2.2); NH3/PH3 boiling-force part (S2
+- `CHEM-HL-2023-05-TZ2-P2-Q2` [Chemistry] ['R2.3', 'R1.4'] (med) — remaining-review manual read MULTI span: NO2/N2O4 Kc extent + reverse-equilibrium Kc (R2.3) vs DeltaG calculation at 100C from Kc (R1.4)
+- `PESTLE-CHM25M-23M.2.HL.TZ2.4` [Chemistry] ['S1.3', 'R2.2'] (low) — remaining-review manual read MULTI span: bismuth electron-configuration information from periodic-table position (S1.3) vs same-phase substance reducing activation energy (R2.2 catalysis)
+- `CHEM-SL-2023-05-TZ2-P2-Q4` [Chemistry] ['S1.3', 'S2.3', 'S1.2'] (low) — remaining-review manual read MULTI span: Bi electron configuration from position (S1.3), aluminium malleability from metallic structure (S2.3), argon isotopes/mass technique fragment (S1.2); q=mcDeltaT heat part trimmed 
+- `PESTLE-CHM25M-23M.2.HL.TZ1.5` [Chemistry] ['S2.2', 'R2.3'] (med) — remaining-review manual read MULTI span: sulfate Lewis structure drawing (S2.2) vs Cu(OH)2 Ksp molar solubility at pH 9 calculation (R2.3)
+- `PESTLE-CHM25M-23M.2.HL.TZ2.7` [Chemistry] ['S3.2', 'S2.4'] (low) — remaining-review manual read MULTI span (visible protein fragment): amino-acid interactions at primary level peptide bonds (S3.2) vs secondary/tertiary intermolecular interactions (S2.4); reaction-type fragment has no st
+- `CHEM-HL-2023-05-TZ2-P2-Q7` [Chemistry] ['R3.3', 'S3.2', 'S2.2'] (med) — remaining-review manual read MULTI span: HBr + but-1-ene addition type + major-product curly-arrow mechanism + regioselectivity reason (R3.3) vs polymer section from but-1-ene (S3.2) vs hybridisation/orbital bonding of f
+- `PESTLE-CHM25M-23M.2.HL.TZ2.8` [Chemistry] ['R1.2', 'S3.2'] (low) — remaining-review manual read MULTI span (spliced fragments): enthalpy solution/hydration/lattice energy cycle (R1.2) vs hydrolytic vs oxidative rancidity comparison fragment (S3.2 lipids)
+- `PESTLE-CHM25M-23M.2.HL.TZ1.9` [Chemistry] ['R3.4', 'S3.2'] (low) — remaining-review manual read MULTI span (spliced fragments): 500nm colorimeter unsuitable for Zn2+ (d10, no d-d absorption, R3.4 colour) vs DNA nucleotide three components (S3.2)
+- `CHEM-HL-2023-05-TZ2-P2-Q15a` [Chemistry] ['R1.3', 'S3.2'] (low) — remaining-review manual read MULTI span: photosynthesis equation + global-warming control by carbon uptake (R1.3 fuels/energy) vs chlorophyll light-absorbing structural feature (S3.2 conjugated system)
+- `CHEM-HL-2023-05-TZ1-P2-Q3a` [Chemistry] ['R2.2', 'S3.2'] (low) — remaining-review manual read MULTI span: HiPco CO disproportionation equation + carbon atom economy (S3.2/R3.2 equation minor) vs heterogeneous catalyst function outline (R2.2); nano technique/risk parts societal minor. 
+- `CHEM-HL-2023-05-TZ2-P2-Q7a` [Chemistry] ['S3.2', 'S2.4'] (low) — remaining-review manual read MULTI span: amino-acid interactions primary peptide bonds (S3.2) vs secondary/tertiary intermolecular interactions in protein levels table (S2.4)
+- `CHEM-SL-SPM-2023-TZ0-P2-Q3` [Chemistry] ['S2.4', 'S2.2'] (low) — remaining-review manual read MULTI span: Li2C2 percentage ionic/covalent character from electronegativity sections (S2.4 bonding models) vs carbide anion Lewis formula (S2.2); Li/K timing-graph and equal-mass validity pa
+- `CHEM-HL-SPM-2023-TZ0-P2-Q4` [Chemistry] ['R3.1', 'R3.4'] (med) — remaining-review manual read MULTI span: HCl dilution pH graph + ethanoic acid initial pH from pKa (R3.1) vs cobalt chloride complex-ion formulas/colours part (R3.4)
+- `PESTLE-HIS-16N.3OP5A.HL.TZ0.24` [History] ['p3.op4.s10', 'p3.op4.s11', 'p3.op4.s17'] (med) — remaining-review (undecidable-legit multi): stem names no country/period; markscheme indicative examples are UK 19th-c urbanisation (p3.op4.s10 Britain 1815-1914), Germany 1840s famine (p3.op4.s11 Germany 1815-1890), pos
+- `PESTLE-PHYLEG-16N.2.SL.TZ0.1` [Physics] ['A.1', 'A.2'] (med) — remaining-review manual read MULTI span: projectile ceiling determination (A.1 kinematics) vs racket mean force + Newton third law on contact (A.2 forces/momentum)
+- `PESTLE-PHYLEG-16N.2.SL.TZ0.2` [Physics] ['A.2', 'A.3'] (low) — remaining-review manual read MULTI span: curling stone frictional force in last 14 s (A.2) vs energy dissipated due to friction (A.3 work-energy); max-speed graph reading minor (HL twin assigned A.2 single defaults)
+- `PESTLE-PHYLEG-16N.2.SL.TZ0.4` [Physics] ['E.1', 'E.3'] (med) — remaining-review manual read MULTI span: K-meson quark charge + beta-minus Feynman diagram particle labels (E.1 particles) vs C-14/N-14 mass difference at same nucleon number (E.3 decay energetics)
+- `PESTLE-PHYLEG-16N.3.HL.TZ0.13` [Physics] ['A.2', 'B.3'] (low) — remaining-review manual read MULTI span: cube weight/buoyancy proportion in gasoline (A.2 forces) vs constricted-pipe tube levels from fluid flow (B.3 fluids/gas laws theme)
+- `PESTLE-PHYLEG-17M.3.HL.TZ1.5` [Physics] ['A.5', 'E.2'] (med) — remaining-review manual read MULTI span: proton accelerated to 0.86c potential difference (relativistic KE, A.5) vs proton-antiproton annihilation photon momentum (E.2 quantum)
+- `PESTLE-PHYLEG-18M.3.HL.TZ2.15` [Physics] ['C.2', 'E.2'] (med) — remaining-review manual read MULTI span: ultrasound B-scan formation (C.2 sound imaging) vs X-ray half-value thickness + fat/muscle attenuation intensity calc + high/low energy X-ray comparison (E.2 radiation attenuation
+- `PESTLE-PHYLEG-18N.3.HL.TZ0.10` [Physics] ['B.3', 'A.2'] (low) — remaining-review manual read MULTI span: ice melting in tube water level (buoyancy displacement, A.2) vs pipe/tube continuity u=4v + exit speed calculation (B.3 fluid flow)
+- `PESTLE-PHYLEG-19N.3.HL.TZ0.14` [Physics] ['E.2', 'D.4'] (med) — remaining-review manual read MULTI span: X-ray artery blood/tissue attenuation ratio + contrast enhancement technique (E.2) vs NMR proton RF emission mechanism (D.4)
+- `PESTLE-PHYLEG-20N.3.SL.TZ0.3` [Physics] ['D.2', 'A.5'] (low) — remaining-review manual read MULTI span: attractive force between parallel wires stationary observer (D.2 magnetic forces) vs drift-velocity observer account + Maxwell/SR postulate parts (A.5)
+- `PESTLE-PHYLEG-20N.3.HL.TZ0.12` [Physics] ['B.3', 'C.1'] (low) — remaining-review manual read MULTI span: sphere in oil ideal-fluid properties + terminal velocity (B.3 fluids) vs sphere-spring oscillation energy loss per cycle Q factor + viscosity effect on Q (C.1 damping)
+- `PESTLE-PHYLEG-21N.2.SL.TZ0.1` [Physics] ['A.1', 'A.3'] (low) — remaining-review manual read MULTI span: ball velocity-time/height-time graphs + rebound acceleration (A.1 kinematics) vs mechanical energy loss on floor collision estimate (A.3 energy)
+- `PESTLE-PHYLEG-21N.2.HL.TZ0.2` [Physics] ['C.2', 'C.4'] (med) — remaining-review manual read MULTI span: longitudinal wave particle displacement graph wavelength/acceleration/phase/resultant amplitude (C.2) vs tube standing-wave length/open-end velocity/standing diagram parts (C.4)
+- `PESTLE-PHYLEG-21N.2.HL.TZ0.4` [Physics] ['E.1', 'E.3'] (med) — remaining-review manual read MULTI span: Pu-238 binding energy per nucleon meaning + BE/A stability graph region (E.1) vs alpha decay energy release + kinetic-energy ratio calculations (E.3)
+- `PESTLE-PHYLEG-21N.2.HL.TZ0.6` [Physics] ['B.2', 'D.1'] (low) — remaining-review manual read MULTI span: Titan solar intensity/albedo/blackbody equilibrium temperature (B.2 radiation balance) vs truncated escape-speed part (D.1 gravitation)
+
+## MULTI-CODE AUDIT of existing corrections
+Distribution of code counts per lane (existing files):
+- bm-psych: 1code×120, 2code×54, 3code×47, 4code×1 (rows=222, multi>=2: 102)
+- ess-geo: 1code×208, 2code×155, 3code×58, 4code×8, 5code×1, 7code×1 (rows=431, multi>=2: 223)
+- dt-ds-sports: 0code×2, 1code×744, 2code×83, 3code×40 (rows=869, multi>=2: 123)
+- maths-cs-eco: 1code×312, 2code×99, 3code×19 (rows=430, multi>=2: 118)
+- history: 1code×2010 (rows=2010, multi>=2: 0)
+- sciences: 1code×785, 2code×4, 3code×2 (rows=791, multi>=2: 6)
+- languages: 0code×6 (rows=6, multi>=2: 0)
+- languages: all rows single-code; history: all rows single-code; sciences: all rows single-code (multi-code not used by those lanes).
+- bm-psych: Business Management is multi-heavy (54×2code, 47×3code, 1×4code; 80 of 102 multi rows twin-copied from SL/HL case twins);
+  Psychology: 107/107 single-code — no audit action.
+- dt-ds-sports: multi by ITGS integrated-paper design (83×2, 40×3, max 3) — samples read (CBR biometrics, government censorship/ISP,
+  sports watches) genuinely integrate strands per part group; no trim warranted.
+- maths-cs-eco: CS P2 database/algorithm case questions legitimately span A.x slug topics per part (samples read); one trim below.
+
+### Flagged >3-code assignments (11) — all revised below
+- bm-psych 1× 4-code (PESTLE-BM-16N.1.HL.TZ0.5): keyword hit per phrase in single recommend part; TOOL.DECISION_TREES is method, not topic → trimmed to 3 units.
+- ess-geo 1× 7-code (Swakop River Valley P2, 12 sub-parts): genuine multi-topic booklet question but 7 codes over-assigned → best-3 by part clusters [8.2, 4.2, 2.2].
+- ess-geo 8× 4-code: each verified part-by-part; trimmed sibling/generic codes (1.2 systems, 1.3 equilibria, 3.1 duplicate, 2.1 minor) → revised rows [2.3,1.5] / [7.2,7.1,7.3] / [3.2,6.2,1.1] / [8.2,2.2,4.3] / [2.4,2.2,5.1] / [6.1,2.4,5.2] / [2.3,2.2,3.2] / [1.5,6.2,8.3].
+- ess-geo Geography 1× 4-code (extreme poverty infographic): trimmed to [g19.3.1, g19.1.1].
+
+### Sampled multi-code audits (parts read)
+- BM twin triples: BM-HL-2016 P1 Q03 parts (manager/leader, Maslow, industrial relations) exactly match [2.7,2.4,2.3] KEEP;
+  BM-SL-2016 P1 Q04 parts (break-even/profit, secondary market research, leadership) match [5.5,4.4,2.3] KEEP;
+  BM-HL-2016 P1 Q04 codes [2.3,5.6,2.4] — 2.4 motivation has NO examined part (lean/recruitment/make-buy/leadership) → REVISED to [5.6,2.3] below. Twin risk noted: SL/HL case twins share stems (containment>=0.96) but parts differ; twin code sets verified here by parts.
+- ESS manual triples (climax/soil/footprint; toxins/marine/SDW): part-for-part exact KEEP.
+- DS triples (3 samples): strand-per-part-group integration genuine KEEP.
+- CS triples (database transactions/DBA; pseudocode/backup/privacy): slug topics match parts KEEP;
+  CS-18M.2.SL.TZ0.3 [C.1,A.2,A.1]: C.1 web has no examined part (all normalisation) → REVISED to [A.2,A.1].
+
+### Audit revisions emitted (in same corrections file, appended LAST — merger precedence: latest file wins per id, and within-file last row wins)
+- `PESTLE-BM-16N.1.HL.TZ0.5` ['4.2', '1.5', '4.4'] — AUDIT-REVISED (supersedes bm-psych row): trimmed TOOL.DECISION_TREES toolkit label (decision tree is the instructed calculation method for the single recommend part, not a separate topic portion; max-3 policy). Genuine span kept: target-market entry planning 4.2, growth/economies-of-scale vs growing-too-quickly 1.5, market-research need 4.4.
+- `PESTLE-ESS-16N.2.SL.TZ0.1` ['8.2', '4.2', '2.2'] — AUDIT-REVISED 7->best-3 by part clusters: 8.2 resource use (Mesquite-clearance justification f, uranium prices/value h/i, water-available calculation k, ecocentric justification l as evaluation lens); 4.2 access to fresh water (water sources b, mine impacts on water j); 2.2 communities/ecosystems (river ecological importance c, r/K strategies d, camera-trap species conclusions e). Dropped 7.1 (no energy-choice part), 2.4 (biome naming part a only), 4.1 (part b subsumed by 4.2), 3.1/2.1 (species parts within community part).
+- `PESTLE-ESS-17M.2.SL.TZ0.1` ['2.3', '1.5'] — AUDIT-REVISED 4->best-2: energy source/trophic level/bioaccumulation along chain (2.3 flows of energy/matter) + DDT use/biomagnification (1.5 humans and pollution). Dropped sibling 2.2/2.1 codes attached only to minor part e fish-relationship sub-parts.
+- `PESTLE-ESS-17M.2.SL.TZ0.3` ['7.2', '7.1', '7.3'] — AUDIT-REVISED 4->3: dropped generic 1.2 systems code. Parts genuinely span climate causes/impacts (7.2 b), energy choices behind projected emissions (7.1 c), mitigation/adaptation strategies (7.3 d/e/f).
+- `PESTLE-ESS-17M.2.SL.TZ0.7` ['3.2', '6.2', '1.1'] — AUDIT-REVISED 4->3: dropped 3.1 (biodiversity consequence is within the ozone part). Parts: genetic-diversity change 3.2 (a), stratospheric/tropospheric ozone vs biodiversity 6.2 (b), environmental value systems/conservation 1.1 (c).
+- `PESTLE-ESS-17N.1.SL.TZ0.5` ['8.2', '2.2', '4.3'] — AUDIT-REVISED 5->3: dropped 1.1 (hunting arguments are resource use 8.2, EVS not named), 7.2 (no climate part), 2.1 (part c prediction difficulty within community context 2.2). Genuine parts: hunting resource use (8.2), food-web impact of mackerel on puffin (2.2), herring capture factors (4.3).
+- `PESTLE-ESS-19M.2.SL.TZ0.1` ['2.4', '2.2', '5.1'] — AUDIT-REVISED 4->3: dropped generic 1.3 energy and equilibria. Succession/zonation core (2.4 a/b/c, pioneer r-strategists within succession communities), food-web change (2.2 d), soil pioneer vs climax (5.1 e).
+- `PESTLE-ESS-19M.2.SL.TZ0.4` ['6.1', '2.4', '5.2'] — AUDIT-REVISED 4->3: dropped 4.1 (hydrological differences are the mechanism inside part b whose syllabus home is biomes 2.4). Genuine span: atmospheric transfers/transformations 6.1, biome formation 2.4, terrestrial food production 5.2.
+- `PESTLE-ESS-21N.2.SL.TZ0.1` ['2.3', '2.2', '3.2'] — AUDIT-REVISED 4->3: dropped 2.1 (no population-dynamics part). Trophic level/productivity/second-law energy flows (2.3 a), fly-zebra parasitism relationship (2.2 b), natural selection of stripes (3.2 c).
+- `PESTLE-ESS-21N.2.SL.TZ0.4` ['1.5', '6.2', '8.3'] — AUDIT-REVISED 4->3: dropped 7.1 (energy-source benefit is the evaluation lens inside part c whose syllabus home is solid domestic waste 8.3). Parts: DDT controversy 1.5, stratospheric ozone 6.2, SDW energy source 8.3.
+- `PESTLE-GEO-19N.2.BP.4` ['g19.3.1', 'g19.1.1'] — AUDIT-REVISED 4->best-2: extreme-poverty consumption/trend infographic data (g19.3.1 global consumption trends, parts a), poverty-gender population-development links (g19.1.1, part c). Dropped g19.3.2 (no consumption-impact part) and g19.1.3 (part b communication purpose is infographic framing, not syllabus challenges content).
+- `PESTLE-BM-16N.1.HL.TZ0.4` ['5.6', '2.3'] — AUDIT-REVISED twin trim: dropped 2.4 motivation — no part examines motivation theory (parts: lean production a, recruitment steps b, make/buy costs c, leadership style d). Kept production planning 5.6 (operations parts a/c) + leadership 2.3 (d). Note: recruitment part b's correct home is HRM introduction, absent from the twin code set.
+- `PESTLE-CS-18M.2.SL.TZ0.3` ['A.2', 'A.1'] — AUDIT-REVISED slug trim: dropped C.1 creating-the-web — every examined part is database normalisation (benefits, preventing incorrect data, 1NF construction, 3NF construction, 2NF vs 3NF) = relational model A.2 + basic concepts A.1. Web/music-department is stimulus framing only.
+
+## Still unmapped after this lane (with reasons + stem/part excerpts)
+
+### Biology (48 left)
+- `PESTLE-BIOLEG-16N.1.SL.TZ0.22` — remaining-review: domains/classification (bryophyta domain) is A3.2, HL-only; SL P1 record left unmapped [HL-only policy fix]
+  - stem: In which domain are bryophyta found? A. Plantae B. Archaea C. Eubacteria D. Eukaryote
+  - parts: In which domain are bryophyta found? A. Plantae B. Archaea C. Eubacteria D. Eukaryote
+- `PESTLE-BIOLEG-16N.1.SL.TZ0.23` — remaining-review: closest-relative/genus classification is A3.2, HL-only; SL P1 record left unmapped [HL-only policy fix]
+  - stem: The scientific name of the Wakatobi flowerpecker is Dicaeum kuehni . [image] Which species is most closely related? A. Amerila kuehni B. Wakatobi white-eye C. Kuehneon duchyense D. Dicaeum celebicum
+  - parts: The scientific name of the Wakatobi flowerpecker is Dicaeum kuehni . [image] Which species is most closely related? A. A
+- `PESTLE-BIOLEG-16N.1.SL.TZ0.29` — remaining-review: circadian hormone (melatonin) is C2.1 chemical signalling, HL-only in 2025 scheme; SL record cannot take it - leave unmapped rather than force SL code
+  - stem: Which hormone controls circadian rhythms? A. Thyroxin B. Melatonin C. Leptin D. Glucagon
+  - parts: Which hormone controls circadian rhythms? A. Thyroxin B. Melatonin C. Leptin D. Glucagon
+- `PESTLE-BIOLEG-16N.1.SL.TZ0.7` — remaining-review: molecule identity in image only; options text alone cannot identify structure
+  - stem: The diagram shows a molecular structure. [image] Which type of molecule is shown? A. Amino acid B. Lipid C. Carbohydrate D. Nucleotide
+  - parts: The diagram shows a molecular structure. [image] Which type of molecule is shown? A. Amino acid B. Lipid C. Carbohydrate
+- `PESTLE-BIOLEG-16N.2.SL.TZ0.5` — remaining-review: archaea/eubacteria domains + same-clade evidence is A3.2 classification, HL-only; SL P2 record left unmapped [HL-only policy fix]
+  - stem: Living organisms have been placed in three domains: archaea, eubacteria and eukaryote. Distinguish archaea from eubacteria. [image] List two types of evidence used to determine which species belong in
+  - parts: Living organisms have been placed in three domains: archaea, eubacteria and eukaryote. Distinguish archaea from eubacter / List two types of evidence used to determine which species belong in the same clade.
+- `PESTLE-BIOLEG-16N.3.HL.TZ0.2` — remaining-review: organ in micrograph identified only in image; absorption arrow direction image-dependent
+  - stem: The micrograph shows a section of an organ in the human body. [image]
+  - parts: One of the functions of this organ is absorption. On the micrograph, draw an arrow showing the direction of absorption.
+- `PESTLE-BIOLEG-16N.3.SL.TZ0.3` — remaining-review: organ/layer identification image-only; magnification part needs image scale
+  - stem: The micrograph shows a section of an organ in the human body. [image]
+  - parts: State from which organ the section was taken. / Identify the layer of tissue found at X.
+- `PESTLE-BIOLEG-17M.1.HL.TZ2.30` — remaining-review: 'process matched with valid example' - processes/examples only in image options
+  - stem: Which process is matched with a valid example? [image]
+  - parts: Which process is matched with a valid example? [image]
+- `PESTLE-BIOLEG-17M.1.SL.TZ2.22` — remaining-review: cladogram justification for genera is A3.2 classification, HL-only; SL P1 record left unmapped [HL-only policy fix]
+  - stem: The diagram represents a cladogram of the family Procyonidae. [image] What would justify classifying these organisms into four different genera? A. They live in different habitats. B. They do not shar
+  - parts: The diagram represents a cladogram of the family Procyonidae. [image] What would justify classifying these organisms int
+- `PESTLE-BIOLEG-17M.1.SL.TZ2.5` — remaining-review: generic graph-deduction MCQ (smoking survival); correlation-vs-causation options, no identifiable topic code from text
+  - stem: The graph shows the survival probabilities for current smokers and for those who never smoked among women 30 to 80 years of age. [image] What can be deduced from this graph? A. There is a correlation 
+  - parts: The graph shows the survival probabilities for current smokers and for those who never smoked among women 30 to 80 years
+- `PESTLE-BIOLEG-17M.1.SL.TZ2.6` — remaining-review: molecule-diagram-to-name matching is image-only
+  - stem: Which molecule diagram corresponds to the name? [image]
+  - parts: Which molecule diagram corresponds to the name? [image]
+- `PESTLE-BIOLEG-17N.1.HL.TZ0.01` — remaining-review: Paramecium structures X/Y identified only in image; function depends on labels
+  - stem: [image] [Source: Adapted from www.biology-resources.com. Copyright 2004–2017 D G Mackean & Ian Mackean. All rights reserved.]
+  - parts: Which function is accomplished by structures X and Y in the Paramecium ? [image]
+- `PESTLE-BIOLEG-17N.1.HL.TZ0.05` — remaining-review: which molecules contain peptide bonds/sugars is image-only molecule identification
+  - stem: Which of the molecules contain peptide bonds or are sugar molecules? [image]
+  - parts: Which of the molecules contain peptide bonds or are sugar molecules? [image]
+- `PESTLE-BIOLEG-17N.1.HL.TZ0.27` — remaining-review: letter indicating nucleotide attachment site is image-only; process (replication vs transcription) not named in text
+  - stem: Which letter (A–D) indicates where a new nucleotide would attach? [image]
+  - parts: Which letter (A–D) indicates where a new nucleotide would attach? [image]
+- `PESTLE-BIOLEG-17N.1.HL.TZ0.32` — remaining-review: seed/embryo growth conditions shown only in image set-up
+  - stem: Agar is a growth medium without nutrients; starch agar is agar with starch added to it. Seed coats were removed from seeds and the seeds were used to set up the following conditions. Which plant embry
+  - parts: Agar is a growth medium without nutrients; starch agar is agar with starch added to it. Seed coats were removed from see
+- `PESTLE-BIOLEG-17N.1.SL.TZ0.01` — remaining-review: Paramecium structures X/Y identified only in image; function depends on labels
+  - stem: The image is of a Paramecium [image] [Source: Adapted from www.biology-resources.com. Copyright 2004-2017 D G Mackean & Ian Mackean. All rights reserved.]
+  - parts: Which function is accomplished by structures X and Y in the Paramecium ? [image]
+- `PESTLE-BIOLEG-17N.1.SL.TZ0.05` — remaining-review: antigen/molecule below shown only in image; membrane part it forms cannot be identified from text
+  - stem: A diagram of a membrane [image] [Source: © International Baccalaureate Organization 2017]
+  - parts: In the diagram, which part of the membrane structure does the molecule below form? [image]
+- `PESTLE-BIOLEG-17N.1.SL.TZ0.08` — remaining-review: Framingham margarine/CHD conclusion drawn from image data table; no topic identifiable beyond generic study conclusion
+  - stem: The Framingham heart study was an observational study that went on for 20 years. The following data were produced. [image] [Source: adapted from Gillman et al., Margarine intake and subsequent coronar
+  - parts: The Framingham heart study was an observational study that went on for 20 years. The following data were produced. [imag
+- `PESTLE-BIOLEG-17N.1.SL.TZ0.22` — remaining-review: dichotomous key image-only and classification code A3.2 is HL-only for this SL record
+  - stem: Which of the organisms A–D, identified by the key, represents a reptile? [image]
+  - parts: Which of the organisms A–D, identified by the key, represents a reptile? [image]
+- `PESTLE-BIOLEG-17N.1.SL.TZ0.23` — remaining-review: cladogram/amino-acid-difference classification is A3.2, HL-only; SL P1 record left unmapped (id corrected from HL mislabel in workshop notes; master course=SL)
+  - stem: The table shows the number of differences between humans and other selected organisms for the protein cytochrome c oxidase. This protein, consisting of 104 amino acids, is located in the mitochondria 
+  - parts: The table shows the number of differences between humans and other selected organisms for the protein cytochrome c oxida
+- `PESTLE-BIOLEG-17N.1.SL.TZ0.29` — remaining-review: appetite-inhibiting hormone (leptin) is C2.1 chemical signalling, HL-only; SL record left unmapped
+  - stem: Which hormone inhibits appetite? A. Epinephrine B. Leptin C. Thyroxin D. Glucagon
+  - parts: Which hormone inhibits appetite? A. Epinephrine B. Leptin C. Thyroxin D. Glucagon
+- `PESTLE-BIOLEG-17N.1.SL.TZ0.30` — remaining-review: basal metabolic rate hormone (thyroxine) signalling is C2.1 HL-only; SL record left unmapped
+  - stem: What is the name and source of the hormone that regulates basal metabolic rate? [image]
+  - parts: What is the name and source of the hormone that regulates basal metabolic rate? [image]
+- `PESTLE-BIOLEG-18M.1.SL.TZ1.15` — remaining-review: what makes human genome unique - options image-only; cannot distinguish meiosis (D2.1) from fertilisation/inheritance (D3.2) mechanisms from text
+  - stem: What helps make the genome of each human unique? [image]
+  - parts: What helps make the genome of each human unique? [image]
+- `PESTLE-BIOLEG-18M.1.SL.TZ1.22` — remaining-review: phylum with radial symmetry is classification (A3.2 HL-only) for this SL record
+  - stem: Which phylum shows radial symmetry? A. Annelida B. Cnidaria C. Platyhelmintha D. Porifera
+  - parts: Which phylum shows radial symmetry? A. Annelida B. Cnidaria C. Platyhelmintha D. Porifera
+- `PESTLE-BIOLEG-18M.1.SL.TZ1.23` — remaining-review: cladogram node with greatest DNA difference is image-only and classification A3.2 is HL-only for SL record
+  - stem: The cladogram was constructed using DNA base sequences from six species. Which node indicates the greatest difference in base sequences? [image] [Source: © International Baccalaureate Organization 201
+  - parts: The cladogram was constructed using DNA base sequences from six species. Which node indicates the greatest difference in
+- `PESTLE-BIOLEG-18M.1.SL.TZ1.27` — remaining-review: fasting hormone and secreting cells (glucagon/alpha cells) signalling is C2.1 HL-only; SL record left unmapped
+  - stem: After 8 hours of sleep and before eating, which hormone will be secreted and what cells secrete it? [image]
+  - parts: After 8 hours of sleep and before eating, which hormone will be secreted and what cells secrete it? [image]
+- `PESTLE-BIOLEG-18M.1.SL.TZ1.30` — remaining-review: hormone controlling metabolic rate (thyroxine) is C2.1 chemical signalling, HL-only; SL record left unmapped
+  - stem: What hormone controls the metabolic rate of body cells? A. Insulin B. Leptin C. Melatonin D. Thyroxin
+  - parts: What hormone controls the metabolic rate of body cells? A. Insulin B. Leptin C. Melatonin D. Thyroxin
+- `PESTLE-BIOLEG-18M.1.SL.TZ2.10` — remaining-review: description matching the pictured protein is image-only
+  - stem: Which description matches the protein? [image]
+  - parts: Which description matches the protein? [image]
+- `PESTLE-BIOLEG-18M.1.SL.TZ2.30` — remaining-review: hormone/site/role matching table is image-only and signalling code C2.1 is HL-only for SL record
+  - stem: Which hormone is matched with its site of production and its role? [image]
+  - parts: Which hormone is matched with its site of production and its role? [image]
+- `PESTLE-BIOLEG-18M.1.SL.TZ2.7` — remaining-review: which molecule represents a lipid is image-only identification
+  - stem: Which molecule represents a lipid? [image] [Source: © International Baccalaureate Organization 2018]
+  - parts: Which molecule represents a lipid? [image] [Source: © International Baccalaureate Organization 2018]
+- `PESTLE-BIOLEG-18N.1.HL.TZ0.1` — remaining-review: structures I/II labelled only in electron micrograph image of Candida
+  - stem: The image shows an electron micrograph of a fungus, Candida albicans . [image] Which terms identify the structures labelled I and II in the image? [image]
+  - parts: The image shows an electron micrograph of a fungus, Candida albicans . [image] Which terms identify the structures label
+- `PESTLE-BIOLEG-18N.1.HL.TZ0.39` — remaining-review: flow-chart stage sequence shown only in image; no topic identifiable from text
+  - stem: The image shows a flow chart. [image] Which sequence would correspond to the stages shown in the flow chart? [image]
+  - parts: The image shows a flow chart. [image] Which sequence would correspond to the stages shown in the flow chart? [image]
+- `PESTLE-BIOLEG-18N.1.SL.TZ0.21` — remaining-review: cladogram closest-relative reading is classification A3.2, HL-only for this SL record (image cladogram)
+  - stem: The cladogram shows the relationships of five species I to V. [image] Which species is/are most closely related to IV? A. V only B. II and III C. III and V D. II, III and V
+  - parts: The cladogram shows the relationships of five species I to V. [image] Which species is/are most closely related to IV? A
+- `PESTLE-BIOLEG-18N.1.SL.TZ0.22` — remaining-review: organism features-to-domain chart is image-only and classification A3.2 is HL-only for SL record
+  - stem: The chart shows features of three organisms X, Y and Z. [image] To which domain does each organism belong? [image]
+  - parts: The chart shows features of three organisms X, Y and Z. [image] To which domain does each organism belong? [image]
+- `PESTLE-BIOLEG-18N.1.SL.TZ0.29` — remaining-review: hormone controlling metabolic rate (thyroxine) is C2.1 HL-only; SL record left unmapped
+  - stem: Which hormone controls metabolic rate? A. Glucagon B. Insulin C. Thyroxin D. Melatonin
+  - parts: Which hormone controls metabolic rate? A. Glucagon B. Insulin C. Thyroxin D. Melatonin
+- `PESTLE-BIOLEG-18N.3.SL.TZ0.11` — remaining-review: T4 bacteriophage use in water systems is A2.3 viruses, HL-only in 2025 scheme; SL record left unmapped
+  - stem: The micrograph shows a T4 bacteriophage. [image] Discuss the use of bacteriophages in water systems.
+  - parts: The micrograph shows a T4 bacteriophage. [image] Discuss the use of bacteriophages in water systems.
+- `PESTLE-BIOLEG-19M.1.HL.TZ1.40` — remaining-review: major purpose of pictured stained tissue cannot be determined without identifying tissue in image (options span absorption/insulin/spermatogenesis)
+  - stem: The image shows a light micrograph of tissue stained with a dye that binds to the nucleic acids in a cell. [image] [Source: by Jose Luis Calvo/Shutterstock] What is the major purpose of the tissue dep
+  - parts: The image shows a light micrograph of tissue stained with a dye that binds to the nucleic acids in a cell. [image] [Sour
+- `PESTLE-BIOLEG-19M.1.HL.TZ2.39` — remaining-review: plant shoot top photomicrograph structures X/Y are image-only labels
+  - stem: The photomicrograph shows a section through the top of a plant shoot. [image] [Source: Charles Good: The Ohio State University at Lima] What are the structures labelled X and Y? [image]
+  - parts: The photomicrograph shows a section through the top of a plant shoot. [image] [Source: Charles Good: The Ohio State Univ
+- `PESTLE-BIOLEG-19M.1.SL.TZ1.23` — remaining-review: cladogram from DNA base sequence differences is classification A3.2, HL-only for SL record
+  - stem: The DNA base sequences in a gene coding for a particular protein in four different species are shown. Locations where mutations have occurred resulting in changes to the base sequences are outlined in
+  - parts: The DNA base sequences in a gene coding for a particular protein in four different species are shown. Locations where mu
+- `PESTLE-BIOLEG-19N.1.SL.TZ0.23` — remaining-review: filicinophyta member identified from organism images only; classification A3.2 HL-only for SL record
+  - stem: Which organism is a member of the filicinophyta? ( Note that these are not to scale ) [image] [Source: A: Sanjay ach/https://creativecommons.org/licenses/by-sa/3.0/deed.en B: Vaelta/https://creativeco
+  - parts: Which organism is a member of the filicinophyta? ( Note that these are not to scale ) [image] [Source: A: Sanjay ach/htt
+- `PESTLE-BIOLEG-19N.1.SL.TZ0.7` — remaining-review: suitable long-term energy-storage molecule shown only in image (lipid identification image-only)
+  - stem: Which of the molecules shown would be most suitable for long-term energy storage in humans? [image]
+  - parts: Which of the molecules shown would be most suitable for long-term energy storage in humans? [image]
+- `PESTLE-BIOLEG-20N.1.SL.TZ0.24` — remaining-review: excerpt contains only small-intestine section provenance, no question text identifiable (verify full stem at merge)
+  - stem: The photomicrograph shows a section through a human small intestine. [image] [Source: Chiodini RJ, Dowd SE, Chamberlin WM, Galandiuk S, Davis B, Glassing A (2015) Microbial Population Differentials be
+  - parts: The photomicrograph shows a section through a human small intestine. [image] [Source: Chiodini RJ, Dowd SE, Chamberlin W
+- `PESTLE-BIOLEG-21M.1.HL.TZ2.6` — remaining-review: molecule identity (amylose/cellulose/collagen/amylopectin) is image-only
+  - stem: The diagram shows part of a molecule. [image] What is the molecule? A. Amylose B. Cellulose C. Collagen D. Amylopectin
+  - parts: The diagram shows part of a molecule. [image] What is the molecule? A. Amylose B. Cellulose C. Collagen D. Amylopectin
+- `PESTLE-BIOLEG-21M.1.SL.TZ2.22` — remaining-review: green plant phylum name from structure images only; classification A3.2 HL-only for SL record
+  - stem: The images show a structure found on members of a phylum of green plants. [image] [Source: left: Pratheep P S, www.pratheep.com (CC BY-SA 3.0) https://creativecommons.org right: Curtis Clark (CC BY-SA
+  - parts: The images show a structure found on members of a phylum of green plants. [image] [Source: left: Pratheep P S, www.prath
+- `PESTLE-BIOLEG-21N.1.SL.TZ0.22` — remaining-review: northern sea nettle image with no identifiable question text in excerpt; classification would be A3.2 HL-only for SL
+  - stem: The image shows the northern sea nettle ( Chrysaora melanaster ). [image] [Source: Aflo, 2015. Northern sea nettle ( Chrysaora Melanaster ) floating, with Mackerel fry ( Carangidae ) Izu, Japan. [imag
+  - parts: The image shows the northern sea nettle ( Chrysaora melanaster ). [image] [Source: Aflo, 2015. Northern sea nettle ( Chr
+- `PESTLE-BIOLEG-21N.1.SL.TZ0.29` — remaining-review: sleep/wake hormone (melatonin) is C2.1 HL-only; SL record left unmapped
+  - stem: Which hormone regulates the hours of sleep and wakefulness? A. Thyroxine B. Insulin C. Leptin D. Melatonin
+  - parts: Which hormone regulates the hours of sleep and wakefulness? A. Thyroxine B. Insulin C. Leptin D. Melatonin
+- `PESTLE-BIOLEG-22M.1.SL.TZ2.22` — remaining-review: spore-bearing vascular plant phylum from diagram only; classification A3.2 HL-only for SL record
+  - stem: The diagram shows features of three plant phyla. [image] Which phyla are represented by R, S and T? [image]
+  - parts: The diagram shows features of three plant phyla. [image] Which phyla are represented by R, S and T? [image]
+- `PRED-RDA-BIO-SL-SET1-1A-Q11` — remaining-review: molecular structure function in animals depends on pictured molecule (lipid branch B1.1 vs phospholipid membrane B2.1) image-only
+  - stem: The diagram below represents a molecular structure. What is the function of this molecule in animals? A. It provides short-term energy storage for rapid use B. It is a component of plasma membranes an
+  - parts: 
+
+### Chemistry (110 left)
+- `CHEM-HL-2003-05-TZ0-P3-Q04` — remaining-review: pre-2016 P3 societal essay (cannabis legalisation arguments); no 2025 Chemistry subtopic covers it
+  - stem: Discuss two arguments for and two arguments against the legalization of cannabis.
+  - parts: Discuss two arguments for and two arguments against the legalization of cannabis.
+- `CHEM-HL-2009-05-TZ2-P3-Q17` — remaining-review: pre-2016 P3 societal essay (AIDS problem difficulties); no 2025 Chemistry subtopic covers it
+  - stem: Describe and explain difficulties associated with solving the AIDS problem.
+  - parts: Describe and explain difficulties associated with solving the AIDS problem.
+- `CHEM-HL-2023-05-TZ1-P2-Q14a` — remaining-review: suggest evidence correlating greenhouse gases with global warming other than temperature rise; generic evidence-suggestion part, no subtopic concept
+  - stem: 
+  - parts: Suggest one piece of evidence, other than temperature rise, that shows correlation between greenhouse gas emission and g
+- `CHEM-HL-2023-05-TZ2-P2-Q28a` — remaining-review: one problem with chlorinated organic solvents as chemical waste; societal waste part with no subtopic concept
+  - stem: 
+  - parts: State one problem associated with chlorinated organic solvents as chemical waste.
+- `CHEM-HL-2025-05-TZ1-P1A-Q12` — remaining-review: TLC naphthalene/naphthol question truncated mid-sentence in master record; ask/answer not identifiable
+  - stem: The following thin-layer chromatogram was obtained from a mixture of naphthalene, \(\mathrm{C_{10}H_{8}}\), and naphthol, \(\mathrm{C_{10}H_{8}O}\). A polar silica was used as the stationary phase, an
+  - parts: 
+- `CHEM-HL-2025-05-TZ1-P1B-Q12` — remaining-review: TLC naphthalene/naphthol position and Rf from chromatogram image; generic Rf/position reading on absent image
+  - stem: The following thin-layer chromatogram was obtained from a mixture of naphthalene, , and naphthol, . A polar silica was used as the stationary phase, and a non-polar hexane as the mobile phase. What ar
+  - parts: 
+- `CHEM-HL-2025-05-TZ1-P1B-Q16` — remaining-review: element pairs for most vigorous reaction stripped to blanks in extracted options; symbols absent
+  - stem: Which elements would react with each other most vigorously? A. and . B. and . C. and . D. and .
+  - parts: 
+- `CHEM-HL-2025-05-TZ1-P1B-Q27` — remaining-review: propane/oxygen volumes stripped to blanks in extracted stem; quantities absent
+  - stem: of propane was completely combusted in of oxygen according to the following equation. What is the volume of unreacted oxygen remaining at the original conditions? A. . B. . C. . D. .
+  - parts: 
+- `CHEM-HL-2025-05-TZ2-P1A-Q08` — remaining-review: retardation factor of compound X from paper chromatogram positions; generic Rf arithmetic on image chromatogram
+  - stem: What is the retardation factor, RF, of compound X according to this paper chromatogram? Solvent front Origin Position of compound X 21 mm 10 mm \(12\,\mathrm{mm^{7}\,mm}\) A. 0.55 B. 0.75 C. 0.82 D. 1
+  - parts: 
+- `CHEM-HL-2025-05-TZ2-P1B-Q08` — remaining-review: retardation factor of compound X from paper chromatogram; generic Rf arithmetic on image chromatogram
+  - stem: What is the retardation factor, , of compound X according to this paper chromatogram? A. B. C. 0.82 D.
+  - parts: 
+- `CHEM-HL-2025-05-TZ3-P1B-Q02` — remaining-review: possible empirical formulae options are image/stripped-math content absent from text record
+  - stem: What is a possible empirical formula for a substance with ? I. II. III. A. I and II only B. I and III only C. II and III only D. I, II and III
+  - parts: 
+- `CHEM-HL-2025-05-TZ3-P1B-Q03` — remaining-review: butane/CO2 volumes stripped to blanks in extracted stem; quantities absent, cannot assign honestly beyond generic combustion stoichiometry
+  - stem: Which volume of butane gas, in , will produce of carbon dioxide gas when it is completely combusted in oxygen? A. 5 B. 10 C. 20 D. 40
+  - parts: 
+- `CHEM-HL-2026-05-TZ3-P1A-Q08` — remaining-review: TLC A/B pattern in hexane, RF/polarity combination from chromatogram image; image-dependent Rf reading
+  - stem: The thin layer chromatogram of a mixture of compounds A and B shows the following pattern. The solvent used was hexane. A B Solvent Start Which combination best represents this chromatogram? Estimated
+  - parts: 
+- `CHEM-HL-EXM-TZ0-P1B-Q1ai` — remaining-review: burette uncertainty comment on titrant volumes; generic uncertainty comment in split part
+  - stem: 
+  - parts: The candidate used a 25 cm 3 burette with an uncertainty of \(\pm 0.05\) cm 3 . Comment on the uncertainty recorded for 
+- `CHEM-HL-EXM-TZ0-P1B-Q1aiii` — remaining-review: significance of day 4 vs day 5 Fe2+ difference comment; generic significance judgement in split part
+  - stem: 
+  - parts: The results calculated for the subsequent days are shown. Comment on the significance of the difference in Fe 2+ content
+- `CHEM-HL-EXM-TZ0-P1B-Q1bi` — remaining-review: suggest design flaws contributing to random error; generic design-flaw suggestion in split part
+  - stem: 
+  - parts: Suggest two flaws in the design that could have contributed to the random error in the investigation.
+- `CHEM-HL-EXM-TZ0-P1B-Q1bii` — remaining-review: error type from unstandardised KMnO4; generic error-type suggestion in split part
+  - stem: 
+  - parts: The student did not standardise the KMnO 4 solution used for titration. Suggest what type of error this may have caused,
+- `CHEM-HL-EXM-TZ0-P1B-Q2aii` — remaining-review: absorbance range for accurate calibration-curve use; generic calibration-range judgement in split part
+  - stem: 
+  - parts: The resulting calibration curve is shown: Suggest a range of absorbance values for which this curve can be used to calcu
+- `CHEM-HL-EXM-TZ0-P1B-Q2aiii` — remaining-review: spectrophotometric blank suggestion; generic blank choice in split part
+  - stem: 
+  - parts: Suggest what should be used as a blank for spectrophotometric reading.
+- `CHEM-HL-EXM-TZ0-P1B-Q2aiv` — remaining-review: importance of R2 close to 1 for calibration curve; generic curve-fit statistics in split part
+  - stem: 
+  - parts: Discuss why it is important to obtain a value of R 2 close to 1 for a calibration curve.
+- `CHEM-HL-EXM-TZ0-P1B-Q2bii` — remaining-review: which of two methods more accurate; generic method-comparison judgement in split part
+  - stem: 
+  - parts: Suggest which of the two methods will provide a more accurate value.
+- `CHEM-HL-EXM-TZ0-P1B-Q2di` — remaining-review: percentage change in ascorbic acid after 3 days storage estimate; generic percentage-change arithmetic in split part
+  - stem: 
+  - parts: Estimate the % change in ascorbic acid concentration when stored for 3 days storage at \(5^{\circ}\mathrm{C}\) and \(20^
+- `CHEM-HL-EXM-TZ0-P1B-Q2dii` — remaining-review: estimate ascorbic acid remaining after 6 days with assumption; generic extrapolation in split part
+  - stem: 
+  - parts: Estimate how much ascorbic acid will remain after 6 days storage at \(20^{\circ}\mathrm{C}\) in the same experimental co
+- `CHEM-HL-SPM-2023-TZ0-P1A-Q10` — remaining-review: pair of statements about electrons in pictured molecule; molecule/statements only in image
+  - stem: Which pair of statements about electrons in this molecule is correct?
+  - parts: 
+- `CHEM-HL-SPM-2023-TZ0-P1A-Q36` — remaining-review: statements explaining upper-atmosphere reactions are in image; reactions absent from text
+  - stem: Which statements explain the following reactions occurring in the upper atmosphere?
+  - parts: 
+- `CHEM-SL-2003-11-TZ0-P3-Q06` — remaining-review: pre-2016 P3 societal essay (GM food benefits/concerns); no 2025 Chemistry subtopic covers it
+  - stem: (a) State how genetically modified food differs from unmodified food. [1] (b) List two benefits and two concerns of using genetically modified crops. [4] Benefits: Concerns:
+  - parts: State how genetically modified food differs from unmodified food. / List two benefits and two concerns of using genetically modified crops. [4] Benefits: Concerns:
+- `CHEM-SL-2005-05-TZ0-P3-Q10` — remaining-review: pre-2016 P3 societal essay (GM food benefits); no 2025 Chemistry subtopic covers it
+  - stem: Discuss two benefits of using genetically modified foods.
+  - parts: Discuss two benefits of using genetically modified foods.
+- `CHEM-SL-2010-11-TZ0-P3-Q13` — remaining-review: pre-2016 P3 societal essay (AIDS sociocultural difficulty); no 2025 Chemistry subtopic covers it
+  - stem: AIDS (acquired immune deficiency syndrome) has resulted in millions of deaths worldwide since it was first recorded in 1981. The control and treatment of HIV is made worse by the high price of anti-re
+  - parts: AIDS (acquired immune deficiency syndrome) has resulted in millions of deaths worldwide since it was first recorded in 1
+- `CHEM-SL-2011-05-TZ1-P3-Q12` — remaining-review: parts span virus/bacteria structure (biology), antiviral drug action and AIDS drug development difficulties (societal); no single 2025 Chemistry subtopic honestly covers record
+  - stem: (a) State two differences in structure between viruses and bacteria. (b) Describe two ways in which antiviral drugs work. (c) Discuss two difficulties associated with the development of drugs for the 
+  - parts: State two differences in structure between viruses and bacteria. / Describe two ways in which antiviral drugs work.
+- `CHEM-SL-2019-05-TZ1-P1A-Q38` — remaining-review: recording balance measurement uncertainty +- notation; generic uncertainty recording, no subtopic code
+  - stem: How should a measurement of 5.00 g from a balance be recorded? A. 5.00 \(\pm 0.1\) g B. 5.00 \(\pm 0.01\) g C. 5.00 \(\pm 1\) g D. 5.00 \(\pm 0.001\) g
+  - parts: 
+- `CHEM-SL-2019-05-TZ1-P1B-Q2ai` — remaining-review: split sub-part with empty stem; graph context absent from master record, cannot assign honestly
+  - stem: 
+  - parts: Estimate the time at which the powdered zinc was placed in the beaker.
+- `CHEM-SL-2019-05-TZ1-P1B-Q2aii` — remaining-review: split sub-part with empty stem; graph point Y context absent from master record, cannot assign honestly
+  - stem: 
+  - parts: State what point Y on the graph represents.
+- `CHEM-SL-2019-05-TZ1-P2-Q4a-1243851` — remaining-review: brown-bottle storage reason for chemicals incl H2O2; split part without stem/reaction context, generic storage knowledge
+  - stem: 
+  - parts: Suggest why many chemicals, including hydrogen peroxide, are kept in brown bottles instead of clear colourless bottles.
+- `CHEM-SL-2019-05-TZ2-P1A-Q29-1245103` — remaining-review: silicon density graph-axis/slope statements; generic density-graph practical, no subtopic code
+  - stem: Data collected from a larger number of silicon samples could also be plotted to determine the density using the following axes. Which statements are correct? I. The density is the slope of the graph. 
+  - parts: 
+- `CHEM-SL-2019-05-TZ2-P1A-Q38` — remaining-review: average density significant figures choice; generic sig-fig arithmetic, no subtopic code
+  - stem: The following data were recorded for determining the density of three samples of silicon, Si. Which average density value, in g cm −3 , has been calculated to the correct number of significant figures
+  - parts: 
+- `CHEM-SL-2019-05-TZ2-P2-Q1a` — remaining-review: split sub-part, stem/data absent; experiment with highest lead-dissolving rate cannot be identified
+  - stem: 
+  - parts: Identify the experiment with the highest rate of lead dissolving.
+- `CHEM-SL-2019-05-TZ2-P2-Q2cii-1244762` — remaining-review: generic stopwatch error identification, no reaction context in split part
+  - stem: 
+  - parts: Identify one error associated with the use of an accurate stopwatch.
+- `CHEM-SL-2019-05-TZ2-P2-Q2e` — remaining-review: generic repeat/averaging systematic-error question, no reaction context in split part
+  - stem: 
+  - parts: The experiment gave an error in the rate because the pressure gauge was inaccurate. Outline whether repeating the experi
+- `CHEM-SL-2019-05-TZ2-P2-Q5div` — remaining-review: volumetric-flask percentage uncertainty calculation; generic uncertainty arithmetic, no subtopic code
+  - stem: 
+  - parts: The uncertainty of the 100.0cm 3 volumetric flask used to make the solution was \(\pm 0.6\)cm 3 . Calculate the maximum 
+- `CHEM-SL-2019-11-TZ0-P1A-Q29` — remaining-review: temperature-change value with uncertainties; generic uncertainty arithmetic
+  - stem: What is the value of the temperature change? Initial temperature: 2.0 \(\pm 0.1\) \(^{\circ}\mathrm{C}\) Final temperature: 15.0 \(\pm 1.0\) \(^{\circ}\mathrm{C}\) A. 13.0 \(\pm 0.1\) \(^{\circ}\mathr
+  - parts: 
+- `CHEM-SL-2019-11-TZ0-P1B-Q1a` — remaining-review: split part drawing best-fit line on absent graph
+  - stem: 
+  - parts: Draw a best-fit line on the graph.
+- `CHEM-SL-2019-11-TZ0-P1B-Q1biii` — remaining-review: split part suggesting source of error in absent-stem procedure
+  - stem: 
+  - parts: Suggest a source of error in the procedure, assuming no human errors occurred and the balance was accurate.
+- `CHEM-SL-2019-11-TZ0-P1B-Q1ci` — remaining-review: split part 'justify this hypothesis' with hypothesis/stem absent
+  - stem: 
+  - parts: Justify this hypothesis.
+- `CHEM-SL-2019-11-TZ0-P2-Q2bi` — remaining-review: percentage uncertainty of titre calculation; generic uncertainty arithmetic in split part
+  - stem: 
+  - parts: Calculate the percentage uncertainty of the day 5 titre.
+- `CHEM-SL-2019-11-TZ0-P2-Q2bii` — remaining-review: generic reliability modification suggestion in split part without procedure context
+  - stem: 
+  - parts: Suggest a modification to the procedure that would make the results more reliable.
+- `CHEM-SL-2020-11-TZ0-P1B-Q18b` — remaining-review: fractional distillation separation description in split part without mixture/stem context; generic technique
+  - stem: 
+  - parts: Describe how this mixture is separated by fractional distillation.
+- `CHEM-SL-2020-11-TZ0-P1B-Q1a` — remaining-review: non-polar solvent needed reason in split part without experiment context
+  - stem: 
+  - parts: Suggest why a non-polar solvent was needed.
+- `CHEM-SL-2020-11-TZ0-P1B-Q1b` — remaining-review: mixture not heated strongly reason in split part without experiment context
+  - stem: 
+  - parts: State one reason why the mixture was not heated strongly.
+- `CHEM-SL-2020-11-TZ0-P1B-Q1c` — remaining-review: collecting evaporated toxic solvent modification in split part without experiment context
+  - stem: 
+  - parts: Non-polar solvents can be toxic. Suggest a modification to the experiment which allows the evaporated solvent to be coll
+- `CHEM-SL-2020-11-TZ0-P1B-Q1d` — remaining-review: source-of-error suggestion in split part without experiment/result context
+  - stem: 
+  - parts: Suggest one source of error in the experiment, excluding faulty apparatus and human error, that would lead to the follow
+- `CHEM-SL-2020-11-TZ0-P1B-Q2a` — remaining-review: independent/dependent variables identification in split part without experiment context
+  - stem: 
+  - parts: Identify the independent and dependent variables in this experiment.
+- `CHEM-SL-2020-11-TZ0-P1B-Q2f` — remaining-review: random/systematic error magnitudes comment referencing absent part (e) answers; generic error discussion in split part
+  - stem: 
+  - parts: Comment on the magnitudes of random and systematic errors in this experiment using the answers in (e).
+- `CHEM-SL-2021-05-TZ1-P1A-Q29` — remaining-review: mean titre value/uncertainty choice from burette readings; generic titre uncertainty arithmetic
+  - stem: Burette readings for a titration are shown. What is the mean titre? A. 11.1 cm 3 \(\pm 0.1\) cm 3 B. 11.15 cm 3 \(\pm 0.05\) cm 3 C. 11.2 cm 3 \(\pm 0.05\) cm 3 D. 11.2 cm 3 \(\pm 0.1\) cm 3
+  - parts: 
+- `CHEM-SL-2021-05-TZ1-P2-Q6a` — remaining-review: split part measuring extent of decomposition with stem/reaction absent
+  - stem: 
+  - parts: Suggest how the extent of decomposition could be measured.
+- `CHEM-SL-2021-05-TZ2-P1A-Q29` — remaining-review: difference of two measurements with uncertainties shown; generic uncertainty arithmetic
+  - stem: How should the difference between 27.0 \(\pm 0.3\) and 9.0 \(\pm 0.2\) be shown? A. 18.0 \(\pm 0.1\) B. 18.0 \(\pm 0.3\) C. 18.0 \(\pm 0.5\) D. 18.0 \(\pm 0.6\)
+  - parts: 
+- `CHEM-SL-2021-05-TZ2-P1A-Q30` — remaining-review: graduated-cylinder graph deduction with graph/stem truncated in master record; no topic identifiable
+  - stem: A liquid was added to a graduated cylinder. What can be deduced from the graph?
+  - parts: 
+- `CHEM-SL-2021-11-TZ0-P1A-Q28` — remaining-review: sulfur melting-point percentage error calculation; generic percentage-error arithmetic
+  - stem: What is the slope of the graph? A. −0.0025 mol dm −3 s −1 B. −0.0025 mol dm −3 s C. −0.0033 mol dm −3 s −1 D. −0.0033 mol dm −3 s
+  - parts: 
+- `CHEM-SL-2022-05-TZ1-P2-Q1bii` — remaining-review: percentage uncertainty of heated product mass in split part; generic uncertainty arithmetic
+  - stem: 
+  - parts: Determine the percentage uncertainty of the mass of product after heating.
+- `CHEM-SL-2022-05-TZ1-P2-Q1cii` — remaining-review: yield explanation suggestion in split part without experiment/stem context
+  - stem: 
+  - parts: Suggest an explanation, other than product being lost from the crucible or reacting with nitrogen, that could explain th
+- `CHEM-SL-2022-05-TZ2-P1A-Q29` — remaining-review: measurement uncertainty value from instrument image; generic uncertainty reading
+  - stem: What is the uncertainty, in cm 3 , of this measurement? A. \(\pm 0.01\) B. \(\pm 0.1\) C. \(\pm 0.15\) D. \(\pm 1\)
+  - parts: 
+- `CHEM-SL-2023-05-TZ1-P1A-Q17` — remaining-review: DeltaH/DeltaS signs for high-temperature spontaneity are R1.4, HL-only; SL P1A record left unmapped [HL-only policy fix]
+  - stem: What is the correct combination of \(\Delta\) H ⦵ and \(\Delta\) S ⦵ for a reaction which is only spontaneous at high temperature? \(\Delta\) H ⦵ \(\Delta\) S ⦵ A. + + B. + − C. − + D. − −
+  - parts: 
+- `CHEM-SL-2023-05-TZ1-P1A-Q29-3575136` — remaining-review: repetition improving accuracy (endpoint judgement random error) generic practical-error MCQ, no subtopic code
+  - stem: In which case would repetition produce an improvement in accuracy? A. A thermometer always gives low readings. B. An electronic balance has not been zeroed. C. A student always reads the burette from 
+  - parts: 
+- `CHEM-SL-2023-05-TZ1-P2-Q14a` — remaining-review: how viruses differ from bacteria has no Chemistry subtopic code (biology structure distinction)
+  - stem: 
+  - parts: Describe how viruses differ from bacteria.
+- `CHEM-SL-2023-05-TZ1-P2-Q15` — remaining-review: list two green chemistry principles in drug manufacturing; societal principles enumeration with no subtopic concept
+  - stem: State two principles of green (sustainable) chemistry in drug manufacturing, other than using less hazardous or toxic reactants.
+  - parts: 
+- `CHEM-SL-2023-05-TZ2-P1A-Q16` — remaining-review: entropy-increase changes are R1.4, HL-only in scheme; SL P1A record left unmapped [HL-only policy fix]
+  - stem: Which of these changes involve an increase in entropy? A. Cl (g) + e − → Cl − (g) and \(\mathrm{Li}\mathrm{(g)} \rightarrow \mathrm{Li}\) + (g) + e − B.\(\mathrm{Li}\mathrm{(s)} \rightarrow \mathrm{Li
+  - parts: 
+- `CHEM-SL-2023-05-TZ2-P1A-Q17` — remaining-review: DeltaG=0 equilibrium condition is R1.4 free energy, HL-only; SL P1A record left unmapped [HL-only policy fix]
+  - stem: Which is correct when \(\Delta\) H– T \(\Delta\) S = 0? A. Forward reaction is favoured. B. Reverse reaction is favoured. C. Reaction is in a state of equilibrium. D. No chemical changes can occur.
+  - parts: 
+- `CHEM-SL-2025-05-TZ2-P1B-Q08` — remaining-review: retardation factor of compound X from paper chromatogram; generic Rf arithmetic on image chromatogram
+  - stem: What is the retardation factor, , of compound X according to this paper chromatogram? A. 0.55 B. C. 0.82 D.
+  - parts: 
+- `CHEM-SL-2026-05-TZ3-P1A-Q08` — remaining-review: TLC A/B pattern, RF/more-attracted-to-mobile-phase from chromatogram image; image-dependent Rf reading
+  - stem: The thin layer chromatogram of a mixture of compounds A and B shows the following pattern. A B Solvent Start Which combination best represents this chromatogram? Estimated RF More attracted to mobile 
+  - parts: 
+- `PESTLE-CHM25M-20N.3.SL.TZ0.1` — remaining-review: crisps oil-content extraction procedure parts (non-polar solvent why, heating, solvent collection, error source) are generic practical procedure with no dominant subtopic concept
+  - stem: In order to determine the oil content of different types of potato crisps (chips), a student weighed 5 . 00 g of crushed crisps and mixed them with 20 . 0 cm 3 of non-polar solvent. She assumed all th
+  - parts: Suggest why a non-polar solvent was needed. / State one reason why the mixture was not heated strongly.
+- `PESTLE-CHM25M-23M.2.SL.TZ1.5` — remaining-review: spliced fragments (double-salt % oxygen + vitamins from food) from different questions; no honest single topic assignment
+  - stem: (a.i) Calculate the percentage of oxygen present in the double salt. [1] (a) Outline why vitamins usually need to be obtained from food sources. [1]
+  - parts: 
+- `PESTLE-CHM25S-19M.2.SL.TZ2.C-II-` — remaining-review: generic stopwatch error identification, no reaction context in split part
+  - stem: Identify one error associated with the use of an accurate stopwatch.
+  - parts: Identify one error associated with the use of an accurate stopwatch.
+- `PESTLE-CHM25S-19N.1B.SL.TZ0.A` — remaining-review: split part drawing best-fit line on absent graph
+  - stem: Draw a best-fit line on the graph.
+  - parts: Draw a best-fit line on the graph.
+- `PESTLE-CHM25S-19N.1B.SL.TZ0.C-I-` — remaining-review: split part 'justify this hypothesis' with hypothesis/stem absent
+  - stem: Justify this hypothesis.
+  - parts: Justify this hypothesis.
+- `PESTLE-CHM25S-19N.2.SL.TZ0.B-I-` — remaining-review: percentage uncertainty of titre calculation; generic uncertainty arithmetic in split part
+  - stem: Calculate the percentage uncertainty of the day 5 titre.
+  - parts: Calculate the percentage uncertainty of the day 5 titre.
+- `PESTLE-CHM25S-19N.2.SL.TZ0.B-II-` — remaining-review: generic reliability modification suggestion in split part without procedure context
+  - stem: Suggest a modification to the procedure that would make the results more reliable.
+  - parts: Suggest a modification to the procedure that would make the results more reliable.
+- `PESTLE-CHM25S-20N.1B.SL.TZ0.A` — remaining-review: non-polar solvent needed reason in split part without experiment context
+  - stem: Suggest why a non-polar solvent was needed.
+  - parts: Suggest why a non-polar solvent was needed.
+- `PESTLE-CHM25S-20N.1B.SL.TZ0.B` — remaining-review: fractional distillation separation description in split part without mixture context
+  - stem: Describe how this mixture is separated by fractional distillation.
+  - parts: Describe how this mixture is separated by fractional distillation.
+- `PESTLE-CHM25S-20N.1B.SL.TZ0.C` — remaining-review: collecting evaporated toxic solvent modification in split part without experiment context
+  - stem: Non-polar solvents can be toxic. Suggest a modification to the experiment which allows the evaporated solvent to be collected.
+  - parts: Non-polar solvents can be toxic. Suggest a modification to the experiment which allows the evaporated solvent to be coll
+- `PESTLE-CHM25S-20N.1B.SL.TZ0.D` — remaining-review: source-of-error suggestion in split part without result context
+  - stem: Suggest one source of error in the experiment, excluding faulty apparatus and human error, that would lead to the following: [image]
+  - parts: Suggest one source of error in the experiment, excluding faulty apparatus and human error, that would lead to the follow
+- `PESTLE-CHM25S-20N.1B.SL.TZ0.F` — remaining-review: random/systematic error magnitudes comment referencing absent part (e); generic error discussion in split part
+  - stem: Comment on the magnitudes of random and systematic errors in this experiment using the answers in (e).
+  - parts: Comment on the magnitudes of random and systematic errors in this experiment using the answers in (e).
+- `PESTLE-CHM25S-23M.2.HL.TZ1.12A` — remaining-review: split fragment stating nuclear plant efficiency only; no question in record
+  - stem: The efficiency of a nuclear power plant is approximately 33 %.
+  - parts: The efficiency of a nuclear power plant is approximately 33 %.
+- `PESTLE-CHM25S-23M.2.HL.TZ1.21A` — remaining-review: split fragment giving testosterone steroid example + image only; no question in record
+  - stem: An example of a steroid is testosterone. [image]
+  - parts: An example of a steroid is testosterone. [image]
+- `PESTLE-CHM25S-23M.2.HL.TZ1.8A` — remaining-review: split fragment showing chromatogram image only; no question in record
+  - stem: The following diagram shows a chromatogram. [image]
+  - parts: The following diagram shows a chromatogram. [image]
+- `PESTLE-CHM25S-23M.2.HL.TZ2.15A` — remaining-review: split fragment on photosynthesis storing energy as glucose; no question/part text in record
+  - stem: Photosynthesis enables green plants to store energy from sunlight as glucose.
+  - parts: Photosynthesis enables green plants to store energy from sunlight as glucose.
+- `PESTLE-CHM25S-23M.2.HL.TZ2.16A` — remaining-review: split fragment stating coal combustion particulates only; no question in record
+  - stem: Combustion of coal emits particulates into the atmosphere.
+  - parts: Combustion of coal emits particulates into the atmosphere.
+- `PESTLE-CHM25S-23M.2.SL.TZ1.6B` — remaining-review: split fragment stating lipids/carbohydrates release energy in body; no question in record
+  - stem: Lipids and carbohydrates both release energy in the body.
+  - parts: Lipids and carbohydrates both release energy in the body.
+- `PESTLE-CHM25S-EXM.1B.HL.TZ0.1AIII` — remaining-review: significance of day 4 vs day 5 Fe2+ difference; generic significance comment in split part
+  - stem: The results calculated for the subsequent days are shown. [image] Comment on the significance of the difference in Fe 2+ content measured for day 4 and 5.
+  - parts: The results calculated for the subsequent days are shown. [image] Comment on the significance of the difference in Fe 2+
+- `PESTLE-CHM25S-EXM.1B.HL.TZ0.1BI` — remaining-review: design flaws contributing to random error; generic design-flaw suggestion in split part
+  - stem: Suggest two flaws in the design that could have contributed to the random error in the investigation.
+  - parts: Suggest two flaws in the design that could have contributed to the random error in the investigation.
+- `PESTLE-CHM25S-EXM.1B.HL.TZ0.2AII` — remaining-review: absorbance range for accurate calibration-curve use; generic calibration-range judgement in split part
+  - stem: The resulting calibration curve is shown: [image] Suggest a range of absorbance values for which this curve can be used to calculate ascorbic acid of broccoli accurately.
+  - parts: The resulting calibration curve is shown: [image] Suggest a range of absorbance values for which this curve can be used 
+- `PESTLE-CHM25S-EXM.1B.HL.TZ0.2AIII` — remaining-review: spectrophotometric blank suggestion; generic blank choice in split part
+  - stem: Suggest what should be used as a blank for spectrophotometric reading.
+  - parts: Suggest what should be used as a blank for spectrophotometric reading.
+- `PESTLE-CHM25S-EXM.1B.HL.TZ0.2AIV` — remaining-review: R2 close to 1 importance for calibration curve; generic curve-fit statistics in split part
+  - stem: Discuss why it is important to obtain a value of R 2 close to 1 for a calibration curve.
+  - parts: Discuss why it is important to obtain a value of R 2 close to 1 for a calibration curve.
+- `PESTLE-CHM25S-EXM.1B.HL.TZ0.2BII` — remaining-review: which method more accurate; generic method-comparison judgement in split part
+  - stem: Suggest which of the two methods will provide a more accurate value.
+  - parts: Suggest which of the two methods will provide a more accurate value.
+- `PESTLE-CHM25S-EXM.1B.HL.TZ0.2DI` — remaining-review: % change in ascorbic acid after 3 days storage estimate; generic percentage-change arithmetic in split part
+  - stem: Estimate the % change in ascorbic acid concentration when stored for 3 days storage at \(5^{\circ}\mathrm{C}\) and \(20^{\circ}\mathrm{C}\).
+  - parts: Estimate the % change in ascorbic acid concentration when stored for 3 days storage at \(5^{\circ}\mathrm{C}\) and \(20^
+- `PESTLE-CHM25S-EXM.1B.HL.TZ0.I` — remaining-review: % change in ascorbic acid after 3 days storage estimate; generic percentage-change arithmetic in split part
+  - stem: Estimate the % change in ascorbic acid concentration when stored for 3 days storage at \(5^{\circ}\mathrm{C}\) and \(20^{\circ}\mathrm{C}\).
+  - parts: Estimate the % change in ascorbic acid concentration when stored for 3 days storage at \(5^{\circ}\mathrm{C}\) and \(20^
+- `PESTLE-CHM25S-EXM.1B.HL.TZ0.III` — remaining-review: spectrophotometric blank suggestion; generic blank choice in split part
+  - stem: Suggest what should be used as a blank for spectrophotometric reading.
+  - parts: Suggest what should be used as a blank for spectrophotometric reading.
+- `PESTLE-CHM25S-EXM.1B.HL.TZ0.IV` — remaining-review: R2 close to 1 importance for calibration curve; generic curve-fit statistics in split part
+  - stem: Discuss why it is important to obtain a value of R 2 close to 1 for a calibration curve.
+  - parts: Discuss why it is important to obtain a value of R 2 close to 1 for a calibration curve.
+- `PESTLE-CHM25S-SPM.1A.HL.TZ0.10` — remaining-review: statements about electrons in pictured molecule; molecule image absent
+  - stem: Which pair of statements about electrons in this molecule is correct? [image] [image]
+  - parts: Which pair of statements about electrons in this molecule is correct? [image] [image]
+- `PESTLE-CHM25S-SPM.1A.HL.TZ0.36` — remaining-review: statements explaining upper-atmosphere reactions in image; reactions absent from text
+  - stem: Which statements explain the following reactions occurring in the upper atmosphere? [image]
+  - parts: Which statements explain the following reactions occurring in the upper atmosphere? [image]
+- `PESTLE-CHM25S-SPM.2.HL.TZ0.4` — remaining-review: stem fragment describing HCl dilution pH probe only; no question/part in record (full record assigned multi elsewhere)
+  - stem: A pH probe is placed in a small volume of 0.10 mol dm -3 solution of hydrochloric acid. The pH is recorded while a steady stream of distilled water is added to the acid at constant temperature.
+  - parts: A pH probe is placed in a small volume of 0.10 mol dm -3 solution of hydrochloric acid. The pH is recorded while a stead
+- `PESTLE-CHM25S-SPM.2.SL.TZ0.3` — remaining-review: sketch expected graphs on absent axes for absent-stem simulation experiment; split fragment
+  - stem: Sketch the graphs on the axes to show the expected results of this experiment. [image]
+  - parts: Sketch the graphs on the axes to show the expected results of this experiment. [image]
+- `PESTLE-CHMLEG-16N.1.SL.TZ0.30` — remaining-review: mass-loss uncertainty/significant-figure MCQ on CaCO3 heating; generic measurement uncertainty, no subtopic code
+  - stem: A student measured the change in mass on heating a sample of calcium carbonate, CaCO 3 (s). What is the mass loss? Mass before heating: 2.347 g \(\pm 0.001\) Mass after heating: 2.001 g \(\pm 0.001\) 
+  - parts: A student measured the change in mass on heating a sample of calcium carbonate, CaCO 3 (s). What is the mass loss? Mass 
+- `PESTLE-CHMLEG-17M.1.SL.TZ1.29` — remaining-review: density = mass/volume arithmetic MCQ; no subtopic code for generic density calculation
+  - stem: What is the density, in g \(\mathrm{cm^{-3}}\) , of a 34.79 g sample with a volume of \(12.5\,\mathrm{cm^{3}}\) ? A. 0.359 B. 0.36 C. 2.783 D. 2.78
+  - parts: What is the density, in g \(\mathrm{cm^{-3}}\) , of a 34.79 g sample with a volume of \(12.5\,\mathrm{cm^{3}}\) ? A. 0.3
+- `PESTLE-CHMLEG-18M.1.SL.TZ1.28` — remaining-review: q=mcDeltaT significant-figures value choice; generic sig-fig arithmetic, no subtopic code
+  - stem: Which value of q , in J, has the correct number of significant figures? \(q = mc \Delta T\) where \(m = 2.500 \mathrm{g}\),\(c = 4.18 \mathrm{J\,g^{-1}\,K^{-1}}\) and \(\Delta T = 0.60 \mathrm{K}\). A
+  - parts: Which value of q , in J, has the correct number of significant figures? \(q = mc \Delta T\) where \(m = 2.500 \mathrm{g}
+- `PESTLE-CHMLEG-18N.1.SL.TZ0.30` — remaining-review: absolute/percentage uncertainty for mass change; generic uncertainty arithmetic, no subtopic code
+  - stem: What are the absolute and percentage uncertainties for the change in mass? Initial mass: 22.35 \(\pm 0.05\) g Final mass: 42.35 \(\pm 0.05\) g [image]
+  - parts: What are the absolute and percentage uncertainties for the change in mass? Initial mass: 22.35 \(\pm 0.05\) g Final mass
+- `PESTLE-CHMLEG-19N.1.HL.TZ0.21` — remaining-review: 'Which is correct?' with all content in image; no text topic identifiable
+  - stem: Which is correct? [image]
+  - parts: Which is correct? [image]
+- `PESTLE-CHMLEG-19N.3.SL.TZ0.19` — remaining-review: antibiotic waste impact + solvent disposal concern essays; no chemical subtopic concept named in parts
+  - stem: Disposal of chemical waste is a growing problem in industry.
+  - parts: Outline the impact of antibiotic waste on the environment. / Suggest a concern about the disposal of solvents from drug manufacturing.
+- `PESTLE-CHMLEG-21N.1.SL.TZ0.3` — remaining-review: 'Which combination is correct?' with all content in image; no text topic identifiable
+  - stem: Which combination is correct? [image]
+  - parts: Which combination is correct? [image]
+- `PRED-RDA-CHEM-HL-SET2-1A-Q11` — remaining-review: lone-pair/pi-bond counts for pictured molecule; molecule image absent from text
+  - stem: Consider the molecule shown. Which is correct? Number of lone pairs Number of pi (\(\pi\)) bonds A. 8 4 B. 4 8 C. 4 4 D. 8 8
+  - parts: 
+- `PRED-RDA-CHEM-HL-SET3-1A-Q07` — remaining-review: statements about pictured compound structure; structure image absent
+  - stem: The structure of a compound is shown. Which statements are correct? I. The compound conducts electricity when molten (melted). II. The compound is formed between a metal and a non-metal element. III. 
+  - parts: 
+- `PRED-RDA-CHEM-SL-SET3-1A-Q06` — remaining-review: statements about pictured compound structure (conducts molten/metal-nonmetal/soluble); structure image absent
+  - stem: The structure of a compound is shown. Which statements are correct? I. The compound conducts electricity when molten (melted). II. The compound is formed between a metal and a non-metal element. III. 
+  - parts: 
+
+### History (1 left)
+- `PESTLE-HIS-16N.3OP5A.HL.TZ0.23` — History 3OP5A q23: markscheme examples (UK 19th/20th c, Russia 1930s collectivisation, Germany post-1871 industrialisation/post-1918 Junkers) legitimately span at least p3.op4.s10/s13/s14/s16 — exceeds max-3 without arbitrary trimming; stem has no country/period. Left unmapped.
+  - stem: With reference to one country of the region discuss the reasons for its changing social structure over a period of approximately fifty years.
+  - parts: With reference to one country of the region discuss the reasons for its changing social structure over a period of appro
+
+### Physics (95 left)
+- `PESTLE-PHY25M-SPM.1B.HL.TZ0.2` — remaining-review: ruler repeated-readings subgroup mean discussion stem fragment; generic mean-value discussion, no dominant concept in visible part
+  - stem: (a) The group obtains the following repeated readings for d for one value of W . [image] The group divides into two subgroups, A and B, to analyse the data. Group A quotes the mean value of d as 2.93 
+  - parts: 
+- `PESTLE-PHY25S-19N.1B.SL.TZ0.B` — remaining-review: fractional uncertainty in v at given T; generic uncertainty arithmetic in split part
+  - stem: Determine the fractional uncertainty in v when T = 2.115 s, correct to one significant figure.
+  - parts: Determine the fractional uncertainty in v when T = 2.115 s, correct to one significant figure.
+- `PESTLE-PHY25S-19N.1B.SL.TZ0.D` — remaining-review: absolute uncertainty in a from gradient lines; generic uncertainty graph reading in split part
+  - stem: The lines of the minimum and maximum gradient are shown. [image] Estimate the absolute uncertainty in a .
+  - parts: The lines of the minimum and maximum gradient are shown. [image] Estimate the absolute uncertainty in a .
+- `PESTLE-PHY25S-20N.1B.SL.TZ0.A` — remaining-review: experiment repeated with different W values reason in split part without experiment context
+  - stem: State why the experiment is repeated with different values of W .
+  - parts: State why the experiment is repeated with different values of W .
+- `PESTLE-PHY25S-22N.2.SL.TZ0.B.I` — remaining-review: fundamental SI unit for undefined constant a in split part (equation absent)
+  - stem: Determine the fundamental SI unit for a .
+  - parts: Determine the fundamental SI unit for a .
+- `PESTLE-PHY25S-23M.2.SL.TZ1.I` — remaining-review: draw line of best fit for absent data/graph in split part
+  - stem: Draw the line of best fit for these data.
+  - parts: Draw the line of best fit for these data.
+- `PESTLE-PHY25S-23M.2.SL.TZ1.IV` — remaining-review: calculate graph gradient in split part without graph/data context
+  - stem: Calculate the gradient of the graph.
+  - parts: Calculate the gradient of the graph.
+- `PESTLE-PHY25S-23M.2.SL.TZ2.III` — remaining-review: explain why new hypothesis is supported in split part without hypothesis/data context
+  - stem: Explain why the new hypothesis is supported.
+  - parts: Explain why the new hypothesis is supported.
+- `PESTLE-PHY25S-SPM.1B.HL.TZ0.A` — remaining-review: ruler repeated-readings subgroup mean discussion; generic mean-value discussion in split record
+  - stem: The group obtains the following repeated readings for d for one value of W . [image] The group divides into two subgroups, A and B, to analyse the data. Group A quotes the mean value of d as 2.93 cm. 
+  - parts: The group obtains the following repeated readings for d for one value of W . [image] The group divides into two subgroup
+- `PESTLE-PHY25S-SPM.1B.HL.TZ0.B` — remaining-review: d-W graph origin experimental reason in split part; generic graph-offset explanation
+  - stem: The variation of d with W is shown. [image] Outline one experimental reason why the graph does not go through the origin.
+  - parts: The variation of d with W is shown. [image] Outline one experimental reason why the graph does not go through the origin
+- `PESTLE-PHY25S-SPM.1B.HL.TZ0.I` — remaining-review: measuring instrument for b suggestion in split part without quantity context
+  - stem: Suggest an appropriate measuring instrument for determining b .
+  - parts: Suggest an appropriate measuring instrument for determining b .
+- `PESTLE-PHY25S-SPM.1B.HL.TZ0.II` — remaining-review: percentage uncertainty in A value in split part; generic uncertainty arithmetic
+  - stem: Calculate the percentage uncertainty in the value of A .
+  - parts: Calculate the percentage uncertainty in the value of A .
+- `PESTLE-PHY25S-SPM.1B.HL.TZ0.IV` — remaining-review: largest fractional uncertainty in T in split part; generic uncertainty arithmetic
+  - stem: Calculate the largest fractional uncertainty in T for these data.
+  - parts: Calculate the largest fractional uncertainty in T for these data.
+- `PESTLE-PHYLEG-16N.1.HL.TZ0.30` — remaining-review: SI unit of G x epsilon0 product; generic dimensional-analysis combination, no subtopic code
+  - stem: What is the unit of Gε 0 , where G is the gravitational constant and \(\epsilon\) 0 is the permittivity of free space? A.\(\mathrm{C\,kg^{-1}}\) B. C \(2\,\mathrm{kg^{-2}}\) C. C kg D. C \(2\,\mathrm{
+  - parts: What is the unit of Gε 0 , where G is the gravitational constant and \(\epsilon\) 0 is the permittivity of free space? A
+- `PESTLE-PHYLEG-17M.1.SL.TZ2.1` — remaining-review: absolute uncertainty in well depth from time uncertainty; generic uncertainty propagation, no subtopic code
+  - stem: A stone falls from rest to the bottom of a water well of depth d . The time t taken to fall is 2.0 \(\pm 0.2\) s. The depth of the well is calculated to be 20 m using d = 1 2 at 2 . The uncertainty in
+  - parts: A stone falls from rest to the bottom of a water well of depth d . The time t taken to fall is 2.0 \(\pm 0.2\) s. The de
+- `PESTLE-PHYLEG-17N.1.SL.TZ0.1` — remaining-review: significant figures in 0.0450; generic sig-fig counting, no subtopic code
+  - stem: How many significant figures are there in the number 0.0450? A. 2 B. 3 C. 4 D. 5
+  - parts: How many significant figures are there in the number 0.0450? A. 2 B. 3 C. 4 D. 5
+- `PESTLE-PHYLEG-18M.1.SL.TZ1.1` — remaining-review: fractional uncertainty in sphere volume from radius uncertainty; generic uncertainty propagation
+  - stem: A student measures the radius r of a sphere with an absolute uncertainty \(\Delta\) r . What is the fractional uncertainty in the volume of the sphere? A. ( \(\Delta\) r r ) 3 B. 3 \(\Delta\) r r C. 4
+  - parts: A student measures the radius r of a sphere with an absolute uncertainty \(\Delta\) r . What is the fractional uncertain
+- `PESTLE-PHYLEG-18N.1.SL.TZ0.2` — remaining-review: percentage uncertainty of cube density from side/mass uncertainties; generic uncertainty propagation
+  - stem: The length of the side of a cube is 2.0 cm \(\pm 4\) %. The mass of the cube is 24.0 g \(\pm 8\) %. What is the percentage uncertainty of the density of the cube? A. \(\pm 2\) % B. \(\pm 8\) % C. \(\p
+  - parts: The length of the side of a cube is 2.0 cm \(\pm 4\) %. The mass of the cube is 24.0 g \(\pm 8\) %. What is the percenta
+- `PESTLE-PHYLEG-19M.1.SL.TZ1.1` — remaining-review: percentage uncertainty in angular speed from period uncertainty; generic uncertainty propagation
+  - stem: A student wants to determine the angular speed \(\omega\) of a rotating object. The period T is 0.50 s \(\pm 5\) %. The angular speed \(\omega\) is \(\omega\) = 2 \(\pi\) T What is the percentage unce
+  - parts: A student wants to determine the angular speed \(\omega\) of a rotating object. The period T is 0.50 s \(\pm 5\) %. The 
+- `PESTLE-PHYLEG-19M.3.SL.TZ1.2` — remaining-review: folded paper cylinders load/height experiment parts (support prediction, determine c twice with units, factor for c); theoretical relation/stem absent in record, cannot assign honestly
+  - stem: In an investigation a student folds paper into cylinders of the same diameter D but different heights. Beginning with the shortest cylinder they applied the same fixed load to each of the cylinders on
+  - parts: Suggest why the student’s data supports the theoretical prediction. / Determine c . State an appropriate unit for c .
+- `PESTLE-PHYLEG-22M.1.HL.TZ1.3` — remaining-review: percentage uncertainty in temperature fall from thermometer uncertainty; generic uncertainty arithmetic
+  - stem: The uncertainty in reading a laboratory thermometer is \(0.5^{\circ}\mathrm{C}\). The temperature of a liquid falls from \(20^{\circ}\mathrm{C}\) to \(10^{\circ}\mathrm{C}\) as measured by the thermom
+  - parts: The uncertainty in reading a laboratory thermometer is \(0.5^{\circ}\mathrm{C}\). The temperature of a liquid falls from
+- `PHYS-HL-2009-05-TZ1-P1A-Q38` — remaining-review: binary representation of decimal 20; no binary-number subtopic in 2025 Physics scheme
+  - stem: In binary, the decimal number 20 is represented as A. 11101 B. 11000 C. 10100 D. 00010
+  - parts: 
+- `PHYS-HL-2011-11-TZ0-P1A-Q38` — remaining-review: binary equivalent of decimal 27; no binary-number subtopic in 2025 Physics scheme
+  - stem: The binary equivalent of the decimal number 27 is A. 10101. B. . C. 11001. D. .
+  - parts: 
+- `PHYS-HL-2013-05-TZ1-P1A-Q38` — remaining-review: most significant bit in four-digit binary number; no binary-number subtopic in 2025 scheme
+  - stem: In the following four-digit binary number, which digit is the most significant bit? 0 1 1 0 A. B. C. D.
+  - parts: 
+- `PHYS-HL-2013-11-TZ0-P1A-Q38` — remaining-review: 5-bit binary form of decimal 23; no binary-number subtopic in 2025 scheme
+  - stem: What is the 5 -bit binary form of the decimal number 23 ? A. 10111 B. 11101 C. 11110 D. 01000
+  - parts: 
+- `PHYS-HL-2014-11-TZ0-P1A-Q39` — remaining-review: binary equivalent of decimal 7; no binary-number subtopic in 2025 scheme
+  - stem: What is the equivalent binary number to the decimal number 7? A. 1110 B. 0101 C. 0111 D. 1001
+  - parts: 
+- `PHYS-HL-2022-11-TZ0-P1A-Q02` — remaining-review: percentage uncertainty of paper perimeter; generic uncertainty arithmetic (values stripped in HL twin record)
+  - stem: A rectangular sheet of paper has dimensions of and . What is the percentage uncertainty of the perimeter of the paper? A. B. C. D.
+  - parts: 
+- `PHYS-HL-SPM-2023-TZ0-P1B-Q1bii` — remaining-review: state units of undefined constant A in split part
+  - stem: 
+  - parts: State the units of A .
+- `PHYS-HL-SPM-2023-TZ0-P1B-Q1bii-8899670` — remaining-review: state units of undefined constant A in split part
+  - stem: 
+  - parts: State the units of A .
+- `PHYS-HL-SPM-2023-TZ0-P1B-Q1bii-9084327` — remaining-review: state units of undefined constant A in split part
+  - stem: 
+  - parts: State the units of A .
+- `PHYS-HL-SPM-2023-TZ0-P1B-Qii` — remaining-review: state units of undefined constant A in split part
+  - stem: State the units of A .
+  - parts: 
+- `PHYS-HL-SPM-2023-TZ0-P2-Q8bii` — remaining-review: mixture container procedure change to reduce difference in absent part (b)(i); generic procedure suggestion in split part
+  - stem: 
+  - parts: The mixture was held in a large metal container during the mixing. Explain one change to the procedure that will reduce 
+- `PHYS-SL-2009-05-TZ2-P1A-Q02` — remaining-review: precision/accuracy measurement statement MCQ; generic measurement concepts, no Physics subtopic code
+  - stem: Which of the following is a valid statement? A. A measurement that is not precise can be accurate. B. A measurement that is precise is always accurate. C. A measurement that is not precise will always
+  - parts: 
+- `PHYS-SL-2019-05-TZ1-P1A-Q1` — remaining-review: percentage uncertainty in x from equation with uncertainties stripped; generic uncertainty arithmetic with absent values
+  - stem: A student is verifying the equation x = 2 \(\lambda\) Y z The percentage uncertainties are: What is the percentage uncertainty in x? A. 5 % B. 15 % C. 25 % D. 30 %
+  - parts: 
+- `PHYS-SL-2019-05-TZ1-P1A-Q2` — remaining-review: fundamental SI units of x and y in p=x+yT gas model; generic dimensional-units combination
+  - stem: A student models the relationship between the pressure p of a gas and its temperature T as p = x + y T. The units of p are pascal and the units of T are kelvin. What are the fundamental SI units of x 
+  - parts: 
+- `PHYS-SL-2019-05-TZ1-P1B-Q1ai` — remaining-review: percentage error in measured g in split part; generic percentage-error arithmetic without stem/data
+  - stem: 
+  - parts: Calculate the percentage error in the measured value of g .
+- `PHYS-SL-2019-05-TZ1-P1B-Q1aii` — remaining-review: deduce g value and absolute uncertainty in split part; generic uncertainty deduction without stem/data
+  - stem: 
+  - parts: Deduce the value of g and its absolute uncertainty for this experiment.
+- `PHYS-SL-2019-05-TZ2-P1A-Q1` — remaining-review: fractional uncertainty in circular plate area from radius uncertainty; generic uncertainty propagation
+  - stem: A student measures the radius R of a circular plate to determine its area. The absolute uncertainty in R is \(\Delta\) R . What is the fractional uncertainty in the area of the plate? A. 2 \(\Delta\) 
+  - parts: 
+- `PHYS-SL-2019-11-TZ0-P1B-Q1b` — remaining-review: fractional uncertainty in v at given T; generic uncertainty arithmetic in split part
+  - stem: 
+  - parts: Determine the fractional uncertainty in v when T = 2.115 s, correct to one significant figure.
+- `PHYS-SL-2019-11-TZ0-P1B-Q1d` — remaining-review: absolute uncertainty in a from min/max gradient lines; generic uncertainty graph reading in split part
+  - stem: 
+  - parts: The lines of the minimum and maximum gradient are shown. Estimate the absolute uncertainty in a .
+- `PHYS-SL-2020-11-TZ0-P1B-Q1a` — remaining-review: data consistent with theoretical prediction suggestion in split part without stem/data/theory
+  - stem: 
+  - parts: Suggest whether the data are consistent with the theoretical prediction.
+- `PHYS-SL-2020-11-TZ0-P1B-Q1bi` — remaining-review: show gamma about 0.03 in split part; graph/quantity gamma context absent
+  - stem: 
+  - parts: Show that the value of \(\gamma\) is about 0.03.
+- `PHYS-SL-2020-11-TZ0-P1B-Q1bii` — remaining-review: fundamental units of gamma in split part; generic units identification without quantity definition
+  - stem: 
+  - parts: Identify the fundamental units of \(\gamma\) .
+- `PHYS-SL-2020-11-TZ0-P1B-Q1biii` — remaining-review: sketch maximum-gradient line on absent graph in split part
+  - stem: 
+  - parts: In order to find the uncertainty for \(\gamma\) , a maximum gradient line would be drawn. On the graph, sketch the maxim
+- `PHYS-SL-2020-11-TZ0-P1B-Q1biv` — remaining-review: state gamma with absolute uncertainty from given 15%; generic uncertainty statement in split part
+  - stem: 
+  - parts: The percentage uncertainty for \(\gamma\) is 15 % . State \(\gamma\) , with its absolute uncertainty.
+- `PHYS-SL-2020-11-TZ0-P1B-Q1bv` — remaining-review: comment on gamma result vs expected 0.027 in split part; generic result comment without experiment context
+  - stem: 
+  - parts: The expected value of \(\gamma\) is 0 . 027 . Comment on your result .
+- `PHYS-SL-2020-11-TZ0-P1B-Q2a` — remaining-review: experiment repeated with different W values reason in split part without experiment context
+  - stem: 
+  - parts: State why the experiment is repeated with different values of W .
+- `PHYS-SL-2020-11-TZ0-P1B-Q2b` — remaining-review: predict mr experimental vs calculated from absent equation in split part
+  - stem: 
+  - parts: Predict from the equation whether the value of m r found experimentally will be larger, the same or smaller than the val
+- `PHYS-SL-2020-11-TZ0-P1B-Q2ci` — remaining-review: repeated T measurements reduce random error in mr; generic repeated-measurement explanation in split part
+  - stem: 
+  - parts: The measurements of T were collected five times. Explain how repeated measurements of T reduced the random error in the 
+- `PHYS-SL-2020-11-TZ0-P1B-Q2cii` — remaining-review: repeated T measurements not reducing systematic error; generic systematic-error explanation in split part
+  - stem: 
+  - parts: Outline why repeated measurements of T would not reduce any systematic error in T .
+- `PHYS-SL-2021-05-TZ1-P1A-Q2` — remaining-review: absolute/fractional uncertainty of y-intercept from two error-bar data sets; generic uncertainty graph reading
+  - stem: Two sets of data, shown below with circles and squares, are obtained in two experiments. The size of the error bars is the same for all points. What is correct about the absolute uncertainty and the f
+  - parts: 
+- `PHYS-SL-2021-05-TZ1-P2-Q7a` — remaining-review: significance of conservation laws outline in split part; generic NOS statement without particle context
+  - stem: 
+  - parts: Outline the significance of conservation laws for physics.
+- `PHYS-SL-2021-05-TZ2-P1A-Q1` — remaining-review: absolute uncertainty of table perimeter from length/width readings; generic uncertainty arithmetic
+  - stem: A student measures the length l and width w of a rectangular table top. What is the absolute uncertainty of the perimeter of the table top? A. 0 . 3 cm B. 0 . 6 cm C. 1.2 cm D. 2.4 cm
+  - parts: 
+- `PHYS-SL-2022-05-TZ1-P1A-Q3` — remaining-review: best-estimate uncertainty in average time for 20 pendulum oscillations from repeats; generic uncertainty estimation
+  - stem: A student measures the time for 20 oscillations of a pendulum. The experiment is repeated four times. The measurements are: 10.45 s 10.30 s 10.70 s 10.55 s What is the best estimate of the uncertainty
+  - parts: 
+- `PHYS-SL-2022-05-TZ2-P1A-Q1` — remaining-review: circle area value/uncertainty from radius measurement; generic uncertainty arithmetic
+  - stem: The radius of a circle is measured to be (10.0 \(\pm 0.5\)) cm. What is the area of the circle? A. (314.2 \(\pm 0.3\)) cm 2 B. (314 \(\pm 1\)) cm 2 C. (314 \(\pm 15\)) cm 2 D. (314 \(\pm 31\)) cm 2
+  - parts: 
+- `PHYS-SL-2022-05-TZ2-P1A-Q2` — remaining-review: proportionality x/y experiments P/Q gradient-line uncertainty question truncated; generic uncertainty graph reading
+  - stem: Two different experiments, P and Q, generate two sets of data to confirm the proportionality of variables x and y . The graphs for the data from P and Q are shown. The maximum and minimum gradient lin
+  - parts: 
+- `PHYS-SL-2022-11-TZ0-P1A-Q1` — remaining-review: percentage uncertainty of paper perimeter from dimension uncertainties; generic uncertainty arithmetic
+  - stem: A rectangular sheet of paper has dimensions of (30.0 \(\pm 0.5\)) cm and (20.0 \(\pm 0.5\)) cm. What is the percentage uncertainty of the perimeter of the paper? A. 1 % B. 2 % C. 2.5 % D. 4 %
+  - parts: 
+- `PHYS-SL-2022-11-TZ0-P1A-Q24` — remaining-review: paradigm-shift development classification MCQ spans scalars/light velocity/F=ma equivalence; no single subtopic
+  - stem: Which development in physics constituted a paradigm shift? A. The classification of variables into scalars and vectors B. The determination of the velocity of light in different media C. The equivalen
+  - parts: 
+- `PHYS-SL-2022-11-TZ0-P2-Q3bi` — remaining-review: fundamental SI unit for undefined constant a in split part (equation absent)
+  - stem: 
+  - parts: Determine the fundamental SI unit for a .
+- `PHYS-SL-2023-05-TZ1-P1A-Q2-3859081` — remaining-review: least percentage uncertainty among mass expressions P+-Q/PxQ/P/Q; generic uncertainty arithmetic
+  - stem: Masses P and Q, are measured to be (30 \(\pm 1\)) g and (20 \(\pm 1\)) g respectively. Which of the following expressions gives the least percentage uncertainty? A. P + Q B. P − Q C.\(P \times Q\) D. 
+  - parts: 
+- `PHYS-SL-2023-05-TZ1-P2-Q1a` — remaining-review: deduce fundamental SI unit of undefined mu in split part (quantity definition absent)
+  - stem: 
+  - parts: Deduce the unit of \(\mu\) in terms of fundamental SI units.
+- `PHYS-SL-2023-05-TZ1-P2-Q1bi-3986570` — remaining-review: draw line of best fit for absent data/graph in split part
+  - stem: 
+  - parts: Draw the line of best fit for these data.
+- `PHYS-SL-2023-05-TZ1-P2-Q1bii-3986576` — remaining-review: identify evidence for systematic error in split part without data context
+  - stem: 
+  - parts: Identify the evidence for a systematic error in the data.
+- `PHYS-SL-2023-05-TZ1-P2-Q1biii` — remaining-review: explain possible reason for systematic error in split part without data context
+  - stem: 
+  - parts: Explain a possible reason for the systematic error.
+- `PHYS-SL-2023-05-TZ1-P2-Q1biv` — remaining-review: calculate graph gradient in split part without graph/data context
+  - stem: 
+  - parts: Calculate the gradient of the graph.
+- `PHYS-SL-2023-05-TZ1-P2-Q2ai` — remaining-review: one variable that must be controlled in split part without investigation context
+  - stem: 
+  - parts: one variable that must be controlled,
+- `PHYS-SL-2023-05-TZ1-P2-Q2aii` — remaining-review: main source of error in T in split part without experiment context
+  - stem: 
+  - parts: the main source of error in T .
+- `PHYS-SL-2023-05-TZ1-P2-Q2ci` — remaining-review: vertical-axis variable for straight line with L horizontal in split part; generic graph-choice without theory context
+  - stem: 
+  - parts: The student plots a graph with L on the horizontal axis. State the variable that must be plotted on the vertical axis in
+- `PHYS-SL-2023-05-TZ1-P2-Q2cii` — remaining-review: state g value with absolute uncertainty from given percent; generic uncertainty statement in split part
+  - stem: 
+  - parts: Calculations using the data of the experiment show that g = 9.71622 m s −2 with a percentage uncertainty of 8 %. Determi
+- `PHYS-SL-2023-05-TZ2-P1A-Q1-3906213` — remaining-review: percentage uncertainty for velocity at t=4s from error-bar graph; generic uncertainty graph reading
+  - stem: The graph shows the variation with time of the velocity of an object. Error bars for velocity are included. What is the percentage uncertainty for the velocity at time t = 4 s? A. \(\pm 20\) % B. \(\p
+  - parts: 
+- `PHYS-SL-2023-05-TZ2-P2-Q1a-4148060` — remaining-review: state one controlled variable in split part without investigation context
+  - stem: 
+  - parts: State one variable that needs to be controlled during the investigation.
+- `PHYS-SL-2023-05-TZ2-P2-Q1b-4149569` — remaining-review: show Fmax proportional to delta-p hypothesis unsupported from table data points; generic hypothesis-test data manipulation in split part
+  - stem: The student collects the following data. Gauge pressure \(\Delta\) p / kPa Maximum force F max / N 10 108 20 133 30 158 40 170 50 188 60 192 70 206 80 220 The student initially hypothesizes that F max
+  - parts: Show, using two suitable data points from the table, that the student’s initial hypothesis is not supported.
+- `PHYS-SL-2023-05-TZ2-P2-Q1ci-4149700` — remaining-review: state unit for undefined k in split part (equation absent)
+  - stem: 
+  - parts: State the unit for k .
+- `PHYS-SL-2023-05-TZ2-P2-Q1cii-4150012` — remaining-review: draw missing point for delta-p 40 kPa on absent graph in split part
+  - stem: 
+  - parts: Draw on the graph the position of the missing point for the \(\Delta\) p value of 40 kPa.
+- `PHYS-SL-2023-05-TZ2-P2-Q1di` — remaining-review: calculate absolute uncertainty in Fmax at delta-p 30 kPa in split part; generic uncertainty arithmetic
+  - stem: 
+  - parts: Calculate the absolute uncertainty in F max 3 for \(\Delta\) p = 30 kPa. State an appropriate number of significant figu
+- `PHYS-SL-2023-05-TZ2-P2-Q1dii` — remaining-review: draw absolute uncertainty error bar on absent graph in split part
+  - stem: 
+  - parts: Draw the absolute uncertainty determined in part (d)(i) as an error bar on the graph.
+- `PHYS-SL-2023-05-TZ2-P2-Q1diii` — remaining-review: explain why new hypothesis is supported in split part without hypothesis/data context
+  - stem: 
+  - parts: Explain why the new hypothesis is supported.
+- `PHYS-SL-2023-05-TZ2-P2-Q2a-4159198` — remaining-review: state one other measurement needed in split part without investigation context
+  - stem: 
+  - parts: State one other measurement that the student will need to make.
+- `PHYS-SL-2023-05-TZ2-P2-Q2b-4159199` — remaining-review: modification to reduce fractional uncertainty for metal-cube temperature change; generic uncertainty-reduction suggestion in split part
+  - stem: 
+  - parts: State and explain one modification that the student can make to reduce the fractional uncertainty for the change in temp
+- `PHYS-SL-2024-11-TZ0-P1A-Q01` — remaining-review: fractional uncertainty in sphere volume (options stripped); generic uncertainty propagation
+  - stem: The radius of a sphere is . The absolute uncertainty in is . What is the fractional uncertainty in the volume of the sphere? Option Fractional uncertainty -------- ------------------------ A. B. C. D.
+  - parts: 
+- `PHYS-SL-2024-11-TZ0-P1A-Q28` — remaining-review: scientists gather support by independent review; NOS/professional-practice MCQ, no Physics subtopic code
+  - stem: Once research is completed, scientists gather support for the validity of their work by A. using common terminology. B. collaborating with others. C. improving their instrumentation. D. obtaining a re
+  - parts: 
+- `PHYS-SL-SPM-2023-TZ0-P1B-Q1ai` — remaining-review: uncertainty in V from two series power supplies; generic uncertainty arithmetic in split part
+  - stem: 
+  - parts: V is provided by two identical power supplies connected in series. The potential difference of each of the power supplie
+- `PHYS-SL-SPM-2023-TZ0-P1B-Q1aii` — remaining-review: achieve T uncertainty below stopwatch resolution by multiple transits; generic timing-method suggestion in split part
+  - stem: 
+  - parts: T is measured with an electronic stopwatch that measures to the nearest 0.1 s. Describe how an uncertainty in T of less 
+- `PHYS-SL-SPM-2023-TZ0-P1B-Q1aiv` — remaining-review: largest fractional uncertainty in T; generic uncertainty arithmetic in split part
+  - stem: 
+  - parts: Calculate the largest fractional uncertainty in T for these data.
+- `PHYS-SL-SPM-2023-TZ0-P1B-Q1bi` — remaining-review: determine A by line of best fit in split part; generic graph-constant manipulation
+  - stem: 
+  - parts: Determine A by drawing the line of best fit.
+- `PHYS-SL-SPM-2023-TZ0-P1B-Q1bii` — remaining-review: state units of undefined constant A in split part
+  - stem: 
+  - parts: State the units of A .
+- `PHYS-SL-SPM-2023-TZ0-P1B-Q1bii-8899564` — remaining-review: state units of undefined constant A in split part
+  - stem: 
+  - parts: State the units of A .
+- `PHYS-SL-SPM-2023-TZ0-P1B-Q1bii-9084191` — remaining-review: state units of undefined constant A in split part
+  - stem: 
+  - parts: State the units of A .
+- `PHYS-SL-SPM-2023-TZ0-P1B-Q2` — remaining-review: ruler-bending investigation full record whose visible parts are mean-value discussion, graph-origin reason, dimensional exponents; no dominant named physics concept in parts
+  - stem: A group of students investigate the bending of a plastic ruler that is clamped horizontally at one end. A weight W attached to the other end causes the ruler to bend. The weight is contained in a scal
+  - parts: The group obtains the following repeated readings for d for one value of W . The group divides into two subgroups, A and / The variation of d with W is shown. Outline one experimental reason why the graph does not go through the origin.
+- `PHYS-SL-SPM-2023-TZ0-P1B-Q2a` — remaining-review: discuss subgroup mean d values 2.93 vs 2.8 cm; generic mean/sig-fig discussion in split part
+  - stem: 
+  - parts: The group obtains the following repeated readings for d for one value of W . The group divides into two subgroups, A and
+- `PHYS-SL-SPM-2023-TZ0-P1B-Q2b` — remaining-review: experimental reason d-W graph misses origin in split part; generic graph-offset explanation
+  - stem: 
+  - parts: The variation of d with W is shown. Outline one experimental reason why the graph does not go through the origin.
+- `PHYS-SL-SPM-2023-TZ0-P1B-Q2c` — remaining-review: dimensional exponents x/y for d proportional W^x L^y EI; generic dimensional analysis in split part
+  - stem: 
+  - parts: Theory predicts that d ∝ W x L y E I where E and I are constants. The fundamental units of I are m 4 and those of E are 
+- `PHYS-SL-SPM-2023-TZ0-P1B-Q2di` — remaining-review: measuring instrument for b suggestion in split part without quantity/instrument context
+  - stem: 
+  - parts: Suggest an appropriate measuring instrument for determining b .
+- `PHYS-SL-SPM-2023-TZ0-P1B-Q2dii` — remaining-review: percentage uncertainty in A value in split part; generic uncertainty arithmetic
+  - stem: 
+  - parts: Calculate the percentage uncertainty in the value of A .
+- `PRED-RDA-PHYS-SL-SETUNK-1A-Q19` — remaining-review: unit that is not permittivity of free space from unit combinations; generic dimensional-units MCQ
+  - stem: Which of the below is not a unit for the permittivity of free space \(\epsilon\)0? A. 𝐶 2 𝑁 −1 𝑚 −2 B. 𝐶 2 𝐽 −1 𝑚 −1 C. 𝐴 2 𝑠 𝑊 −1 𝑚 −1 D. 𝐴 2 𝑘𝑔 −1 𝑚 −3
+  - parts: 
+
+### Psychology (15 left)
+- `PESTLE-PSY-16N.2.BP.TZ0.13` — pre-2019 Paper 3 sport psychology option (HL subtopic 9) has NO code in the 2025 Psychology scheme file (titles end at 8.x); not forced into approaches. Recommendation in SUMMARY: add OPT-SPORT.
+  - stem: Evaluate two or more theories of motivation in sport.
+  - parts: Evaluate two or more theories of motivation in sport.
+- `PESTLE-PSY-16N.2.BP.TZ0.14` — pre-2019 Paper 3 sport psychology option (HL subtopic 9) has NO code in the 2025 Psychology scheme file (titles end at 8.x); not forced into approaches. Recommendation in SUMMARY: add OPT-SPORT.
+  - stem: Discuss the use of two or more techniques for skill development in sport.
+  - parts: Discuss the use of two or more techniques for skill development in sport.
+- `PESTLE-PSY-16N.2.BP.TZ0.15` — pre-2019 Paper 3 sport psychology option (HL subtopic 9) has NO code in the 2025 Psychology scheme file (titles end at 8.x); not forced into approaches. Recommendation in SUMMARY: add OPT-SPORT.
+  - stem: Evaluate one or more examples of psychological research relevant to sport psychology.
+  - parts: Evaluate one or more examples of psychological research relevant to sport psychology.
+- `PESTLE-PSY-17M.2.BP.TZ0.13` — pre-2019 Paper 3 sport psychology option (HL subtopic 9) has NO code in the 2025 Psychology scheme file (titles end at 8.x); not forced into approaches. Recommendation in SUMMARY: add OPT-SPORT.
+  - stem: To what extent do sociocultural factors influence behaviour in sport?
+  - parts: To what extent do sociocultural factors influence behaviour in sport?
+- `PESTLE-PSY-17M.2.BP.TZ0.14` — pre-2019 Paper 3 sport psychology option (HL subtopic 9) has NO code in the 2025 Psychology scheme file (titles end at 8.x); not forced into approaches. Recommendation in SUMMARY: add OPT-SPORT.
+  - stem: Explain relationships between team cohesion and performance.
+  - parts: Explain relationships between team cohesion and performance.
+- `PESTLE-PSY-17M.2.BP.TZ0.15` — pre-2019 Paper 3 sport psychology option (HL subtopic 9) has NO code in the 2025 Psychology scheme file (titles end at 8.x); not forced into approaches. Recommendation in SUMMARY: add OPT-SPORT.
+  - stem: Discuss two or more reasons for using drugs in sport.
+  - parts: Discuss two or more reasons for using drugs in sport.
+- `PESTLE-PSY-17N.2.BP.TZ0.13` — pre-2019 Paper 3 sport psychology option (HL subtopic 9) has NO code in the 2025 Psychology scheme file (titles end at 8.x); not forced into approaches. Recommendation in SUMMARY: add OPT-SPORT.
+  - stem: Explain the role of goal-setting in the motivation of individuals engaged in sport.
+  - parts: Explain the role of goal-setting in the motivation of individuals engaged in sport.
+- `PESTLE-PSY-17N.2.BP.TZ0.14` — pre-2019 Paper 3 sport psychology option (HL subtopic 9) has NO code in the 2025 Psychology scheme file (titles end at 8.x); not forced into approaches. Recommendation in SUMMARY: add OPT-SPORT.
+  - stem: Discuss two or more effects of drug use in sport.
+  - parts: Discuss two or more effects of drug use in sport.
+- `PESTLE-PSY-17N.2.BP.TZ0.15` — pre-2019 Paper 3 sport psychology option (HL subtopic 9) has NO code in the 2025 Psychology scheme file (titles end at 8.x); not forced into approaches. Recommendation in SUMMARY: add OPT-SPORT.
+  - stem: Discuss athlete response to chronic injury.
+  - parts: Discuss athlete response to chronic injury.
+- `PESTLE-PSY-18M.2.BP.TZ0.13` — pre-2019 Paper 3 sport psychology option (HL subtopic 9) has NO code in the 2025 Psychology scheme file (titles end at 8.x); not forced into approaches. Recommendation in SUMMARY: add OPT-SPORT.
+  - stem: Sport psychology Evaluate two or more techniques for skill development used in sport.
+  - parts: Sport psychology Evaluate two or more techniques for skill development used in sport.
+- `PESTLE-PSY-18M.2.BP.TZ0.14` — pre-2019 Paper 3 sport psychology option (HL subtopic 9) has NO code in the 2025 Psychology scheme file (titles end at 8.x); not forced into approaches. Recommendation in SUMMARY: add OPT-SPORT.
+  - stem: Sport psychology To what extent does the role of coaches influence individual and/or team behaviour in sport?
+  - parts: Sport psychology To what extent does the role of coaches influence individual and/or team behaviour in sport?
+- `PESTLE-PSY-18M.2.BP.TZ0.15` — pre-2019 Paper 3 sport psychology option (HL subtopic 9) has NO code in the 2025 Psychology scheme file (titles end at 8.x); not forced into approaches. Recommendation in SUMMARY: add OPT-SPORT.
+  - stem: Sport psychology Discuss one or more models/theories of burnout in sport.
+  - parts: Sport psychology Discuss one or more models/theories of burnout in sport.
+- `PESTLE-PSY-18N.2.BP.TZ0.13` — pre-2019 Paper 3 sport psychology option (HL subtopic 9) has NO code in the 2025 Psychology scheme file (titles end at 8.x); not forced into approaches. Recommendation in SUMMARY: add OPT-SPORT.
+  - stem: Discuss one or more theories relating arousal and/or anxiety to performance in sport.
+  - parts: Discuss one or more theories relating arousal and/or anxiety to performance in sport.
+- `PESTLE-PSY-18N.2.BP.TZ0.14` — pre-2019 Paper 3 sport psychology option (HL subtopic 9) has NO code in the 2025 Psychology scheme file (titles end at 8.x); not forced into approaches. Recommendation in SUMMARY: add OPT-SPORT.
+  - stem: Explain relationships between team cohesion and performance in sport.
+  - parts: Explain relationships between team cohesion and performance in sport.
+- `PESTLE-PSY-18N.2.BP.TZ0.15` — pre-2019 Paper 3 sport psychology option (HL subtopic 9) has NO code in the 2025 Psychology scheme file (titles end at 8.x); not forced into approaches. Recommendation in SUMMARY: add OPT-SPORT.
+  - stem: Examine two or more reasons for using drugs in sport.
+  - parts: Examine two or more reasons for using drugs in sport.
+
+### Sports Exercise Health Science (2 left)
+- `PESTLE-SEHS-19N.1.SL.TZ0.27` — remaining record in Sports Exercise Health Science: no justified code under rules (see SUMMARY)
+  - stem: What describes the difference between the two sets of group data in the table? [image] [Source: copyright International Baccalaureate Organization, 2019] [image]
+  - parts: What describes the difference between the two sets of group data in the table? [image] [Source: copyright International 
+- `PESTLE-SEHS-21N.1.SL.TZ0.17` — remaining record in Sports Exercise Health Science: no justified code under rules (see SUMMARY)
+  - stem: Which term is correctly matched to the type of quantity that it measures? [image]
+  - parts: Which term is correctly matched to the type of quantity that it measures? [image]
+
+## Recommendations
+1. **Psychology OPT-SPORT (decision: ADD CODE).** 15 records are coherent pre-2019 HL Paper 3 sport psychology
+   (subtopic 9 of old scheme: arousal/anxiety, goal setting, self-confidence, attribution, leadership...).
+   They share stems/options across years and would form a real topic page. Recommended merger action:
+   add code `OPT-SPORT` to Psychology titles with title e.g. "Paper 3 option · Sport psychology (pre-2019 HL subtopic 9)",
+   then assign the 15 listed records to it. Supplemental titles snippet (flagged NEW, not in any titles file yet):
+   ```json
+   {"Psychology": {"OPT-SPORT": "Paper 3 option · Sport psychology (pre-2019 HL subtopic 9) [NEW — proposed by remaining-review]"}}
+   ```
+   Alternative if merger prefers scheme purity: accept 15 unmapped. Reviewer recommendation: add the code.
+2. **History q23**: accept unmapped (genuinely spans >=4 modern-world sections per its own markscheme examples; any <=3 subset is arbitrary). q24 assigned multi-3 from markscheme examples.
+3. **Duplicate-id handling (sciences)**: 13 remaining sciences records share an id with a mapped master occurrence
+   (dup_blocked in sciences lane). Our rows carry stem_sig (first 200 normalised chars) distinguishing the occurrence —
+   merger MUST match (id, stem_sig) for sciences or the twin occurrence will be overwritten. Same caution applies to
+   BM duplicate ids (46) — bm-psych stem_sig used here too.
+4. **Image-only / split-part records**: large share of sciences residual was split sub-parts with absent stems/graphs and
+   2025 P1B image-option MCQs. Those with topic named in part text were assigned; purely generic uncertainty/graph-reading
+   parts were left unmapped (listed above) rather than force-coded. If site wants fuller coverage, those need stem/graph recovery, not topic guessing.
+5. **HL-only P3 exception** (see Method): merger to confirm accept SL-labelled P3 option records carrying HL codes.
+
+## Validation
+- JSONL parses (all rows). Every row id exists in master: PASS.
+- Every assigned code exists in that subject's titles file: PASS.
+- Counts before/after per subject are in the table above (computed in-memory by applying all lane corrections with per-lane stem_sig matching).
+- Scope check: only pipeline/topicfix/remaining-review/* and data/topicfix/remaining-review_corrections.jsonl + remaining-review_SUMMARY.md written.

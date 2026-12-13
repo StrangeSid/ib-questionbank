@@ -361,8 +361,11 @@ def main(argv=None):
                 record_skip(g, "ambiguous" if len(m) > 1 else "sig_mismatch", row)
                 continue
             new_codes = _rr_codes(row) or []
+            # Round-2 semantics (apply_remaining.py): only AUDIT-REVISED
+            # rows may replace non-empty codes; assignments fill empty only.
+            is_audit = str(row.get("basis") or "").startswith("AUDIT-REVISED")
             res = _apply_codes(work[m[0]], new_codes, row.get("confidence"),
-                               allow_nonempty=True)
+                               allow_nonempty=is_audit)
             if _vs_backup(m[0], new_codes):
                 g["applied_vs_backup"] += 1
                 totals["applied_vs_backup"] += 1

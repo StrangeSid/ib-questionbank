@@ -197,3 +197,32 @@ port committed exactly as prepared):
 NOT pushed and NOT deployed. To publish after approval:
 `git push origin main`, then
 `cd deploy && npx wrangler pages deploy staging --project-name ib-questionbook --branch main`.
+
+## Run log 28 — 2026-12-13 remaining-review mapping merged (local only, NOT deployed)
+
+Backup: master (post-topicfix sha256 `f0eafdfc…`) →
+`data/backup-prefixed/pre-remaining-review/questions.jsonl`.
+`pipeline/topicfix-merge/apply_remaining.py` applied all 1839
+remaining-review rows — 1826 assignments (empty `topic_codes` only)
+plus 13 AUDIT-REVISED replacements (last in file; replace codes) —
+matched by id + subject + per-lane stem_sig (primary recipe 1779 rows,
+60 no-sig single-candidate rows; 0 unmatched/ambiguous/mismatched),
+plus merger-added `OPT-SPORT` assigned to the 15 still-empty pre-2019
+Psychology Paper 3 sport-option records (`PESTLE-PSY-*.BP.TZ0.13/14/15`;
+title added via the `consolidate_titles.py` OVERLAY). Empty
+`topic_codes`: 2097 → 256 (left: Biology 48, Chemistry 110, Physics 95,
+History 1, Sports 2; 46 SL-labelled P3 records intentionally carry
+HL-only codes per the lane). Reruns byte-identical (master sha256
+`44ea6315…`). Details: `pipeline/topicfix-merge/SUMMARY-remaining.md`
++ `MERGE_LOG.md`. Regenerated chunks (29834 == master) and search
+indexes (largest chemistry 4,190,511 bytes), `validate_site.py` OK;
+restaged `site/` → `deploy/staging/` only — NOT deployed. Verified
+locally on staging (port 8145): Psychology topics list shows the
+`OPT-SPORT` row "Paper 3 option · Sport psychology (pre-2019 HL
+subtopic 9)" with 15 q; History topics human; search "Cold War" top
+hit sensible. Screenshots (local): `/tmp/rr-psych-topics.png`,
+`/tmp/rr-history-topics.png`. Committed locally only:
+`feat: map remaining unmapped questions (multi-unit review)`.
+NOT pushed and NOT deployed. To publish after approval:
+`git push origin main`, then
+`cd deploy && npx wrangler pages deploy staging --project-name ib-questionbook --branch main`.

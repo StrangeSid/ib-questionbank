@@ -21,6 +21,14 @@ OUT = ROOT / "site" / "tools" / "topic_titles.json"
 
 FLAT_SUBJECT = {"history_titles.json": "History"}
 
+# Merger-added titles not present in any lane file (remaining-review
+# recommendation): pre-2019 Psychology Paper 3 sport-option records.
+OVERLAY = {
+    "Psychology": {
+        "OPT-SPORT": "Paper 3 option · Sport psychology (pre-2019 HL subtopic 9)",
+    },
+}
+
 
 def subject_titles(value):
     """{code: title} from a per-subject value of unknown lane shape."""
@@ -63,6 +71,12 @@ def main():
                     conflicts.append((subj, code, dest[code], title, path.name))
                 else:
                     dest[code] = title
+    for subj, titles in OVERLAY.items():
+        dest = merged.setdefault(subj, {})
+        for code, title in titles.items():
+            if code in dest and dest[code] != title:
+                conflicts.append((subj, code, dest[code], title, "OVERLAY"))
+            dest[code] = title
     total = 0
     for subj in sorted(merged):
         print(f"{subj}: {len(merged[subj])} titles")

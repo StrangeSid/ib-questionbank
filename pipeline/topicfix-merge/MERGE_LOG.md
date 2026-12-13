@@ -154,3 +154,123 @@
 | Physics | 6180 | 634 | 634 |
 | Psychology | 405 | 15 | 15 |
 | Sports Exercise Health Science | 489 | 2 | 2 |
+
+## Remaining-review run 2026-12-13T15:57:48Z
+- sha256 before: `f0eafdfc0d0f0e4c29d584c1ed925d3028ec26b4bf64c4edaef1f39801f062f8`
+- sha256 after: `44ea631537223ce9747fb6145d9d99e77d83581bab57d6b74cf56f65a0478206`
+- counts: {'lines': 1839, 'assignment_lines': 1826, 'applied_vs_backup': 1854, 'assignment_applied': 1826, 'audit_lines': 13, 'audit_applied': 13, 'opt_sport_applied': 15}
+- recipe_used: {'primary': 1779, 'none_single_candidate': 60}
+- OPT-SPORT ids (15): ['PESTLE-PSY-16N.2.BP.TZ0.13', 'PESTLE-PSY-16N.2.BP.TZ0.14', 'PESTLE-PSY-16N.2.BP.TZ0.15', 'PESTLE-PSY-17M.2.BP.TZ0.13', 'PESTLE-PSY-17M.2.BP.TZ0.14', 'PESTLE-PSY-17M.2.BP.TZ0.15', 'PESTLE-PSY-17N.2.BP.TZ0.13', 'PESTLE-PSY-17N.2.BP.TZ0.14', 'PESTLE-PSY-17N.2.BP.TZ0.15', 'PESTLE-PSY-18M.2.BP.TZ0.13', 'PESTLE-PSY-18M.2.BP.TZ0.14', 'PESTLE-PSY-18M.2.BP.TZ0.15', 'PESTLE-PSY-18N.2.BP.TZ0.13', 'PESTLE-PSY-18N.2.BP.TZ0.14', 'PESTLE-PSY-18N.2.BP.TZ0.15']
+
+| subject | records | empty before | empty after |
+|---|---|---|---|
+| Biology | 4868 | 607 | 48 |
+| Business Management | 764 | 1 | 0 |
+| Chemistry | 9036 | 836 | 110 |
+| Computer Science | 283 | 0 | 0 |
+| Design Technology | 320 | 0 | 0 |
+| Digital Society | 60 | 0 | 0 |
+| Economics | 1393 | 0 | 0 |
+| English A Lang & Lit | 45 | 0 | 0 |
+| English A: Language & Literature | 14 | 0 | 0 |
+| English A: Literature | 8 | 0 | 0 |
+| Environmental Systems and Societies | 160 | 0 | 0 |
+| French B | 97 | 0 | 0 |
+| French ab initio | 80 | 0 | 0 |
+| Geography | 271 | 0 | 0 |
+| History | 2012 | 2 | 1 |
+| Mathematics AA | 1691 | 0 | 0 |
+| Mathematics AI | 1658 | 0 | 0 |
+| Physics | 6180 | 634 | 95 |
+| Psychology | 405 | 15 | 0 |
+| Sports Exercise Health Science | 489 | 2 | 2 |
+
+## Remaining-review run 2026-12-13T15:57:51Z
+- sha256 before: `44ea631537223ce9747fb6145d9d99e77d83581bab57d6b74cf56f65a0478206`
+- sha256 after: `44ea631537223ce9747fb6145d9d99e77d83581bab57d6b74cf56f65a0478206`
+- counts: {'lines': 1839, 'assignment_lines': 1826, 'applied_vs_backup': 1839, 'assignment_already': 1826, 'audit_lines': 13, 'audit_already': 13}
+- recipe_used: {'primary': 1779, 'none_single_candidate': 60}
+- OPT-SPORT ids (0): []
+
+| subject | records | empty before | empty after |
+|---|---|---|---|
+| Biology | 4868 | 607 | 48 |
+| Business Management | 764 | 1 | 0 |
+| Chemistry | 9036 | 836 | 110 |
+| Computer Science | 283 | 0 | 0 |
+| Design Technology | 320 | 0 | 0 |
+| Digital Society | 60 | 0 | 0 |
+| Economics | 1393 | 0 | 0 |
+| English A Lang & Lit | 45 | 0 | 0 |
+| English A: Language & Literature | 14 | 0 | 0 |
+| English A: Literature | 8 | 0 | 0 |
+| Environmental Systems and Societies | 160 | 0 | 0 |
+| French B | 97 | 0 | 0 |
+| French ab initio | 80 | 0 | 0 |
+| Geography | 271 | 0 | 0 |
+| History | 2012 | 2 | 1 |
+| Mathematics AA | 1691 | 0 | 0 |
+| Mathematics AI | 1658 | 0 | 0 |
+| Physics | 6180 | 634 | 95 |
+| Psychology | 405 | 15 | 0 |
+| Sports Exercise Health Science | 489 | 2 | 2 |
+
+## Remaining-review run 2026-12-13T15:58:11Z
+- sha256 before: `44ea631537223ce9747fb6145d9d99e77d83581bab57d6b74cf56f65a0478206`
+- sha256 after: `44ea631537223ce9747fb6145d9d99e77d83581bab57d6b74cf56f65a0478206`
+- counts: {'lines': 1839, 'assignment_lines': 1826, 'applied_vs_backup': 1839, 'assignment_vs_backup': 1826, 'assignment_already': 1826, 'audit_lines': 13, 'audit_vs_backup': 13, 'audit_already': 13}
+- recipe_used: {'primary': 1779, 'none_single_candidate': 60}
+- OPT-SPORT ids (15): ['PESTLE-PSY-16N.2.BP.TZ0.13', 'PESTLE-PSY-16N.2.BP.TZ0.14', 'PESTLE-PSY-16N.2.BP.TZ0.15', 'PESTLE-PSY-17M.2.BP.TZ0.13', 'PESTLE-PSY-17M.2.BP.TZ0.14', 'PESTLE-PSY-17M.2.BP.TZ0.15', 'PESTLE-PSY-17N.2.BP.TZ0.13', 'PESTLE-PSY-17N.2.BP.TZ0.14', 'PESTLE-PSY-17N.2.BP.TZ0.15', 'PESTLE-PSY-18M.2.BP.TZ0.13', 'PESTLE-PSY-18M.2.BP.TZ0.14', 'PESTLE-PSY-18M.2.BP.TZ0.15', 'PESTLE-PSY-18N.2.BP.TZ0.13', 'PESTLE-PSY-18N.2.BP.TZ0.14', 'PESTLE-PSY-18N.2.BP.TZ0.15']
+
+| subject | records | empty before | empty after |
+|---|---|---|---|
+| Biology | 4868 | 607 | 48 |
+| Business Management | 764 | 1 | 0 |
+| Chemistry | 9036 | 836 | 110 |
+| Computer Science | 283 | 0 | 0 |
+| Design Technology | 320 | 0 | 0 |
+| Digital Society | 60 | 0 | 0 |
+| Economics | 1393 | 0 | 0 |
+| English A Lang & Lit | 45 | 0 | 0 |
+| English A: Language & Literature | 14 | 0 | 0 |
+| English A: Literature | 8 | 0 | 0 |
+| Environmental Systems and Societies | 160 | 0 | 0 |
+| French B | 97 | 0 | 0 |
+| French ab initio | 80 | 0 | 0 |
+| Geography | 271 | 0 | 0 |
+| History | 2012 | 2 | 1 |
+| Mathematics AA | 1691 | 0 | 0 |
+| Mathematics AI | 1658 | 0 | 0 |
+| Physics | 6180 | 634 | 95 |
+| Psychology | 405 | 15 | 0 |
+| Sports Exercise Health Science | 489 | 2 | 2 |
+
+## Remaining-review run 2026-12-13T15:58:23Z
+- sha256 before: `44ea631537223ce9747fb6145d9d99e77d83581bab57d6b74cf56f65a0478206`
+- sha256 after: `44ea631537223ce9747fb6145d9d99e77d83581bab57d6b74cf56f65a0478206`
+- counts: {'lines': 1839, 'assignment_lines': 1826, 'applied_vs_backup': 1854, 'assignment_vs_backup': 1826, 'assignment_already': 1826, 'audit_lines': 13, 'audit_vs_backup': 13, 'audit_already': 13, 'opt_vs_backup': 15}
+- recipe_used: {'primary': 1779, 'none_single_candidate': 60}
+- OPT-SPORT ids (15): ['PESTLE-PSY-16N.2.BP.TZ0.13', 'PESTLE-PSY-16N.2.BP.TZ0.14', 'PESTLE-PSY-16N.2.BP.TZ0.15', 'PESTLE-PSY-17M.2.BP.TZ0.13', 'PESTLE-PSY-17M.2.BP.TZ0.14', 'PESTLE-PSY-17M.2.BP.TZ0.15', 'PESTLE-PSY-17N.2.BP.TZ0.13', 'PESTLE-PSY-17N.2.BP.TZ0.14', 'PESTLE-PSY-17N.2.BP.TZ0.15', 'PESTLE-PSY-18M.2.BP.TZ0.13', 'PESTLE-PSY-18M.2.BP.TZ0.14', 'PESTLE-PSY-18M.2.BP.TZ0.15', 'PESTLE-PSY-18N.2.BP.TZ0.13', 'PESTLE-PSY-18N.2.BP.TZ0.14', 'PESTLE-PSY-18N.2.BP.TZ0.15']
+
+| subject | records | empty before | empty after |
+|---|---|---|---|
+| Biology | 4868 | 607 | 48 |
+| Business Management | 764 | 1 | 0 |
+| Chemistry | 9036 | 836 | 110 |
+| Computer Science | 283 | 0 | 0 |
+| Design Technology | 320 | 0 | 0 |
+| Digital Society | 60 | 0 | 0 |
+| Economics | 1393 | 0 | 0 |
+| English A Lang & Lit | 45 | 0 | 0 |
+| English A: Language & Literature | 14 | 0 | 0 |
+| English A: Literature | 8 | 0 | 0 |
+| Environmental Systems and Societies | 160 | 0 | 0 |
+| French B | 97 | 0 | 0 |
+| French ab initio | 80 | 0 | 0 |
+| Geography | 271 | 0 | 0 |
+| History | 2012 | 2 | 1 |
+| Mathematics AA | 1691 | 0 | 0 |
+| Mathematics AI | 1658 | 0 | 0 |
+| Physics | 6180 | 634 | 95 |
+| Psychology | 405 | 15 | 0 |
+| Sports Exercise Health Science | 489 | 2 | 2 |

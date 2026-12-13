@@ -11,8 +11,8 @@ for i,r in enumerate(sci[start:start+count],start):
     parts=[clean(x.get('text')) for x in (r.get('parts') or [])]
     # drop parts that just duplicate stem
     ptxt=[x for x in parts if x and not stem.startswith(x[:80]) and x[:80] not in stem[:200]]
-    body=stem[:300]
-    if ptxt: body+=" || PARTS: "+" / ".join(ptxt)[:340]
+    body=stem[:240]
+    if ptxt: body+=" || PARTS: "+" / ".join(ptxt)[:560]
     kw=",".join(f"{c}:{s}" for c,s in p['kw'][:2]) or "-"
     nb=",".join(f"{c}" for c,s in p['nb'][:2]) or "-"
     pm=" PM:"+",".join(p['part_multi']) if len(p.get('part_multi') or [])>=2 else ""
