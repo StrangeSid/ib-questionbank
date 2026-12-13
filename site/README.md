@@ -2,9 +2,10 @@
 
 Deployable, data-driven version of finalised Draft C. Static single-page app:
 `index.html` (all CSS/JS inline) + `data/` JSON chunks. No build step to preview;
-deploy with Wrangler Pages (below). Hosted on Cloudflare Pages behind Access at
-**exams.sidevv.xyz** (friends-only allowlist — see `../docs/HOSTING.md` for the
-Access/D1/R2 setup checklist; this folder is the static frontend + sync client).
+deploy with Wrangler Pages (below). Hosted openly on Cloudflare Pages at
+**exams.sidevv.xyz** (no sign-in — see `../docs/HOSTING.md` for the hosting
+record; this folder is the static frontend, with progress kept in browser
+local storage only).
 
 ## Local preview
 
@@ -36,9 +37,8 @@ Deployable payload is this folder only: `index.html` + `data/` (complete bank,
 25 MiB; the largest emitted chunk is 2.4 MB, so no chunk needs splitting for
 the limit (the converter still re-packs any future >18 MiB group).
 
-Then attach the `exams.sidevv.xyz` custom domain in the Pages project and put the
-Access application in front of it (HOSTING.md Phase 1). Bulk-redirect `*.pages.dev`
-to the custom domain so the gate has no back door.
+Then attach the `exams.sidevv.xyz` custom domain in the Pages project. The site
+is open — no Access application or login gate is put in front of it.
 
 ## Data architecture
 
@@ -180,7 +180,7 @@ data-URIs; QB6 embedded images are referenced by key only):
 - `key` = `"<canonical_lane>:<sha1(sourceRef)[:12]>"`, where sourceRef is the
   asset's file path, remote URL, lane `sha256`, or `data-uri:<len>` for
   embedded payloads. Stable across regenerations. The R2 upload lane maps
-  `key → object` (served via the gated `/img/*` function, HOSTING.md); the
+  `key → object` (served via the `/img/*` function, HOSTING.md); the
   local-file URL form is `../assets/<basename>` relative to `site/`.
 - `url` is emitted **only** when the file exists in the repo
   (`<ref>` or `data/corpus/<ref>` relative to repo root) or the asset is a
@@ -202,28 +202,25 @@ a bounded slice — best usable records per subject (tier, then session desc),
 asserted)** — never the full 54 MB. Offline, subjects outside the slice stay
 muted; HTTP serving always uses the complete lazy chunks.
 
-## Sync design (progress)
+## Local-only progress (no sync)
 
-Local-first; sync is a silent enhancement when deployed behind Access:
+There is no server sync, account, or login. The old `SyncStore` network layer
+was removed; all state lives in browser local storage:
 
-- **Store:** `SyncStore` in `index.html`, feature-detected: on HTTP it probes
-  `GET /api/me`; only a 200 enables sync. Absent/failing API (local preview,
-  `file://`, static-only deploy) ⇒ local-only mode, no UI change, no errors shown.
-- **Sections** (per HOSTING.md D1 shape): `answers` = per-part marks,
+- **State:** `answers` = per-part marks (`Got it right`/`Got it wrong`),
   `notes` = per-part working, `bookmarks`, `prefs` = {Your Set, finding filters, levels}.
-- **Merge:** server value wins per section when its `updatedAt` is newer than the
-  local section timestamp (`state.syncAt`); last-write-wins per section.
-- **Save:** debounced ~3s `PUT /api/progress {section, value, updatedAt}` per section;
-  `pagehide` flushes `answers` with `keepalive`. Identity is the Access JWT —
-  the client never sends a user id; endpoints re-derive it server-side.
-
-Local keys: `qb-state-v1` (all progress state), `qb-theme-v1`.
+- **Keys:** `qb-state-v1` (all progress state above, saved via `saveState()` on
+  change), `qb-theme-v1` (light/evening theme). The keys and shape match the
+  earlier sync-era local cache, so existing local progress carries over.
+- **Scope:** per browser/device only — clearing local storage starts fresh, and
+  progress does not follow the user between devices. The backend `/api/*`
+  functions and D1 store remain deployed but are not called by this frontend.
 
 ## UX (unchanged from finalised Draft C)
 
 Subject-first Home with progress count and search over subjects + question text;
 pinned finding strip (subject/unit/topic/level/paper/difficulty Core·Hard·Enrichment/
-status); Your Set picker (persisted, synced as `prefs`); subject→topics→question list
+status); Your Set picker (persisted locally as `prefs`); subject→topics→question list
 →practice; per-part Working + View markscheme + **Got it right / Got it wrong**;
 ☆ bookmarks; By-paper rows; formula-booklet views when data provides them;
 progress page (weakest topics + revisit shelf); daylight paper / evening paper;
@@ -233,7 +230,7 @@ progress page (weakest topics + revisit shelf); daylight paper / evening paper;
 
 - **Extraction quality:** maths stems come from a PDF text layer — formulas and
   notation are often fragmented (“f x x x ( ) = + −”). Real fix is rendering cropped
-  paper/scheme images from R2 (HOSTING Phase 2); the text path is coverage until then.
+  paper/scheme images from R2 via the `/img/*` function; the text path is coverage until then.
 - **Coverage is complete but uneven underneath:** all 29,834 master records ship,
   including 6,848 with no mapped topic (they sit in the “Unmapped” topic row),
   MCQ records whose practice page is stem + one synthesised part, and lanes with
@@ -249,8 +246,8 @@ progress page (weakest topics + revisit shelf); daylight paper / evening paper;
 - **Booklets:** none ship (`booklets:{}`) — no machine-readable booklet content
   exists in the master/past lanes (see “Complete-bank conversion”); links appear
   automatically once the manifest carries a booklet per subject.
-- Finding strip scrolls horizontally on phones; `/api/*` functions and D1 are the
-  HOSTING.md Phase 2 build (client side is ready and safely inert without them).
+- Finding strip scrolls horizontally on phones. The `/api/*` functions and D1
+  backend remain deployed but unused — the client makes no progress API calls.
 
 ## Validation
 

@@ -1,12 +1,33 @@
-# Hosting + login — easiest free setup (verified Dec 2026)
+# Hosting — decision record (verified Dec 2026)
 
-> **Superseded:** the Access-based plan below was replaced by Clerk sign-in
-> (embedded/hosted flows in the app, `/api/*` verified server-side). The live
-> setup is documented in [`deploy/README_DEPLOY.md`](../deploy/README_DEPLOY.md).
-> This file is kept as the decision record.
+> **Superseded (2026-12-13): login removed.** The Access gate below was
+> replaced by Clerk sign-in, and both have now been removed. Current state:
+> the site at `exams.sidevv.xyz` is an open static site with no login gate;
+> progress, bookmarks, working, your set, filters, and theme are saved only
+> in browser local storage (`localStorage`), with no server auth or sync.
+> The backend `/api/*` Pages Functions and their D1 progress store remain
+> deployed but are not called by the frontend; R2 figures are still served
+> via `/img/*`. The live setup is documented in
+> [`deploy/README_DEPLOY.md`](../deploy/README_DEPLOY.md). The sections below
+> are kept as the historical decision record (Access plan, then Clerk) and
+> are not current setup instructions — Clerk keys, secrets, and dashboard
+> auth configuration are no longer needed.
+
+## Current hosting (2026-12-13)
+
+- **Pages:** static site (`staging/` in `deploy/`) on Cloudflare Pages,
+  custom domain `exams.sidevv.xyz`; open to anyone with the link.
+- **Figures:** R2 bucket `ibqb-images` (binding `IMAGES`), served privately
+  via the `/img/*` Pages Function.
+- **Unused backend:** `/api/me` and `/api/progress` Functions plus the D1
+  database `ibqb-progress` (binding `DB`) remain deployed but unused by the
+  frontend — probing `/api/me` directly may return 401; that is expected.
+- **Browser state:** local storage only (`qb-state-v1`, `qb-theme-v1`).
 
 
-## DECISION (user, 2026-12-09)
+## Historical decision record (2026-12-09)
+
+### DECISION (user, 2026-12-09)
 **Going with Cloudflare Pages + Access + D1 + R2. Domain: `sidevv.xyz` (already on Cloudflare). App subdomain: `exams.sidevv.xyz`.**
 Friends-only via Access email allowlist. Live account mutations only via user's own wrangler login; Access app + custom-domain steps are dashboard checklist items (see below).
 
@@ -36,7 +57,7 @@ quiz.example.com ──► Cloudflare edge
 ```
 Subdomain not path (clean Access app); images in R2 not Pages (20k-file cap); JSON chunked per set with versioned manifest, lazy-loaded.
 
-## Identity + progress sync
+## Identity + progress sync (historical Access plan — not current)
 Access JWT (`CF_Authorization` cookie) carries `email`+`sub`. Use `@cloudflare/pages-plugin-cloudflare-access` on `/api/*`,`/img/*`; every endpoint re-derives user server-side (`GET /api/me` for display only; never trust client-sent user id). Key D1 by verified email (store `sub` too — `sub` changes on remove/re-add).
 
 ```sql
@@ -47,7 +68,7 @@ CREATE TABLE user_progress (
 ```
 Client: localStorage = offline cache; on load pull server, merge per-section by `updatedAt`; debounce ~3s saves, flush on `pagehide`. Last-write-wins per section (fine at this scale). D1 not KV (KV free 1k writes/day).
 
-## Setup checklist
+## Setup checklist (historical — Access/Clerk steps superseded)
 Phase 1 (gate, no app changes): 1) Add domain zone to Cloudflare (copy DNS records first). 2) Zero Trust org. 3) Deploy Pages + custom domain via dashboard flow. 4) Bulk-redirect `*.pages.dev`, Access-protect previews. 5) IdP: Google OAuth and/or One-time PIN. 6) Access self-hosted app on subdomain, Allow per-email, 24h session. 7) Incognito verify (allowlisted in, others blocked).
 Phase 2 (sync+images): 8) `wrangler d1 create` + schema. 9) Functions w/ Access plugin + `/api/me`,`/api/progress`. 10) Private R2 bucket, cropped images only (NO source PDFs), immutable cache. 11) Chunk JSON + manifest, check file count ≪20k. 12) Client SyncStore. 13) Periodic `wrangler d1 export` backups. 14) Invite via custom-domain link only.
 

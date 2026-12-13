@@ -2,9 +2,9 @@
 
 Real IB past-paper questions, split per sub-question and tagged by syllabus topic code, with markschemes, figures, and your own progress tracked per topic. Built for private revision — the author and friends.
 
-**Hosted version:** [exams.sidevv.xyz](https://exams.sidevv.xyz) — sign-in required (private site).
+**Hosted version:** [exams.sidevv.xyz](https://exams.sidevv.xyz) — open site, no sign-in; progress is saved locally in your browser.
 
-![Signed-in home page: subject contents with your set, search, and progress](docs/assets/home-signed-in.png)
+![Home page: subject contents with your set, search, and progress](docs/assets/home.png)
 
 ## How it works
 
@@ -15,7 +15,7 @@ flowchart LR
   C --> D[Dedupe + review<br/>single master bank]
   D --> E[Static site chunks<br/>+ per-subject search indexes]
   E --> F[Cloudflare Pages<br/>+ R2 figures]
-  F --> G[Clerk sign-in<br/>+ D1 progress sync]
+  F --> G[Progress saved<br/>in your browser]
 ```
 
 1. **Discover & download** papers from a local resource index (kept outside this repo).
@@ -23,7 +23,7 @@ flowchart LR
 3. **Tag** every sub-question with its syllabus topic code, paper, marks, assessment objectives, and difficulty tier.
 4. **Deduplicate** across sources into one master bank (predicted papers are kept separate and badged in the UI).
 5. **Publish** as static JSON chunks per subject plus prebuilt search indexes; figures live in object storage.
-6. **Sync** sign-in-based progress (answers, bookmarks, working, preferences) per user, with local storage as the offline cache.
+6. **Save locally** progress (answers, bookmarks, working, your set, filters, theme) in browser local storage — no account or server sync.
 
 ## Features
 
@@ -73,7 +73,7 @@ cd deploy
 npx wrangler pages deploy staging --project-name <your-project> --branch main
 ```
 
-See [`docs/HOSTING.md`](docs/HOSTING.md) for the hosting decision record and [`deploy/README_DEPLOY.md`](deploy/README_DEPLOY.md) for the deploy guide (secrets, custom domain, verification). Sign-in uses Clerk: create a production instance, add your origin(s) under redirect URLs, and set the publishable key in `site/index.html` and the secret key as a Pages secret — details in the deploy guide. Without Clerk configured the site still previews locally with progress kept in the browser only.
+See [`docs/HOSTING.md`](docs/HOSTING.md) for the hosting decision record and [`deploy/README_DEPLOY.md`](deploy/README_DEPLOY.md) for the deploy guide (custom domain, bindings, verification). The site is open — no account, sign-in, or secrets are needed; progress (marks, working, bookmarks, your set, filters, theme) is kept only in each browser's local storage. The `/api/*` Pages Functions and D1 progress store in `deploy/` remain deployed but are not called by the frontend.
 
 ## Repository layout
 
@@ -82,7 +82,7 @@ See [`docs/HOSTING.md`](docs/HOSTING.md) for the hosting decision record and [`d
 | `site/` | The single-page app (`index.html`, no build step) plus `tools/` converters and generated `data/` chunks (git-ignored; regenerable). |
 | `pipeline/` | Ingest/extract/tag/dedupe scripts per source lane, plus `SCHEMA.md` — the record format contracts. |
 | `data/` | Generated banks and manifests (git-ignored payloads; each directory has a placeholder `README.md` with counts and regeneration notes). |
-| `deploy/` | Cloudflare Pages Functions (auth + sync API), D1 schema, wrangler config, and the deploy guide. `staging/` is the deployable copy of the site. |
+| `deploy/` | Cloudflare Pages Functions (`/api/*` backend, currently unused by the frontend; `/img/*` figures), D1 schema, wrangler config, and the deploy guide. `staging/` is the deployable copy of the site. |
 | `docs/` | Product plan, feature map, hosting notes, and working rules. |
 | `syllabus-map/` | Per-subject topic-code maps used for tagging, with catalog counts. |
 | `examples/` | Two clearly labelled synthetic records illustrating the data format. |
@@ -93,18 +93,18 @@ See [`docs/HOSTING.md`](docs/HOSTING.md) for the hosting decision record and [`d
 
 - **Syllabus & assessment structure:** [IBO subject guides and the official Questionbank](https://www.ibo.org/programmes/diploma-programme/curriculum-and-assessment/). Topic codes, paper structures, and markschemes follow the official guides for each syllabus version.
 - **Past papers:** collected from public mirrors reachable through git, notably [pirateIB/pestle](https://git.pirateIB.sh/pirateIB/pestle) (mirror at [repo.pirateib.sh](https://repo.pirateib.sh)), indexed locally by the companion project [ib-resource-scraping](https://github.com/StrangeSid/ib-resource-scraping).
-- **Platform:** [Cloudflare Pages](https://developers.cloudflare.com/pages/), [D1](https://developers.cloudflare.com/d1/), and [R2](https://developers.cloudflare.com/r2/) for hosting, sync storage, and figures; [Clerk](https://clerk.com/docs) for sign-in.
+- **Platform:** [Cloudflare Pages](https://developers.cloudflare.com/pages/) and [R2](https://developers.cloudflare.com/r2/) for hosting and figures. Progress is stored only in browser local storage; the [D1](https://developers.cloudflare.com/d1/) progress store behind `/api/*` remains deployed but is not used by the frontend.
 - **Related projects by the author:** [ib-workspace](https://github.com/StrangeSid/ib-workspace) (the wider IB/MYP study workspace this bank grew out of) and [ib-resource-scraping](https://github.com/StrangeSid/ib-resource-scraping) (the local corpus index).
 
 The question corpus is **not redistributed in this repository** — it is third-party exam material, it is large, and every record regenerates locally from the sources above via `pipeline/`. Within the app, real past papers and predicted papers are always labelled by provenance (session and paper are shown on every question), and older syllabus eras are badged rather than silently mixed in.
 
 ## Status & limitations
 
-- The hosted site is a private instance for the author and friends; the code and docs here are public so others can build the same thing for their own cohorts.
+- The hosted site at exams.sidevv.xyz is open to anyone with the link (built for the author and friends); the code and docs here are public so others can build the same thing for their own cohorts. Progress stays in each visitor's browser — it is not synced between devices.
 - Coverage follows the generated bank (roughly 30k deduped records across subjects); some subjects and old-syllabus papers are thinner than others — counts are shown honestly per topic in the app.
 - Formula booklets appear only where booklet data exists; figures render where image extraction succeeded and hide gracefully otherwise.
-- Progress sync is per-section last-write-wins — more than enough at this scale, not a collaborative editor.
+- Progress is local-only (browser local storage): clearing site data or switching browser/device starts fresh.
 
 ## Licence & privacy
 
-Code and documentation in this repository are the author's work. Exam questions, markschemes, and figures are © their respective publishers/boards and are **not** included in this repository. The hosted instance is private and sign-in gated; no student data is published.
+Code and documentation in this repository are the author's work. Exam questions, markschemes, and figures are © their respective publishers/boards and are **not** included in this repository. The hosted instance is open at exams.sidevv.xyz; no student data is published, and progress is stored only in visitors' browsers.
