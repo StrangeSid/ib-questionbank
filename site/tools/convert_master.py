@@ -91,6 +91,22 @@ SUBJECT_MAP = {
     "Digital Society": ("digital-society", "Digital Society", "maths"),
 }
 
+# Human topic titles consolidated by pipeline/topicfix-merge/consolidate_titles.py
+# from the topicfix lanes: {master subject: {code: title}}.  Looked up by
+# (subject, code) before the legacy unit-title/code fallbacks in topic_entry.
+def _load_topic_titles():
+    p = Path(__file__).resolve().parent / "topic_titles.json"
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+
+
+TOPIC_TITLES = _load_topic_titles()
+TOPIC_TITLES_BY_SID = {}
+for _subj, (_sid, _name, _fam) in SUBJECT_MAP.items():
+    TOPIC_TITLES_BY_SID.setdefault(_sid, {}).update(TOPIC_TITLES.get(_subj, {}))
+
 TIER_BY_LANE = {"economics": 1, "maths": 1, "sciences": 1, "languages": 1,
                 "eco-bm-psych": 1, "qb6": 2, "economics-old": 3,
                 "revisionhub": 4, "pestle": 5}
@@ -311,26 +327,48 @@ def convert_record(rec, sid, family):
     return q
 
 
-def topic_entry(sid, code):
+def topic_entry(sid, code, subject_name=None):
     if code == "—":
         return {"code": code, "title": "Unmapped", "hl": False}
     if sid == "economics":
-        return {"code": code, "title": cs.ECO_TITLES.get(code, "Topic %s" % code),
-                "hl": code in cs.ECO_HL_ONLY}
-    if sid.startswith("maths"):
+        hl = code in cs.ECO_HL_ONLY
+        fallback = cs.ECO_TITLES.get(code, "Topic %s" % code)
+    elif sid.startswith("maths"):
         m = re.search(r"(?:SL|AHL)\s*([1-5])", code) or re.search(r"([1-5])", code)
         unit = m.group(1) if m else ""
-        return {"code": code,
-                "title": cs.MATHS_UNIT_TITLES.get(unit, code),
-                "hl": code.upper().startswith("AHL")}
-    return {"code": code, "title": code, "hl": False}
+        hl = code.upper().startswith("AHL")
+        fallback = cs.MATHS_UNIT_TITLES.get(unit, code)
+    else:
+        hl = False
+        fallback = code
+    title = None
+    if subject_name:
+        title = TOPIC_TITLES.get(subject_name, {}).get(code)
+    if not title:
+        title = TOPIC_TITLES_BY_SID.get(sid, {}).get(code)
+    if not title:
+        # Sibling-sequence derivation (English text-type codes): the
+        # lane titles cover e.g. ...review.01 "… — Text 1" but not the
+        # renumbered ...review.02; derive it by the same Text-N pattern.
+        m = re.match(r"^(.*)\.(\d+)$", code)
+        if m:
+            base, seq = m.group(1), int(m.group(2))
+            pool = TOPIC_TITLES_BY_SID.get(sid, {})
+            for sib_seq in range(1, 10):
+                if sib_seq == seq:
+                    continue
+                sib = pool.get("%s.%02d" % (base, sib_seq))
+                if sib and re.search(r"Text \d+$", sib):
+                    title = re.sub(r"Text \d+$", "Text %d" % seq, sib)
+                    break
+    return {"code": code, "title": title or fallback, "hl": hl}
 
 
-def topics_with_counts(sid, questions):
+def topics_with_counts(sid, questions, subject_name=None):
     counts = Counter(q["topic"] for q in questions)
     out = []
     for code in sorted(counts, key=lambda c: (c == "—", c)):
-        t = topic_entry(sid, code)
+        t = topic_entry(sid, code, subject_name)
         t["total"] = counts[code]
         out.append(t)
     return out
@@ -441,7 +479,7 @@ def main():
             def make_chunk(qs):
                 return {"subject": sid, "name": name, "levels": levels,
                         "era": gk[0] or "", "paper": gk[1],
-                        "topics": topics_with_counts(sid, qs), "questions": qs}
+                        "topics": topics_with_counts(sid, qs, name), "questions": qs}
 
             whole = make_chunk(gqs)
             whole_bytes = len(dump(whole).encode("utf-8"))
@@ -476,7 +514,7 @@ def main():
         manifest_subjects.append({
             "id": sid, "name": name, "levels": levels,
             "questions": len(all_qs),
-            "topics": topics_with_counts(sid, all_qs),
+            "topics": topics_with_counts(sid, all_qs, name),
             "chunks": subj_chunks,
         })
 
