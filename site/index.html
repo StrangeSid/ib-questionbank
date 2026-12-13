@@ -895,7 +895,7 @@ function qrowHTML(q){
   const preview = q.parts[0] ? q.parts[0][1] : q.stem;
   return '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+q.id+'" aria-label="Practise: '+esc(q.prov)+'">'
     + '<span><span class="qprov">'+esc(q.prov)+' · <span class="tc">'+esc(q.topic)+'</span>'+(bm?' <span class="bmflag">★</span>':'')+'</span>'
-    + '<span class="qstem">'+esc(preview)+'</span>'
+    + '<span class="qstem">'+previewRich(preview, 180)+'</span>'
     + '<span class="qsub" style="display:block">'+(q.parts.length>1 ? (q.parts.length+' parts · ') : '')+'first part '+esc(q.parts[0]?q.parts[0][0]:"")+'</span></span>'
     + '<span class="qmeta"><span class="marks">'+q.total+(q.total===1?' mark':' marks')+'</span><br><span class="status '+s.cls+'" title="'+s.word+'">'+s.glyph+'</span> '+esc(s.word)+'<br><span style="font-style:italic;font-family:var(--serif);font-size:12px;text-transform:none;letter-spacing:0">'+esc(paperLabel(q))+' · '+esc(qtypeOf(q))+'<br>'+esc(diffLabel(diffOf(q)))+' · '+esc(aoShort(q))+'</span></span>'
     + '</button></li>';
@@ -1187,7 +1187,7 @@ function renderHome(){
       const s = subjectById(qq.subject);
       html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+qq.id+'">'
         + '<span><span class="qprov">'+esc(qq.prov)+' · <span class="tc">'+esc(qq.topic)+'</span> · '+esc(s?s.name:"")+'</span>'
-        + '<span class="qstem">'+esc(qq.parts[0]?qq.parts[0][1]:"")+'</span></span>'
+        + '<span class="qstem">'+previewRich(qq.parts[0]?qq.parts[0][1]:"", 180)+'</span></span>'
         + '<span class="qmeta"><span class="marks">'+qq.total+(qq.total===1?' mark':' marks')+'</span><br>'+esc(paperLabel(qq))+' · '+esc(qtypeOf(qq))+'</span>'
         + '</button></li>';
     }
@@ -1573,6 +1573,21 @@ function renderRich(text){
   return out;
 }
 
+function previewRich(text, maxLen){
+  /* List/search/home previews: render maths (cached) but never display-mode,
+     and never slice through a \(...\) segment — drop a trailing partial. */
+  let t = String(text || "").replace(/\\\[/g, "\\(").replace(/\\]/g, "\\)");
+  const max = maxLen || 180;
+  if (t.length > max){
+    t = t.slice(0, max);
+    const lastOpen = t.lastIndexOf("\\(");
+    const lastClose = t.lastIndexOf("\\)");
+    if (lastOpen > lastClose) t = t.slice(0, lastOpen);
+    t = t.trimEnd();
+  }
+  return renderRich(t);
+}
+
 /* ---------- question figures (assets) ---------- */
 function assetLane(a, q){
   const k = String((a && a.key) || "").split(":")[0];
@@ -1785,7 +1800,7 @@ function renderProgress(){
     for (const r of rev){
       html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+r.q.id+'">'
         + '<span><span class="qprov">'+esc(r.q.prov)+' · <span class="tc">'+esc(r.q.topic)+'</span> · '+esc(r.subject.name)+'</span>'
-        + '<span class="qstem">'+esc(r.q.parts[0]?r.q.parts[0][1]:"")+'</span></span>'
+        + '<span class="qstem">'+previewRich(r.q.parts[0]?r.q.parts[0][1]:"", 180)+'</span></span>'
         + '<span class="qmeta"><span class="marks">'+r.q.total+(r.q.total===1?' mark':' marks')+'</span><br>'
         + (r.missed?'<span class="status missed">✗</span> got it wrong':'')+(r.missed&&r.bm?' · ':'')+(r.bm?'<span class="bmflag">★</span>':'')
         + '</span></button></li>';
@@ -2146,7 +2161,7 @@ async function renderSearchPrebuilt(qraw, interp, shownCount){
     const preview = rq ? (rq.parts[0]?rq.parts[0][1]:"") : it.preview;
     html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+qq.id+'" aria-label="Practise: '+esc(qq.prov)+'">'
       + '<span><span class="qprov">'+esc(qq.prov)+' · <span class="tc">'+esc(qq.topic)+'</span> · '+esc(s?s.name:"")+(state.bookmarks.includes(qq.id)?' <span class="bmflag">★</span>':'')+'</span>'
-      + '<span class="qstem">'+esc(preview)+'</span></span>'
+      + '<span class="qstem">'+previewRich(preview, 180)+'</span></span>'
       + '<span class="qmeta"><span class="marks">'+qq.total+(qq.total===1?' mark':' marks')+'</span><br><span class="status '+st.cls+'" title="'+st.word+'">'+st.glyph+'</span> '+esc(st.word)+'<br><span style="font-style:italic;font-family:var(--serif);font-size:12px;text-transform:none;letter-spacing:0">'+esc(paperLabel(qq))+' · '+esc(qtypeOf(qq))+'<br>'+esc(diffLabel(diffOf(qq)))+' · '+esc(aoShort(qq))+'</span></span>'
       + '</button></li>';
   }
@@ -2240,7 +2255,7 @@ function renderSearchLegacy(qraw, interpIn, shownCount){
     const st = statusOf(qq);
     html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+qq.id+'" aria-label="Practise: '+esc(qq.prov)+'">'
       + '<span><span class="qprov">'+esc(qq.prov)+' · <span class="tc">'+esc(qq.topic)+'</span> · '+esc(s?s.name:"")+(state.bookmarks.includes(qq.id)?' <span class="bmflag">★</span>':'')+'</span>'
-      + '<span class="qstem">'+esc(qq.parts[0]?qq.parts[0][1]:"")+'</span></span>'
+      + '<span class="qstem">'+previewRich(qq.parts[0]?qq.parts[0][1]:"", 180)+'</span></span>'
       + '<span class="qmeta"><span class="marks">'+qq.total+(qq.total===1?' mark':' marks')+'</span><br><span class="status '+st.cls+'" title="'+st.word+'">'+st.glyph+'</span> '+esc(st.word)+'<br><span style="font-style:italic;font-family:var(--serif);font-size:12px;text-transform:none;letter-spacing:0">'+esc(paperLabel(qq))+' · '+esc(qtypeOf(qq))+'<br>'+esc(diffLabel(diffOf(qq)))+' · '+esc(aoShort(qq))+'</span></span>'
       + '</button></li>';
   }

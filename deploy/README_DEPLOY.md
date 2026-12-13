@@ -132,3 +132,14 @@ Screenshots (local evidence, not committed):
 `/tmp/verify-maths-integral.png`, `/tmp/verify-capsicum-ms.png`.
 Data payloads (`data/texify/*.jsonl`, master, `site/data/`, staging)
 remain git-ignored; the commits carry tooling only.
+
+## Run log 25 — 2026-12-13 maths notation in list previews
+
+Question list/search/home preview snippets now render through the cached
+`renderRich` (delimited primary + fallback detector, display segments forced
+inline, truncation never slices a delimited span). The Predicted Maths row
+"Find the values of \(u_{2}, u_{3}, u_{4}\) and \(u_{5}\)" now shows proper
+subscripts with no raw delimiters in topic lists, subject-question lists,
+search results, home matches and the revisit shelf. Eco 2.11 topic page
+(95 rows) renders in ~11ms in-page — no lazy rendering needed. Deploy
+`9c6a3071`.
