@@ -143,3 +143,15 @@ subscripts with no raw delimiters in topic lists, subject-question lists,
 search results, home matches and the revisit shelf. Eco 2.11 topic page
 (95 rows) renders in ~11ms in-page — no lazy rendering needed. Deploy
 `9c6a3071`.
+
+## Run log 26 — 2026-12-13 natural unit/subunit order in filter options
+
+Filter panels now sort by hierarchy instead of lexicographically: units
+ascending (1,2,...10 numeric; A–E themes; B4<B10 natural segments), topics
+grouped level-agnostically by unit (SL/AHL interleaved by subunit number,
+unit pseudo-entries first, SL before AHL only on exact ties), Finding
+summary and checkbox state use the same comparator
+(compareTopicCodes/compareUnits/segCmp). Verified parser assertions +
+Maths AA/Eco/Physics panel order headless and on deployment `9e2487c0`.
+Note: this deploy carries the parallel dark-lane palette already present in
+the working tree (evening ground #100d0b) — untouched by this change.

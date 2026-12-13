@@ -35,23 +35,23 @@
   }
   html[data-theme="dark"]{
     color-scheme: dark;
-    /* evening paper (overhauled): deep warm-neutral ground (stone-warm ramp,
-       not muddy brown-black), clear surface steps, cream primary text,
-       muted lifted for legibility, rust reserved for interactive accents.
-       Contrast on --paper: ink 15.0:1, ink-soft 12.1:1, dim 7.9:1,
-       dim-soft 5.3:1, accent 8.3:1, hair-2 3.5:1 (see Run log 19). */
-    --paper:#1e1b18;
-    --paper-2:#2a2521;
-    --paper-3:#37302a;
+    /* evening paper (darker ground, finalised from ui-drafts/dark-preview):
+       deep warm-neutral ground #100d0b, clear surface steps, cream primary
+       text, muted lifted for legibility, rust reserved for accents.
+       Contrast on --paper: ink 16.9:1, ink-soft 13.6:1, dim 7.9:1,
+       dim-soft 5.5:1, accent 8.1:1, hair-2 1.5:1 (decorative). */
+    --paper:#100d0b;
+    --paper-2:#181410;
+    --paper-3:#201a16;
     --ink:#f5efe4;
     --ink-soft:#e3d7c3;
-    --dim:#bfae97;
-    --dim-soft:#9c8d76;
-    --accent:#f0a35e;
-    --accent-soft:#e08e4c;
-    --line:#efe6d4;
-    --hair:#554a3e;
-    --hair-2:#7d6f5e;
+    --dim:#b3a48c;
+    --dim-soft:#94876f;
+    --accent:#e8935a;
+    --accent-soft:#d67f47;
+    --line:#e8ddc9;
+    --hair:#2e2821;
+    --hair-2:#3a322a;
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -902,8 +902,8 @@ function qrowHTML(q){
 }
 function activeFilterLabels(){
   const f = state.filters; const out = [];
-  if (f.units && f.units.length) out.push("Units "+f.units.join(", "));
-  if (f.topics && f.topics.length) out.push("Topics "+f.topics.join(", "));
+  if (f.units && f.units.length) out.push("Units "+f.units.slice().sort(compareUnits).join(", "));
+  if (f.topics && f.topics.length) out.push("Topics "+f.topics.slice().sort(compareTopicCodes).join(", "));
   if (f.level) out.push(f.level);
   if (f.paper) out.push("Paper "+f.paper);
   if (f.diff) out.push(diffLabel(f.diff));
@@ -1035,6 +1035,62 @@ function syncPanelVisibility(){
   if (openPanel === "units") positionPanel(ub, up);
   if (openPanel === "topics") positionPanel(tb, tp);
 }
+/* ---------- natural unit/subunit ordering ----------
+   Hierarchy order, not lexicographic: units ascending (1,2,...10 numeric;
+   A,B,C,D,E themes; letter+number units like B4<B10 via natural segments),
+   topics grouped under their unit (level-agnostic, so SL/AHL interleave by
+   subunit number), subunits numeric (1.2 < 1.10), unit pseudo-entries
+   ("SL 1", "AHL 1" with no subunit) first within their unit, SL before AHL
+   only as the final tiebreak. Codes handled: "SL 1.10", "AHL 2.3", "2.11",
+   "A.1", "B4.2", "C1.2", bare unit numbers, language theme segments. */
+function segCmp(a, b){
+  a = String(a); b = String(b);
+  if (/^\d+$/.test(a) && /^\d+$/.test(b)) return (+a) - (+b);
+  const ca = a.match(/[A-Za-z]+|\d+/g) || [a], cb = b.match(/[A-Za-z]+|\d+/g) || [b];
+  for (let i=0;i<Math.max(ca.length, cb.length);i++){
+    if (i >= ca.length) return -1;
+    if (i >= cb.length) return 1;
+    const x = ca[i], y = cb[i];
+    if (/^\d+$/.test(x) && /^\d+$/.test(y)){ const d = (+x) - (+y); if (d) return d; }
+    else if (x !== y) return x < y ? -1 : 1;
+  }
+  return 0;
+}
+function topicSortParts(code){
+  const c = String(code || "").trim();
+  let level = "", rest = c;
+  const lm = /^(SL|AHL)\s*/.exec(c);
+  if (lm){ level = lm[1]; rest = c.slice(lm[0].length); }
+  const segs = rest.split(".").map(x=>x.trim());
+  return {level, unitSeg: segs[0] || "", subSegs: segs.slice(1)};
+}
+const LEVEL_RANK = {"SL":0, "AHL":1, "":0};
+function compareTopicCodes(a, b){
+  const A = topicSortParts(a), B = topicSortParts(b);
+  let c = segCmp(A.unitSeg, B.unitSeg);
+  if (c) return c;
+  const pa = A.subSegs.length === 0, pb = B.subSegs.length === 0;
+  if (pa !== pb) return pa ? -1 : 1;
+  const n = Math.max(A.subSegs.length, B.subSegs.length);
+  for (let i=0;i<n;i++){
+    if (A.subSegs[i] === undefined) return -1;
+    if (B.subSegs[i] === undefined) return 1;
+    c = segCmp(A.subSegs[i], B.subSegs[i]);
+    if (c) return c;
+  }
+  c = (LEVEL_RANK[A.level] ?? 0) - (LEVEL_RANK[B.level] ?? 0);
+  if (c) return c;
+  return a < b ? -1 : (a > b ? 1 : 0);
+}
+function compareUnits(a, b){
+  const A = topicSortParts(a), B = topicSortParts(b);
+  let c = segCmp(A.unitSeg, B.unitSeg);
+  if (c) return c;
+  c = (LEVEL_RANK[A.level] ?? 0) - (LEVEL_RANK[B.level] ?? 0);
+  if (c) return c;
+  return a < b ? -1 : (a > b ? 1 : 0);
+}
+function naturalUnitGroupKey(code){ return topicSortParts(code).unitSeg; }
 function updateFindStrip(){
   /* Central strip sync — called at the end of EVERY render(), so selects,
      checkbox panels and the global search always reflect state.filters /
@@ -1048,7 +1104,7 @@ function updateFindStrip(){
   fS.innerHTML = '<option value="">All subjects</option>' + SUBJECTS.filter(s=>s.hasData)
     .map(s=>'<option value="'+s.id+'"'+(subj && subj.id===s.id ? " selected" : "")+'>'+esc(s.name)+'</option>').join("");
   const visTopics = subj ? visibleTopics(subj, levelOf(subj)) : [];
-  const unitList = [...new Set(visTopics.map(unitOf))];
+  const unitList = [...new Set(visTopics.map(unitOf))].sort(compareUnits);
   const uBtn = document.getElementById("fUnitsBtn"), tBtn = document.getElementById("fTopicsBtn"),
         uPanel = document.getElementById("fUnitsPanel"), tPanel = document.getElementById("fTopicsPanel");
   if (uPanel && tPanel){
@@ -1058,9 +1114,10 @@ function updateFindStrip(){
         return '<label><input type="checkbox" class="fcheck" data-kind="unit" value="'+esc(u)+'"'+(state.filters.units.includes(u)?" checked":"")+'><span>Unit '+esc(u)+' <span style="color:var(--dim)">· '+c+' q</span></span></label>';
       }).join("") || '<p class="noresults" style="padding:4px 0">No units</p>';
       let th = "";
-      unitList.forEach(u=>{
-        th += '<div class="fgroup">Unit '+esc(u)+'</div>';
-        visTopics.filter(t=>unitOf(t)===u).forEach(t=>{
+      const groupKeys = [...new Set(visTopics.map(t=>naturalUnitGroupKey(t.code)))].sort(segCmp);
+      groupKeys.forEach(gk=>{
+        th += '<div class="fgroup">Unit '+esc(gk)+'</div>';
+        visTopics.filter(t=>naturalUnitGroupKey(t.code)===gk).sort((x,y)=>compareTopicCodes(x.code,y.code)).forEach(t=>{
           th += '<label><input type="checkbox" class="fcheck" data-kind="topic" value="'+esc(t.code)+'"'+(state.filters.topics.includes(t.code)?" checked":"")+'><span><b style="font-weight:400;color:var(--accent)">'+esc(t.code)+'</b> '+esc(t.title)+' <span style="color:var(--dim)">· '+t.total+' q</span></span></label>';
         });
       });
@@ -2449,11 +2506,7 @@ document.addEventListener("change", (e)=>{
     const arr = kind === "unit" ? state.filters.units : state.filters.topics;
     const i = arr.indexOf(val);
     if (sel.checked && i<0) arr.push(val); else if (!sel.checked && i>=0) arr.splice(i,1);
-    const subj0 = stripSubject();
-    if (subj0){
-      const order = subj0.topics.map(t=>kind==="unit" ? unitOf(t) : t.code);
-      arr.sort((a,b)=>order.indexOf(a)-order.indexOf(b));
-    }
+    if (kind === "unit") arr.sort(compareUnits); else arr.sort(compareTopicCodes);
     saveState(); render(); return;
   }
   if (!sel || !sel.id || sel.id.indexOf("f")!==0) return;
