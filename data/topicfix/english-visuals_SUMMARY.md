@@ -150,3 +150,38 @@ npx tsc --noEmit -p tsconfig.json                            # deploy/
 npx wrangler pages deploy staging --project-name ib-questionbook --branch main  # 72fd21f1
 node pipeline/topicfix/english-visuals/verify_live.js <deploy-url> /tmp/english-visuals-verify2  # RESULT OK
 ```
+
+## Addendum 2026-12-13 — apartment advertisement image (ENLL 2025-05 TZ1 Text 1)
+
+The one remaining redacted-PDF visual gap now embeds the ad's own visuals.
+IB PDF check first: TZ1 SL/HL PDF pp.3–4 contain **0 images** and only
+"Removed for copyright reasons" text — nothing embeddable there (not used).
+
+Source: identified original listing (Unit 114/154 Mill Point Road, South
+Perth, Bourkes). Wayback capture 2024-02-24 of the listing page
+(`pipeline/topicfix/english-visuals/bourkes-wayback-20240224.html`) yields
+the gallery + floorplan URLs. A Bourkes-page screenshot was not used: it
+would embed page chrome and duplicate the stem text; instead the ad's
+visual content itself is embedded — exactly the photographs/floorplan the
+markscheme describes (skyline+river photo vs unimpressive interior,
+floorplan, coloured Bourkes logo):
+
+| File (`data/corpus/english-visuals/`) | Content | Source URL | Size |
+|---|---|---|---|
+| `ENLL-2025-05-TZ1-P1-text1-ad1.png` | main photo: living interior | bourkes.com.au/wp-content/uploads/2024/01/1P9435-South-Perth.jpg | 1600×1067, 1,906,438 B |
+| `ENLL-2025-05-TZ1-P1-text1-ad2.png` | balcony: Perth skyline + Swan River | …/1P9435-South-Perth-1.jpg | 1600×1067, 1,740,615 B |
+| `ENLL-2025-05-TZ1-P1-text1-ad3.png` | floorplan + site plan sheet | agentboxcdn.com.au/…/1P9435/fp/170435469147075982-rsz.jpg | 1600×2262, 874,911 B |
+
+Converted by `fetch_ad_image.py` (PNG, ≤1600px wide, <2MB asserted;
+provenance in `ad_image_sources.json`). Applied by `apply_ad_image.py`
+(backup `data/backup-prefixed/pre-english-ad-image/questions.jsonl`,
+sha256 `a3f770d0…` → master `a0163324…`): both
+`ENLL-SL-2025-05-TZ1-P1-text1` and `ENLL-HL-2025-05-TZ1-P1-text1` gained
+the same 3 `location:"stem"` assets + `visual_stimulus`/`english_visuals`
+flags; stems unchanged. R2: `english/ENLL-2025-05-TZ1-P1-text1-ad{1,2,3}.png`
+uploaded + GET byte-verified. Regen (`english_visuals` entries 46→52),
+`validate_site.py` OK, restaged, deployed
+https://059cbc33.ib-questionbook.pages.dev. Live verify on
+exams.sidevv.xyz (`verify_live.js`): both records show all 3 images
+`naturalWidth>0` under `/img/english/` (1600×1067 / 1600×2262), RESULT OK;
+screenshot `/tmp/english-ad-verify/sl-apartment-ad.png` read back.

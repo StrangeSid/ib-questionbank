@@ -1,0 +1,29 @@
+[
+ {
+  "file": "ENLL-2025-05-TZ1-P1-text1-ad1.png",
+  "source_url": "https://bourkes.com.au/wp-content/uploads/2024/01/1P9435-South-Perth.jpg",
+  "description": "listing main photo: living interior with balcony/city view",
+  "width": 1600,
+  "height": 1067,
+  "bytes": 1906438,
+  "sha256": "555acb9b58ddd220e4fa95f822994064b171b9b713bb91d86f711807894d1e25"
+ },
+ {
+  "file": "ENLL-2025-05-TZ1-P1-text1-ad2.png",
+  "source_url": "https://bourkes.com.au/wp-content/uploads/2024/01/1P9435-South-Perth-1.jpg",
+  "description": "listing gallery photo 1: balcony, Perth skyline and Swan River",
+  "width": 1600,
+  "height": 1067,
+  "bytes": 1740615,
+  "sha256": "3b4c4f87435ac0198dbceabe24bcf1e06fa4387a9ce3d5db061997bc4b943516"
+ },
+ {
+  "file": "ENLL-2025-05-TZ1-P1-text1-ad3.png",
+  "source_url": "https://agentboxcdn.com.au/clients-data/747/public_html/media/lt/1/1P9435/fp/170435469147075982-rsz.jpg",
+  "description": "listing floorplan + site plan sheet (Bourkes branded)",
+  "width": 1600,
+  "height": 2262,
+  "bytes": 874911,
+  "sha256": "4cefbfdfb7db397019d64cda4806c02e4c245652a11fb05b4ee45ae836a2b071"
+ }
+]

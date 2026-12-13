@@ -337,3 +337,22 @@ their graphics (`naturalWidth>0`, screenshots read back). Corpus PNGs
 stay local (gitignored); R2 serves the deployed copies. Redacted-PDF
 visuals (m25 apartment ad, SportNZ) remain text-only — see
 `data/topicfix/english-visuals_SUMMARY.md`.
+
+## Run log 33 — 2026-12-13 apartment advertisement image embedded (ENLL m25 TZ1)
+
+The m25 TZ1 Text 1 advertisement ("Discover your ultimate sanctuary!" —
+South Perth listing whose IB PDF pages are copyright-redacted, verified
+0 images on those pages) now embeds the ad's own visuals: main living
+photo, balcony skyline/Swan River photo, and the Bourkes floorplan/site
+plan PNGs (1600px, <2MB) fetched from the original listing (Wayback
+2024-02-24 gallery/CDN URLs; `fetch_ad_image.py` + `ad_image_sources.json`
+in `pipeline/topicfix/english-visuals/`). Backup
+`data/backup-prefixed/pre-english-ad-image/questions.jsonl` (sha256
+`a3f770d0…`); `apply_ad_image.py` added identical `location:"stem"`
+assets + `visual_stimulus` flags to ENLL-SL/HL-2025-05-TZ1-P1-text1 only
+(master sha256 `a0163324…`); R2 keys `english/ENLL-2025-05-TZ1-P1-text1-ad{1,2,3}.png`
+byte-verified. Regenerated chunks (29747 == master; english_visuals
+entries 52) + search indexes, `validate_site.py` OK; restaged and
+deployed https://059cbc33.ib-questionbook.pages.dev. Verified live on
+exams.sidevv.xyz: both SL and HL records load all 3 images
+(`naturalWidth>0`); screenshot read back.

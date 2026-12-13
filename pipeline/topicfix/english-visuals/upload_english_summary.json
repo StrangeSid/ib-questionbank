@@ -1,8 +1,11 @@
 {
  "bucket": "ibqb-images",
- "count": 46,
+ "count": 49,
  "failures": [],
  "keys": [
+  "english/ENLL-2025-05-TZ1-P1-text1-ad1.png",
+  "english/ENLL-2025-05-TZ1-P1-text1-ad2.png",
+  "english/ENLL-2025-05-TZ1-P1-text1-ad3.png",
   "english/ENLL-HL-2025-05-TZ1-P1-text2-p5.png",
   "english/ENLL-HL-2025-05-TZ1-P1-text2-p6.png",
   "english/ENLL-HL-2025-05-TZ2-P1-text1-p3.png",

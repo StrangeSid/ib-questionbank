@@ -92,6 +92,8 @@ async function main() {
     ["ENLL-HL-2026-05-TZ3-P1-text1", "hl-cartoon.png"],
     ["ENLL-HL-2025-05-TZ1-P1-text2", "hl-infographic.png"],
     ["ENLL-SL-2026-05-TZ1-P1-text2", "sl-advertisement.png"],
+    ["ENLL-SL-2025-05-TZ1-P1-text1", "sl-apartment-ad.png"],
+    ["ENLL-HL-2025-05-TZ1-P1-text1", "hl-apartment-ad.png"],
   ];
   for (const [id, png] of cases) {
     await send("Page.navigate", { url: BASE + "#/practice/" + encodeURIComponent(id) });
