@@ -226,3 +226,21 @@ hit sensible. Screenshots (local): `/tmp/rr-psych-topics.png`,
 NOT pushed and NOT deployed. To publish after approval:
 `git push origin main`, then
 `cd deploy && npx wrangler pages deploy staging --project-name ib-questionbook --branch main`.
+
+## Run log 29 — 2026-12-13 topicfix pushed + deployed (after approval)
+
+At user approval ("push and deploy"): pushed local topicfix commits
+`642c76a` (topic titles/mapping), `4f500ad` (ux-v2 port), `ca97636`
+(remaining-review mapping) to `origin/main` (`ca97636d…`); pre-checks
+(stage ≡ site: index md5 identical, functions synced, manifest same;
+tsc clean). Deployed restaged staging:
+https://69d840db.ib-questionbook.pages.dev (also live on
+https://exams.sidevv.xyz/). Verified live on both URLs (headless):
+manifest 200; English/BM/Psychology/History human topic titles
+(Psych `OPT-SPORT` row 15 q); mapped History practice opens with human
+heading; Units & Topics popup tri-state works (partial selection →
+indeterminate, unit click → all topics selected/checked) and Clear
+filter resets to All; capsicum practice shows 2 figures and
+markscheme KaTeX after reveal (12); searches "Cold War" and
+"elasticity capsicum" top hits sensible. Screenshots (local):
+`/tmp/live2-{history,psych}-topics.png`.
