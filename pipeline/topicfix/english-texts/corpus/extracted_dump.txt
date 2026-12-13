@@ -1,0 +1,168 @@
+===== data/corpus/languages/english-ll/2025-05/English_A_Language_and_literature_paper_1_TZ1_HL.pdf text1 pdfpp3-5 suppressed=True intro_len=29 body_len=0 guiding_len=0 =====
+INTRO: Removed for copyright reasons
+BODY_HEAD: 
+BODY_TAIL: 
+GUIDING: 
+
+===== data/corpus/languages/english-ll/2025-05/English_A_Language_and_literature_paper_1_TZ1_HL.pdf text2 pdfpp5-6 suppressed=False intro_len=128 body_len=2907 guiding_len=74 =====
+INTRO: The following infographic is taken from goodthingsfoundation.org, a charity with a goal of “fixing the digital divide—for good.”
+BODY_HEAD: DIGITAL NATION UK 2022 FACTS & STATS TO FIX THE DIGITAL DIVIDE FOR GOOD UK DIGITALLY INCLUDED UK SCOTLAND DIGITALLY EXCLUDED 5.8m 20% / 35% North East £9.48 ROI1 30.8m N IRELAND 28% / 29% FROM BASIC DIGITAL people still excluded in 24% / 36% HIGHLY ENGAGED 10m 2032 without action York / Humb SKILLS SUPPORT USERS LACK THE MOST BASIC Key: North West 16% / 30% DIGITAL SKILLS % Limited users 21% / 35%
+BODY_TAIL: tariff: in the UK, a “social tariff” refers to a reduced rate or discounted service provided to those in low-income households, particularly for essential services like gas, electricity, water, Internet, and phone 5 Net Present Value: a measure of how profitable something is expected to be long-term
+GUIDING: – How do image and text work together to promote digital engagement? –5– 
+
+===== data/corpus/languages/english-ll/2025-05/English_A_Language_and_literature_paper_1_TZ1_SL.pdf text1 pdfpp3-4 suppressed=True intro_len=29 body_len=0 guiding_len=0 =====
+INTRO: Removed for copyright reasons
+BODY_HEAD: 
+BODY_TAIL: 
+GUIDING: 
+
+===== data/corpus/languages/english-ll/2025-05/English_A_Language_and_literature_paper_1_TZ1_SL.pdf text2 pdfpp5-6 suppressed=False intro_len=128 body_len=2906 guiding_len=74 =====
+INTRO: The following infographic is taken from goodthingsfoundation.org, a charity with a goal of “fixing the digital divide—for good.”
+BODY_HEAD: DIGITAL NATION UK 2022 FACTS & STATS TO FIX THE DIGITAL DIVIDE FOR GOOD UK DIGITALLY INCLUDED UK SCOTLAND DIGITALLY EXCLUDED 5.8m 20% / 35% North East £9.48 ROI1 30.8m N IRELAND 28% / 29% FROM BASIC DIGITAL people still excluded in 24% / 36% HIGHLY ENGAGED 10m 2032 without action York / Humb SKILLS SUPPORT USERS LACK THE MOST BASIC Key: North West 16% / 30% DIGITAL SKILLS % Limited users 21% / 35%
+BODY_TAIL: tariff: in the UK, a “social tariff” refers to a reduced rate or discounted service provided to those in low-income households, particularly for essential services like gas, electricity, water, Internet, and phone 5 Net Present Value: a measure of how profitable something is expected to be long-term
+GUIDING: – How do image and text work together to promote digital engagement? –5– 
+
+===== data/corpus/languages/english-ll/2025-05/English_A_Language_and_literature_paper_1_TZ2_HL.pdf text1 pdfpp3-5 suppressed=False intro_len=141 body_len=1818 guiding_len=63 =====
+INTRO: The following extract is from the Redwoods Treewalk*TM website, an eco-tourism walking experience in Rotorua’s Redwood Forest in New Zealand.
+BODY_HEAD: ® REDWOODS REDWOODS REDWOODS BUY TICKETS TREEWALK NIGHTLIGHTS ALTITUDE Redwoods Treewalk TM A Must Do Activity In Rotorua QU A LMA R K 100% PURE NEW ZEALAND EXPERIENCE AWARD WINNER Welcome to our wonderland Majestic and magical, the Redwoods TreewalkTM experience is truly a walk to remember. Suspended high above the forest floor, encounter 75-metre-tall redwoods as you walk across eco-suspended br
+BODY_TAIL: ay OR Night / Day AND Night Combo Adult (16+ years): $39 / $60 Child (5 -15 years): $24 / $36 Families (1 Adult & up to 3 Children): $79 / $124 Families (2 Adults & up to 3 Children): $109 / $175 Children under 5: FREE BUY TICKETS * Treewalk: a structure allowing pedestrian access to a forest canopy
+GUIDING: – How do text and image work together to promote an experience?
+
+===== data/corpus/languages/english-ll/2025-05/English_A_Language_and_literature_paper_1_TZ2_HL.pdf text2 pdfpp5-6 suppressed=False intro_len=135 body_len=4618 guiding_len=63 =====
+INTRO: The following advertorial1 is taken from romper.com, an online magazine which focuses on pregnancy, raising children, life, and health.
+BODY_HEAD: romper MENU PARENTING Sponsored by STAPELSTEIN® The Product That Transformed My House Into A Playground Of Joy, Just In Time For The Holidays One box opened up a world of open-ended play. by KATIE CLOYD Fall2 and winter can be a challenging time for parents trying to keep our kids active and entertained. The crispness in the air is refreshing, but when the skies are gray and the sun sets early, we
+BODY_TAIL: They’re the perfect addition to your child’s world of imagination and creativity. 1 advertorial: also known as “native advertising” in the U.S. 2 fall: another word for “autumn” 3 IYKYK: stands for “If You Know, You Know” 4 0.4 lbs (pounds): 0.18 kg (kilograms) 5 395 lbs (pounds): 179 kg (kilograms)
+GUIDING: – How and to what effect is narrative voice used in the text? 
+
+===== data/corpus/languages/english-ll/2025-05/English_A_Language_and_literature_paper_1_TZ2_SL.pdf text1 pdfpp3-5 suppressed=False intro_len=141 body_len=1818 guiding_len=63 =====
+INTRO: The following extract is from the Redwoods Treewalk*TM website, an eco-tourism walking experience in Rotorua’s Redwood Forest in New Zealand.
+BODY_HEAD: ® REDWOODS REDWOODS REDWOODS BUY TICKETS TREEWALK NIGHTLIGHTS ALTITUDE Redwoods Treewalk TM A Must Do Activity In Rotorua QU A LMA R K 100% PURE NEW ZEALAND EXPERIENCE AWARD WINNER Welcome to our wonderland Majestic and magical, the Redwoods TreewalkTM experience is truly a walk to remember. Suspended high above the forest floor, encounter 75-metre-tall redwoods as you walk across eco-suspended br
+BODY_TAIL: ay OR Night / Day AND Night Combo Adult (16+ years): $39 / $60 Child (5 -15 years): $24 / $36 Families (1 Adult & up to 3 Children): $79 / $124 Families (2 Adults & up to 3 Children): $109 / $175 Children under 5: FREE BUY TICKETS * Treewalk: a structure allowing pedestrian access to a forest canopy
+GUIDING: – How do text and image work together to promote an experience?
+
+===== data/corpus/languages/english-ll/2025-05/English_A_Language_and_literature_paper_1_TZ2_SL.pdf text2 pdfpp5-6 suppressed=False intro_len=135 body_len=4618 guiding_len=63 =====
+INTRO: The following advertorial1 is taken from romper.com, an online magazine which focuses on pregnancy, raising children, life, and health.
+BODY_HEAD: romper MENU PARENTING Sponsored by STAPELSTEIN® The Product That Transformed My House Into A Playground Of Joy, Just In Time For The Holidays One box opened up a world of open-ended play. by KATIE CLOYD Fall2 and winter can be a challenging time for parents trying to keep our kids active and entertained. The crispness in the air is refreshing, but when the skies are gray and the sun sets early, we
+BODY_TAIL: They’re the perfect addition to your child’s world of imagination and creativity. 1 advertorial: also known as “native advertising” in the U.S. 2 fall: another word for “autumn” 3 IYKYK: stands for “If You Know, You Know” 4 0.4 lbs (pounds): 0.18 kg (kilograms) 5 395 lbs (pounds): 179 kg (kilograms)
+GUIDING: – How and to what effect is narrative voice used in the text? 
+
+===== data/corpus/languages/english-ll/2025-05/English_A_Language_and_literature_paper_1_TZ3_HL.pdf text1 pdfpp3-5 suppressed=True intro_len=305 body_len=0 guiding_len=0 =====
+INTRO: The following extract is from the Sport New Zealand government website. Sport NZ is an organization that promotes and supports quality experiences in play, active recreation and sport to improve levels of physical activity and, through this, ensure the greatest impact on wellbeing for all New Zealanders.
+BODY_HEAD: 
+BODY_TAIL: 
+GUIDING: 
+
+===== data/corpus/languages/english-ll/2025-05/English_A_Language_and_literature_paper_1_TZ3_HL.pdf text2 pdfpp5-6 suppressed=False intro_len=147 body_len=1699 guiding_len=76 =====
+INTRO: The following text is from the website of the Gate Theatre, a London-based theatre company dedicated to staging groundbreaking international plays.
+BODY_HEAD: About our Manifesto The Gate has existed for over 40 years. As well as celebrating the trailblazing artists who began their careers here, we want to look ahead to what the next 40 years and beyond might require of us. A Manifesto for our Future is a way to shout about the things we believe in, and declare the things we want to be held accountable for. We want it to be a celebration of our values a
+BODY_TAIL: be radically interrogated. At least one show in every season must be made outside the UK. Everyone in the room is part of the show (this includes the audience). We can’t do this without you. What happens after the play is the point of the play. * canon: a widely agreed upon set of rules or standards
+GUIDING: – How and to what effect is language used in the text to encourage change? 
+
+===== data/corpus/languages/english-ll/2025-05/English_A_Language_and_literature_paper_1_TZ3_SL.pdf text1 pdfpp3-5 suppressed=True intro_len=305 body_len=0 guiding_len=0 =====
+INTRO: The following extract is from the Sport New Zealand government website. Sport NZ is an organization that promotes and supports quality experiences in play, active recreation and sport to improve levels of physical activity and, through this, ensure the greatest impact on wellbeing for all New Zealanders.
+BODY_HEAD: 
+BODY_TAIL: 
+GUIDING: 
+
+===== data/corpus/languages/english-ll/2025-05/English_A_Language_and_literature_paper_1_TZ3_SL.pdf text2 pdfpp5-6 suppressed=False intro_len=147 body_len=1699 guiding_len=76 =====
+INTRO: The following text is from the website of the Gate Theatre, a London-based theatre company dedicated to staging groundbreaking international plays.
+BODY_HEAD: About our Manifesto The Gate has existed for over 40 years. As well as celebrating the trailblazing artists who began their careers here, we want to look ahead to what the next 40 years and beyond might require of us. A Manifesto for our Future is a way to shout about the things we believe in, and declare the things we want to be held accountable for. We want it to be a celebration of our values a
+BODY_TAIL: be radically interrogated. At least one show in every season must be made outside the UK. Everyone in the room is part of the show (this includes the audience). We can’t do this without you. What happens after the play is the point of the play. * canon: a widely agreed upon set of rules or standards
+GUIDING: – How and to what effect is language used in the text to encourage change? 
+
+===== data/corpus/languages/english-ll/2025-11/English_A_Language_and_literature_paper_1_TZ1_HL.pdf text1 pdfpp3-5 suppressed=True intro_len=1 body_len=0 guiding_len=0 =====
+INTRO: .
+BODY_HEAD: 
+BODY_TAIL: 
+GUIDING: 
+
+===== data/corpus/languages/english-ll/2025-11/English_A_Language_and_literature_paper_1_TZ1_HL.pdf text2 pdfpp5-6 suppressed=False intro_len=166 body_len=1949 guiding_len=89 =====
+INTRO: This fact sheet is from a marketing campaign produced by the National Road Safety Partnership Programme. This is a programme that promotes and encourages road safety.
+BODY_HEAD: Distracted driving and Mindfulness Distracted driving and mindfulness: where is What is mindfulness? the connection? It’s about being present and fully engaged in what we’re doing at Focused attention, one of the 8 aspects of mindfulness, is the moment – free from distraction and judgement, and aware of especially important in driving, where we need to keep our our thoughts and feelings without ge
+BODY_TAIL: e y Keep in mind that on the road, everyone is sharing of potential distractions in one hit and can the same space and hopefully doing our best. change people’s mindset on attention. Despite how irritating we may ﬁnd others on the roads, they may feel the same way towards us. Source: Headspace, 2014
+GUIDING: – How and to what effect are text and images used to convey the message in this campaign?
+
+===== data/corpus/languages/english-ll/2025-11/English_A_Language_and_literature_paper_1_TZ1_SL.pdf text1 pdfpp3-5 suppressed=True intro_len=29 body_len=0 guiding_len=0 =====
+INTRO: Removed for copyright reasons
+BODY_HEAD: 
+BODY_TAIL: 
+GUIDING: 
+
+===== data/corpus/languages/english-ll/2025-11/English_A_Language_and_literature_paper_1_TZ1_SL.pdf text2 pdfpp5-6 suppressed=False intro_len=166 body_len=1949 guiding_len=89 =====
+INTRO: This fact sheet is from a marketing campaign produced by the National Road Safety Partnership Programme. This is a programme that promotes and encourages road safety.
+BODY_HEAD: Distracted driving and Mindfulness Distracted driving and mindfulness: where is What is mindfulness? the connection? It’s about being present and fully engaged in what we’re doing at Focused attention, one of the 8 aspects of mindfulness, is the moment – free from distraction and judgement, and aware of especially important in driving, where we need to keep our our thoughts and feelings without ge
+BODY_TAIL: e y Keep in mind that on the road, everyone is sharing of potential distractions in one hit and can the same space and hopefully doing our best. change people’s mindset on attention. Despite how irritating we may ﬁnd others on the roads, they may feel the same way towards us. Source: Headspace, 2014
+GUIDING: – How and to what effect are text and images used to convey the message in this campaign?
+
+===== data/corpus/languages/english-ll/2025-11/English_A_Language_and_literature_paper_1_TZ3_HL.pdf text1 pdfpp3-5 suppressed=False intro_len=130 body_len=2427 guiding_len=77 =====
+INTRO: The following text has been taken from Whizz Pop Bang magazine, a British monthly science magazine for 6- to 12-year-old children.
+BODY_HEAD: Rav presents several programmes about baking and is a judge on Junior Bake Off1. Ravneet Gill, ba TV presenter and ker, She is such a good cook, but when I was young, psychologist the kitchen was her territory. I could watch, but I didn’t help. In my teenage years, I started helping my mum a bit more. I made samosas (pastries with savoury fillings) and rolled our rotis (flatbreads). I used to make
+BODY_TAIL: nto things that © Ravneet Gill interest you and bring you joy and excitement. 1 Junior Bake Off: a British television baking competition for young bakers aged 9 to 12 2 golf buggies: small vehicles used to transport people and equipment across golf courses and large areas like TV sets or studio lots
+GUIDING: – How is the characterisation of Rav used to promote science to young people?
+
+===== data/corpus/languages/english-ll/2025-11/English_A_Language_and_literature_paper_1_TZ3_HL.pdf text2 pdfpp5-6 suppressed=False intro_len=81 body_len=3683 guiding_len=76 =====
+INTRO: The following is an opinion piece from the New Zealand daily newspaper The Press.
+BODY_HEAD: THE PRESS Log In Subscribe The practical magic of painting Joe Bennett OPINION: What do I know about painting? Nothing at all. Does that matter? Hell no. I have eyes. Take a lobster. Or some oyster shells. Or a torn loaf. Or a heap of dead birds, one of them plucked. Or a bunch of hydrangeas in a pewter mug whose bulbous flank reflects the light in a dull sheen. Or a fish, the eye clouding over in
+BODY_TAIL: h of Protestant Christianity 3 bellbird: a species of bird known for their distinctive bell-like calls 4 academic sinecure: a salaried university or research position requiring minimal work, such as an honorary professorship 5 ephemeral: something that is short-lived, lasting for only a brief period
+GUIDING: – How and to what effect is language used to express the author’s opinion? 
+
+===== data/corpus/languages/english-ll/2025-11/English_A_Language_and_literature_paper_1_TZ3_SL.pdf text1 pdfpp3-5 suppressed=False intro_len=130 body_len=2427 guiding_len=77 =====
+INTRO: The following text has been taken from Whizz Pop Bang magazine, a British monthly science magazine for 6- to 12-year-old children.
+BODY_HEAD: Rav presents several programmes about baking and is a judge on Junior Bake Off1. Ravneet Gill, ba TV presenter and ker, She is such a good cook, but when I was young, psychologist the kitchen was her territory. I could watch, but I didn’t help. In my teenage years, I started helping my mum a bit more. I made samosas (pastries with savoury fillings) and rolled our rotis (flatbreads). I used to make
+BODY_TAIL: nto things that © Ravneet Gill interest you and bring you joy and excitement. 1 Junior Bake Off: a British television baking competition for young bakers aged 9 to 12 2 golf buggies: small vehicles used to transport people and equipment across golf courses and large areas like TV sets or studio lots
+GUIDING: – How is the characterisation of Rav used to promote science to young people?
+
+===== data/corpus/languages/english-ll/2025-11/English_A_Language_and_literature_paper_1_TZ3_SL.pdf text2 pdfpp5-6 suppressed=False intro_len=81 body_len=3683 guiding_len=76 =====
+INTRO: The following is an opinion piece from the New Zealand daily newspaper The Press.
+BODY_HEAD: THE PRESS Log In Subscribe The practical magic of painting Joe Bennett OPINION: What do I know about painting? Nothing at all. Does that matter? Hell no. I have eyes. Take a lobster. Or some oyster shells. Or a torn loaf. Or a heap of dead birds, one of them plucked. Or a bunch of hydrangeas in a pewter mug whose bulbous flank reflects the light in a dull sheen. Or a fish, the eye clouding over in
+BODY_TAIL: h of Protestant Christianity 3 bellbird: a species of bird known for their distinctive bell-like calls 4 academic sinecure: a salaried university or research position requiring minimal work, such as an honorary professorship 5 ephemeral: something that is short-lived, lasting for only a brief period
+GUIDING: – How and to what effect is language used to express the author’s opinion? 
+
+===== data/corpus/languages/english-ll/2026-05/English_A_Language_and_literature_paper_1_TZ1_HL.pdf text1 pdfpp3-5 suppressed=False intro_len=177 body_len=3192 guiding_len=64 =====
+INTRO: This article is from The Walrus, a Canadian media organization invested in informing its citizens, promoting debate on relevant issues, and supporting local writers and artists.
+BODY_HEAD: Can you trust your dictionary? The Canadian Oxford can be a writer’s best friend—if they understand its limitations Wor d BY SARAH SWEET nerd I WOULD NOT BE able to do my job without my trusty Canadian Oxford Dictionary. For years, I made do with a softcover version, but I had to give it up after my cat chewed and then swallowed the entries for transgress and transgression1. Now the magnificent 1,
+BODY_TAIL: imits of what is socially, morally or legally acceptable 2 incontrovertible: not able to be argued against 3 sanctioned: given official permission or approval 4 rearguard action: defensive action carried out by a retreating army 5 sticklers: people who insist on something being done in a certain way
+GUIDING: – How and to what effect does the writer use voice in this text?
+
+===== data/corpus/languages/english-ll/2026-05/English_A_Language_and_literature_paper_1_TZ1_HL.pdf text2 pdfpp5-6 suppressed=False intro_len=73 body_len=92 guiding_len=82 =====
+INTRO: The following advertisement is from the Nebraska Tourism Commission, USA.
+BODY_HEAD: LUCKY FOR YOU, THERE ’S NOTHING TO DO HERE. * meandering: moving in a winding, indirect path
+BODY_TAIL: LUCKY FOR YOU, THERE ’S NOTHING TO DO HERE. * meandering: moving in a winding, indirect path
+GUIDING: – How do text and image work together to create a sense of interest or intrigue? 
+
+===== data/corpus/languages/english-ll/2026-05/English_A_Language_and_literature_paper_1_TZ1_SL.pdf text1 pdfpp3-5 suppressed=False intro_len=177 body_len=3192 guiding_len=64 =====
+INTRO: This article is from The Walrus, a Canadian media organization invested in informing its citizens, promoting debate on relevant issues, and supporting local writers and artists.
+BODY_HEAD: Can you trust your dictionary? The Canadian Oxford can be a writer’s best friend—if they understand its limitations Wor d BY SARAH SWEET nerd I WOULD NOT BE able to do my job without my trusty Canadian Oxford Dictionary. For years, I made do with a softcover version, but I had to give it up after my cat chewed and then swallowed the entries for transgress and transgression1. Now the magnificent 1,
+BODY_TAIL: imits of what is socially, morally or legally acceptable 2 incontrovertible: not able to be argued against 3 sanctioned: given official permission or approval 4 rearguard action: defensive action carried out by a retreating army 5 sticklers: people who insist on something being done in a certain way
+GUIDING: – How and to what effect does the writer use voice in this text?
+
+===== data/corpus/languages/english-ll/2026-05/English_A_Language_and_literature_paper_1_TZ1_SL.pdf text2 pdfpp5-6 suppressed=False intro_len=73 body_len=92 guiding_len=82 =====
+INTRO: The following advertisement is from the Nebraska Tourism Commission, USA.
+BODY_HEAD: LUCKY FOR YOU, THERE ’S NOTHING TO DO HERE. * meandering: moving in a winding, indirect path
+BODY_TAIL: LUCKY FOR YOU, THERE ’S NOTHING TO DO HERE. * meandering: moving in a winding, indirect path
+GUIDING: – How do text and image work together to create a sense of interest or intrigue? 
+
+===== data/corpus/languages/english-ll/2026-05/English_A_Language_and_literature_paper_1_TZ3_HL.pdf text1 pdfpp3-5 suppressed=False intro_len=91 body_len=726 guiding_len=69 =====
+INTRO: The following is from Nina’s Adventures, a semi-autobiographical comic strip by Nina Paley.
+BODY_HEAD: “ECOLLUSION” IT CONSUMES RESOURCES! IT DEGRADES THE BUT GIVE UP ENVIRONMENT! IT GENERATES VAST PILES CONSUMING?! OF TOXIC WASTE! DO I HAVE TO?! STUFFCORP NE W! GO HIN T PRO DUC T YES, WE ALL KNOW OUR “CONSUMER SOCIETY” IS BAD FOR THE EARTH... 2226 – 0737 TM DON’T WORRY! WE IT’S JUST LIKE STUFF, ECO-STUFF... SHARE YOUR CONCERNS... EXCEPT IT COSTS MORE I’M HELPING THAT’S WHY WE’VE AND HAS A LITTLE T
+BODY_TAIL: N STICKER ON IT! MENT! $ e th co ...THE ing - OOOH... LITTLE PRETTY! p e resco- $ BITTY ent eco- t.v $ MARKUP* THAT PAYS eco-lamp FOR A GREAT BIG eco- ec mug bago- DELUSION! eco- gadget LOOK FOR THIS STICKER! –3– * markup: the amount added to the cost price of an item to create profit for the seller
+GUIDING: – How and to what effect are text and image used in this comic strip?
+
+===== data/corpus/languages/english-ll/2026-05/English_A_Language_and_literature_paper_1_TZ3_HL.pdf text2 pdfpp5-6 suppressed=False intro_len=171 body_len=2638 guiding_len=66 =====
+INTRO: This blog entry—a concert review—was published by the Australian Youth Orchestra, an organization that provides training and performance programmes for aspiring musicians.
+BODY_HEAD: Donate My AYO AYO National Music Camp 2024: Concert Review 1 Home / Magazine / AYO National Music Camp 2024: Concert Review 1 AYO Blog AYO National Music Camp 2024: Concert Review 1 By Caitlin Annesley “World-class”. “Amazing”. “Virtuosic1”. These oft-quoted adjectives are the coveted descriptions of elite orchestral performance. The AYO National Music Camp orchestras achieved all of these in a gl
+BODY_TAIL: 61 3 8420 5700 1 virtuosic: displaying exceptional technical musical skills 2 G-force: gravitational force 3 cor anglais: a woodwind instrument also known as the English horn 4 concertmaster: principal first violin player 5 ethereal: extremely delicate and light in a way that seems not of this world
+GUIDING: – How and to what effect does the text use descriptive language? 
+
+===== data/corpus/languages/english-ll/2026-05/English_A_Language_and_literature_paper_1_TZ3_SL.pdf text1 pdfpp3-5 suppressed=False intro_len=91 body_len=726 guiding_len=69 =====
+INTRO: The following is from Nina’s Adventures, a semi-autobiographical comic strip by Nina Paley.
+BODY_HEAD: “ECOLLUSION” IT CONSUMES RESOURCES! IT DEGRADES THE BUT GIVE UP ENVIRONMENT! IT GENERATES VAST PILES CONSUMING?! OF TOXIC WASTE! DO I HAVE TO?! STUFFCORP NE W! GO HIN T PRO DUC T YES, WE ALL KNOW OUR “CONSUMER SOCIETY” IS BAD FOR THE EARTH... 2226 – 0738 TM DON’T WORRY! WE IT’S JUST LIKE STUFF, ECO-STUFF... SHARE YOUR CONCERNS... EXCEPT IT COSTS MORE I’M HELPING THAT’S WHY WE’VE AND HAS A LITTLE T
+BODY_TAIL: N STICKER ON IT! MENT! $ e th co ...THE ing - OOOH... LITTLE PRETTY! p e resco- $ BITTY ent eco- t.v $ MARKUP* THAT PAYS eco-lamp FOR A GREAT BIG eco- ec mug bago- DELUSION! eco- gadget LOOK FOR THIS STICKER! –3– * markup: the amount added to the cost price of an item to create profit for the seller
+GUIDING: – How and to what effect are text and image used in this comic strip?
+
+===== data/corpus/languages/english-ll/2026-05/English_A_Language_and_literature_paper_1_TZ3_SL.pdf text2 pdfpp5-6 suppressed=False intro_len=171 body_len=2638 guiding_len=66 =====
+INTRO: This blog entry—a concert review—was published by the Australian Youth Orchestra, an organization that provides training and performance programmes for aspiring musicians.
+BODY_HEAD: Donate My AYO AYO National Music Camp 2024: Concert Review 1 Home / Magazine / AYO National Music Camp 2024: Concert Review 1 AYO Blog AYO National Music Camp 2024: Concert Review 1 By Caitlin Annesley “World-class”. “Amazing”. “Virtuosic1”. These oft-quoted adjectives are the coveted descriptions of elite orchestral performance. The AYO National Music Camp orchestras achieved all of these in a gl
+BODY_TAIL: 61 3 8420 5700 1 virtuosic: displaying exceptional technical musical skills 2 G-force: gravitational force 3 cor anglais: a woodwind instrument also known as the English horn 4 concertmaster: principal first violin player 5 ethereal: extremely delicate and light in a way that seems not of this world
+GUIDING: – How and to what effect does the text use descriptive language? 
+

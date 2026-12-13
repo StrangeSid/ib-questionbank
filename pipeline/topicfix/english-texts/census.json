@@ -1,0 +1,420 @@
+{
+ "master_by_subject_level_paper": [
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "HL",
+   "paper": "1",
+   "suppressed_full": 1,
+   "suppressed_partial": 1,
+   "snippet_only": 11,
+   "full_in_stem": 0,
+   "question_only_p2": 0,
+   "total": 13
+  },
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "SLHL",
+   "paper": "2",
+   "suppressed_full": 0,
+   "suppressed_partial": 0,
+   "snippet_only": 0,
+   "full_in_stem": 0,
+   "question_only_p2": 32,
+   "total": 32
+  },
+  {
+   "subject": "English A: Language & Literature",
+   "level_course": "HL",
+   "paper": "1",
+   "suppressed_full": 0,
+   "suppressed_partial": 0,
+   "snippet_only": 2,
+   "full_in_stem": 0,
+   "question_only_p2": 0,
+   "total": 2
+  },
+  {
+   "subject": "English A: Language & Literature",
+   "level_course": "HLSL",
+   "paper": "1",
+   "suppressed_full": 0,
+   "suppressed_partial": 0,
+   "snippet_only": 4,
+   "full_in_stem": 0,
+   "question_only_p2": 0,
+   "total": 4
+  },
+  {
+   "subject": "English A: Language & Literature",
+   "level_course": "HLSL",
+   "paper": "2",
+   "suppressed_full": 0,
+   "suppressed_partial": 0,
+   "snippet_only": 0,
+   "full_in_stem": 0,
+   "question_only_p2": 8,
+   "total": 8
+  },
+  {
+   "subject": "English A: Literature",
+   "level_course": "HLSL",
+   "paper": "1",
+   "suppressed_full": 0,
+   "suppressed_partial": 0,
+   "snippet_only": 4,
+   "full_in_stem": 0,
+   "question_only_p2": 0,
+   "total": 4
+  },
+  {
+   "subject": "English A: Literature",
+   "level_course": "HLSL",
+   "paper": "2",
+   "suppressed_full": 0,
+   "suppressed_partial": 0,
+   "snippet_only": 0,
+   "full_in_stem": 0,
+   "question_only_p2": 4,
+   "total": 4
+  }
+ ],
+ "batch1_by_level_paper_session": [
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "HL",
+   "paper": "1",
+   "session": "2025-05",
+   "class": "snippet_only",
+   "n": 4
+  },
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "HL",
+   "paper": "1",
+   "session": "2025-05",
+   "class": "suppressed_full",
+   "n": 1
+  },
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "HL",
+   "paper": "1",
+   "session": "2025-05",
+   "class": "suppressed_partial",
+   "n": 1
+  },
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "HL",
+   "paper": "1",
+   "session": "2025-11",
+   "class": "snippet_only",
+   "n": 3
+  },
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "HL",
+   "paper": "1",
+   "session": "2025-11",
+   "class": "suppressed_full",
+   "n": 1
+  },
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "HL",
+   "paper": "1",
+   "session": "2026-05",
+   "class": "snippet_only",
+   "n": 4
+  },
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "SL",
+   "paper": "1",
+   "session": "2025-05",
+   "class": "snippet_only",
+   "n": 4
+  },
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "SL",
+   "paper": "1",
+   "session": "2025-05",
+   "class": "suppressed_full",
+   "n": 1
+  },
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "SL",
+   "paper": "1",
+   "session": "2025-05",
+   "class": "suppressed_partial",
+   "n": 1
+  },
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "SL",
+   "paper": "1",
+   "session": "2025-11",
+   "class": "snippet_only",
+   "n": 3
+  },
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "SL",
+   "paper": "1",
+   "session": "2025-11",
+   "class": "suppressed_full",
+   "n": 1
+  },
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "SL",
+   "paper": "1",
+   "session": "2026-05",
+   "class": "snippet_only",
+   "n": 4
+  },
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "SLHL",
+   "paper": "2",
+   "session": "2025-05",
+   "class": "question_only_p2",
+   "n": 12
+  },
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "SLHL",
+   "paper": "2",
+   "session": "2025-11",
+   "class": "question_only_p2",
+   "n": 8
+  },
+  {
+   "subject": "English A Lang & Lit",
+   "level_course": "SLHL",
+   "paper": "2",
+   "session": "2026-05",
+   "class": "question_only_p2",
+   "n": 12
+  }
+ ],
+ "master_total": 67,
+ "batch1_total": 60,
+ "sl_hl_equality": [
+  {
+   "combo": "2025-05/TZ1/text1",
+   "sl_equals_hl": null,
+   "hl_body_len": 0,
+   "suppressed": true
+  },
+  {
+   "combo": "2025-05/TZ1/text2",
+   "sl_equals_hl": false,
+   "hl_body_len": 2903,
+   "sl_body_len": 2902
+  },
+  {
+   "combo": "2025-05/TZ2/text1",
+   "sl_equals_hl": true,
+   "hl_body_len": 1818,
+   "sl_body_len": 1818
+  },
+  {
+   "combo": "2025-05/TZ2/text2",
+   "sl_equals_hl": true,
+   "hl_body_len": 4618,
+   "sl_body_len": 4618
+  },
+  {
+   "combo": "2025-05/TZ3/text1",
+   "sl_equals_hl": null,
+   "hl_body_len": 0,
+   "suppressed": true
+  },
+  {
+   "combo": "2025-05/TZ3/text2",
+   "sl_equals_hl": true,
+   "hl_body_len": 1699,
+   "sl_body_len": 1699
+  },
+  {
+   "combo": "2025-11/TZ1/text1",
+   "sl_equals_hl": null,
+   "hl_body_len": 0,
+   "suppressed": true
+  },
+  {
+   "combo": "2025-11/TZ1/text2",
+   "sl_equals_hl": true,
+   "hl_body_len": 1933,
+   "sl_body_len": 1933
+  },
+  {
+   "combo": "2025-11/TZ3/text1",
+   "sl_equals_hl": true,
+   "hl_body_len": 2393,
+   "sl_body_len": 2393
+  },
+  {
+   "combo": "2025-11/TZ3/text2",
+   "sl_equals_hl": true,
+   "hl_body_len": 3683,
+   "sl_body_len": 3683
+  },
+  {
+   "combo": "2026-05/TZ1/text1",
+   "sl_equals_hl": true,
+   "hl_body_len": 3192,
+   "sl_body_len": 3192
+  },
+  {
+   "combo": "2026-05/TZ1/text2",
+   "sl_equals_hl": true,
+   "hl_body_len": 92,
+   "sl_body_len": 92
+  },
+  {
+   "combo": "2026-05/TZ3/text1",
+   "sl_equals_hl": true,
+   "hl_body_len": 710,
+   "sl_body_len": 710
+  },
+  {
+   "combo": "2026-05/TZ3/text2",
+   "sl_equals_hl": true,
+   "hl_body_len": 2638,
+   "sl_body_len": 2638
+  }
+ ],
+ "split_needed_master": [
+  {
+   "master_id": "ENLL-HL-2025-05-TZ1-P1-text1",
+   "combos": {
+    "2025-05/TZ1/text1": [
+     "ENLL-HL-2025-05-TZ1-P1-text1",
+     "ENLL-SL-2025-05-TZ1-P1-text1"
+    ],
+    "2025-11/TZ1/text1": [
+     "ENLL-HL-2025-11-TZ1-P1-text1",
+     "ENLL-SL-2025-11-TZ1-P1-text1"
+    ]
+   },
+   "reason": "master dedupe merged distinct sessions/texts sharing the identical redacted stem; texts differ (markscheme text types + recovered originals differ)"
+  }
+ ],
+ "spot_checks_6": [
+  {
+   "combo": "2025-05/TZ2/text1",
+   "pdf": "data/corpus/languages/english-ll/2025-05/English_A_Language_and_literature_paper_1_TZ2_HL.pdf",
+   "head_ok": true,
+   "tail_ok": true,
+   "pass": true
+  },
+  {
+   "combo": "2025-05/TZ2/text2",
+   "pdf": "data/corpus/languages/english-ll/2025-05/English_A_Language_and_literature_paper_1_TZ2_HL.pdf",
+   "head_ok": true,
+   "tail_ok": true,
+   "pass": true
+  },
+  {
+   "combo": "2025-11/TZ1/text2",
+   "pdf": "data/corpus/languages/english-ll/2025-11/English_A_Language_and_literature_paper_1_TZ1_HL.pdf",
+   "head_ok": true,
+   "tail_ok": true,
+   "pass": true
+  },
+  {
+   "combo": "2025-11/TZ3/text2",
+   "pdf": "data/corpus/languages/english-ll/2025-11/English_A_Language_and_literature_paper_1_TZ3_HL.pdf",
+   "head_ok": true,
+   "tail_ok": true,
+   "pass": true
+  },
+  {
+   "combo": "2026-05/TZ1/text1",
+   "pdf": "data/corpus/languages/english-ll/2026-05/English_A_Language_and_literature_paper_1_TZ1_HL.pdf",
+   "head_ok": true,
+   "tail_ok": true,
+   "pass": true
+  },
+  {
+   "combo": "2026-05/TZ3/text2",
+   "pdf": "data/corpus/languages/english-ll/2026-05/English_A_Language_and_literature_paper_1_TZ3_HL.pdf",
+   "head_ok": true,
+   "tail_ok": true,
+   "pass": true
+  }
+ ],
+ "recovered_quote_checks": [
+  {
+   "combo": "2025-05/TZ1/text1",
+   "checks": {
+    "ultimate sanctuary": true,
+    "unparalleled lifestyle experience": true,
+    "forever views": true,
+    "perfect vantage point": true,
+    "Perfectly positioned": true,
+    "breathtaking panoramic views of sunrises": true,
+    "no expense spared": true,
+    "your own wine rack": true,
+    "privilege of utilizing a private stairway": true,
+    "you can easily reach": true,
+    "as you stroll": true,
+    "tested daily by the caretaker": true,
+    "BBQ area where you can gather with friends": true,
+    "For those who love cycling": true,
+    "Within walking distance": true,
+    "cultivate and gather your own herbs for gastronomic delights": true,
+    "tranquil and harmonious ambiance": true,
+    "exceptional amenities": true,
+    "genuine sanctuary": true,
+    "Riverfront properties like this don’t last long": true,
+    "captivating": true
+   },
+   "pass": true
+  },
+  {
+   "combo": "2025-11/TZ1/text1",
+   "checks": {
+    "Up until my conversation with Jacinta": true,
+    "seriously wrong with me": true,
+    "What kind of child doesn’t learn their father’s language": true,
+    "can’t even say my own name": true,
+    "pain": true,
+    "language loss": true,
+    "Jacinta": true
+   },
+   "pass": true
+  },
+  {
+   "combo": "2025-05/TZ3/text1",
+   "checks": {
+    "Watch. Follow. Support.": true,
+    "That’s right Aotearoa": true,
+    "gap in support for our female elite athletes": true,
+    "elite": true,
+    "incredible events": true,
+    "home soil": true,
+    "level playing field": true,
+    "get in on the action": true,
+    "Sport NZ research shows": true,
+    "read, watch, attend": true,
+    "female athletes is significantly lower than males": true,
+    "It’s Time": true
+   },
+   "pass": true
+  }
+ ],
+ "corrections_rows": 34,
+ "corrections_counts_level_paper_status": {
+  "HL/1/restored_pdf": 11,
+  "HL/1/restored_recovered_original": 3,
+  "HLSL/1/restored_pdf_predicted": 6,
+  "SL/1/restored_pdf": 11,
+  "SL/1/restored_recovered_original": 3
+ },
+ "validation_problems": []
+}

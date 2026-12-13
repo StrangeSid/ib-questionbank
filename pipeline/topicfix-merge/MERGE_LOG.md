@@ -274,3 +274,10 @@
 | Physics | 6180 | 634 | 95 |
 | Psychology | 405 | 15 | 0 |
 | Sports Exercise Health Science | 489 | 2 | 2 |
+
+## English-texts run 2026-12-13T16:53:16Z
+- sha256 before: `d37cdcbb3107ec9b9fe0165bfea8c38d14206c0e980a812233960a500ae7388c`
+- sha256 after: `e7ff01579f72780ef0280e9974e037ab1476e8c6538b9a9e05e74b1eb3b1cc1f`
+- counts: {'split_created': 4, 'split_merged_deleted': 1, 'restored': 18}
+- english total after: 70
+- removed-marker remaining in English P1 stems: []

@@ -27,6 +27,14 @@ OVERLAY = {
     "Psychology": {
         "OPT-SPORT": "Paper 3 option · Sport psychology (pre-2019 HL subtopic 9)",
     },
+    # English split records (apply_english_texts.py): SL variants and the
+    # n25 BBC "Online article" texts were not in the languages lane titles.
+    "English A Lang & Lit": {
+        "en.all.hl.p1.tt-advertisement.01": "HL · Paper 1 · Advertisement — Text 1",
+        "en.all.sl.p1.tt-advertisement.01": "SL · Paper 1 · Advertisement — Text 1",
+        "en.all.hl.p1.tt-online-article.01": "HL · Paper 1 · Online article — Text 1",
+        "en.all.sl.p1.tt-online-article.01": "SL · Paper 1 · Online article — Text 1",
+    },
 }
 
 
@@ -71,6 +79,14 @@ def main():
                     conflicts.append((subj, code, dest[code], title, path.name))
                 else:
                     dest[code] = title
+    # Computer Science titles are now owned by the CS FA2027 lane
+    # (commit 0aeb34d edited topic_titles.json directly; master CS codes
+    # moved to the FA2027 scheme).  Preserve the existing CS section
+    # instead of reverting to the cs-2012 lane titles.
+    if OUT.exists():
+        existing = json.loads(OUT.read_text(encoding="utf-8"))
+        if isinstance(existing.get("Computer Science"), dict):
+            merged["Computer Science"] = existing["Computer Science"]
     for subj, titles in OVERLAY.items():
         dest = merged.setdefault(subj, {})
         for code, title in titles.items():

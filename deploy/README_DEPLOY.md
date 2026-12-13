@@ -288,3 +288,26 @@ Verified headless (scoped home 3084 total for Eco+Maths AA, strip options
 All+set, "projectile" scoped to 0, stale-filter clear on cold load, deep-link
 Physics renders) and on deployment `82936c3c`. This deploy also carries the
 locally prepared ux-v2 control/picker/icon port.
+
+## Run log 31 — 2026-12-13 English full passage texts restored + deployed
+
+Backup: master (sha256 `d37cdcbb…`, post-CS-merge; English records
+verified drift-free vs the pre-remaining-review backup) →
+`data/backup-prefixed/pre-english-texts/questions.jsonl`.
+`pipeline/topicfix-merge/apply_english_texts.py` restored full P1
+passage stems on 18 master records (12 real + 6 predicted;
+`text_missing_copyright` dropped, `no_guiding_question` kept only on
+SportNZ + the apartment split pair, other flags kept) and split the
+corrupt-merged `ENLL-HL-2025-05-TZ1-P1-text1` into 4 records
+(HL/SL × m25 apartment advertisement / n25 BBC Sanyal online article;
+new `tt-online-article` + SL `tt-advertisement` codes titled in
+`site/tools/topic_titles.json`). English records 67 → 70 (Lang & Lit
+HL 13→14, SL 0→2); no English P1 stem retains "Removed for copyright".
+Reruns idempotent (master sha256 `e7ff0157…`). Regenerated chunks
+(29735 == master; english-a 62) + search indexes, `validate_site.py`
+OK; restaged and deployed https://3fb01335.ib-questionbook.pages.dev.
+Verified locally and live: HL/SL m25 apartment and HL/SL n25 BBC full
+texts in practice (3518/4298 chars); phrase searches "ultimate
+sanctuary" and "South Perth" top-hit the split advertisement records.
+Screenshot (local): `/tmp/eng-hl-practice.png`. Blocked image-only
+predicted records remain snippet-only per the lane report.
