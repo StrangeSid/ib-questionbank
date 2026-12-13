@@ -207,6 +207,20 @@ def convert_assets(rec):
                 continue
             if row is not None:
                 asset_stats["rh_failed_kept_remote"] += 1
+        # English visual-text renders (english-visuals lane): R2-hosted at
+        # /img/english/<basename>; key lane "english" matches the URL.
+        if isinstance(f, str) and f.startswith("data/corpus/english-visuals/"):
+            entry = {"kind": kind,
+                     "key": asset_key("english", f),
+                     "ref": f,
+                     "url": "/img/english/" + Path(f).name}
+            if a.get("for_part") not in (None, ""):
+                entry["for_part"] = a["for_part"]
+            if a.get("location"):
+                entry["location"] = a["location"]
+            asset_stats["english_visuals"] += 1
+            out.append(entry)
+            continue
         entry = {"kind": kind}
         if isinstance(f, str) and f and not f.startswith("data:"):
             entry["key"] = asset_key(lane, f)

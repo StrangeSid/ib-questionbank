@@ -1,0 +1,361 @@
+{
+ "master_counts": {
+  "('English A Lang & Lit', 'HL', '1')": 14,
+  "('English A Lang & Lit', 'SL', '1')": 2,
+  "('English A Lang & Lit', 'SLHL', '2')": 32,
+  "('English A: Language & Literature', 'HL', '1')": 2,
+  "('English A: Language & Literature', 'HLSL', '1')": 4,
+  "('English A: Language & Literature', 'HLSL', '2')": 8,
+  "('English A: Literature', 'HLSL', '1')": 4,
+  "('English A: Literature', 'HLSL', '2')": 4
+ },
+ "batch1_counts": {
+  "('English A Lang & Lit', 'HL', '1')": 14,
+  "('English A Lang & Lit', 'SL', '1')": 14,
+  "('English A Lang & Lit', 'SLHL', '2')": 32
+ },
+ "collapsed_dup_records": [
+  {
+   "master_id": "ENLL-HL-2025-05-TZ2-P1-text1",
+   "course": "HL",
+   "dup_group_size": 2,
+   "sl_twins_in_sources": [
+    "ENLL-SL-2025-05-TZ2-P1-text1"
+   ],
+   "flags": [
+    "visual_stimulus",
+    "english_texts_restore"
+   ]
+  },
+  {
+   "master_id": "ENLL-HL-2025-05-TZ3-P1-text1",
+   "course": "HL",
+   "dup_group_size": 2,
+   "sl_twins_in_sources": [
+    "ENLL-SL-2025-05-TZ3-P1-text1"
+   ],
+   "flags": [
+    "no_guiding_question",
+    "english_texts_restore"
+   ]
+  },
+  {
+   "master_id": "ENLL-HL-2025-05-TZ1-P1-text2",
+   "course": "HL",
+   "dup_group_size": 2,
+   "sl_twins_in_sources": [
+    "ENLL-SL-2025-05-TZ1-P1-text2"
+   ],
+   "flags": [
+    "visual_stimulus",
+    "english_texts_restore"
+   ]
+  },
+  {
+   "master_id": "ENLL-HL-2025-05-TZ2-P1-text2",
+   "course": "HL",
+   "dup_group_size": 2,
+   "sl_twins_in_sources": [
+    "ENLL-SL-2025-05-TZ2-P1-text2"
+   ],
+   "flags": [
+    "visual_stimulus",
+    "english_texts_restore"
+   ]
+  },
+  {
+   "master_id": "ENLL-HL-2025-05-TZ3-P1-text2",
+   "course": "HL",
+   "dup_group_size": 2,
+   "sl_twins_in_sources": [
+    "ENLL-SL-2025-05-TZ3-P1-text2"
+   ],
+   "flags": [
+    "visual_stimulus",
+    "english_texts_restore"
+   ]
+  },
+  {
+   "master_id": "ENLL-HL-2025-11-TZ3-P1-text1",
+   "course": "HL",
+   "dup_group_size": 2,
+   "sl_twins_in_sources": [
+    "ENLL-SL-2025-11-TZ3-P1-text1"
+   ],
+   "flags": [
+    "visual_stimulus",
+    "english_texts_restore"
+   ]
+  },
+  {
+   "master_id": "ENLL-HL-2025-11-TZ1-P1-text2",
+   "course": "HL",
+   "dup_group_size": 2,
+   "sl_twins_in_sources": [
+    "ENLL-SL-2025-11-TZ1-P1-text2"
+   ],
+   "flags": [
+    "visual_stimulus",
+    "english_texts_restore"
+   ]
+  },
+  {
+   "master_id": "ENLL-HL-2025-11-TZ3-P1-text2",
+   "course": "HL",
+   "dup_group_size": 2,
+   "sl_twins_in_sources": [
+    "ENLL-SL-2025-11-TZ3-P1-text2"
+   ],
+   "flags": [
+    "visual_stimulus",
+    "english_texts_restore"
+   ]
+  },
+  {
+   "master_id": "ENLL-HL-2026-05-TZ1-P1-text1",
+   "course": "HL",
+   "dup_group_size": 2,
+   "sl_twins_in_sources": [
+    "ENLL-SL-2026-05-TZ1-P1-text1"
+   ],
+   "flags": [
+    "english_texts_restore"
+   ]
+  },
+  {
+   "master_id": "ENLL-HL-2026-05-TZ3-P1-text1",
+   "course": "HL",
+   "dup_group_size": 2,
+   "sl_twins_in_sources": [
+    "ENLL-SL-2026-05-TZ3-P1-text1"
+   ],
+   "flags": [
+    "visual_stimulus",
+    "english_texts_restore"
+   ]
+  },
+  {
+   "master_id": "ENLL-HL-2026-05-TZ1-P1-text2",
+   "course": "HL",
+   "dup_group_size": 2,
+   "sl_twins_in_sources": [
+    "ENLL-SL-2026-05-TZ1-P1-text2"
+   ],
+   "flags": [
+    "visual_stimulus",
+    "english_texts_restore"
+   ]
+  },
+  {
+   "master_id": "ENLL-HL-2026-05-TZ3-P1-text2",
+   "course": "HL",
+   "dup_group_size": 2,
+   "sl_twins_in_sources": [
+    "ENLL-SL-2026-05-TZ3-P1-text2"
+   ],
+   "flags": [
+    "visual_stimulus",
+    "english_texts_restore"
+   ]
+  }
+ ],
+ "visual_inventory_master_p1": [
+  {
+   "id": "ENLL-HL-2025-05-TZ1-P1-text1",
+   "course": "HL",
+   "text_type": "Advertisement",
+   "visual_flag": false
+  },
+  {
+   "id": "ENLL-SL-2025-05-TZ1-P1-text1",
+   "course": "SL",
+   "text_type": "Advertisement",
+   "visual_flag": false
+  },
+  {
+   "id": "ENLL-HL-2025-11-TZ1-P1-text1",
+   "course": "HL",
+   "text_type": "Online article",
+   "visual_flag": false
+  },
+  {
+   "id": "ENLL-SL-2025-11-TZ1-P1-text1",
+   "course": "SL",
+   "text_type": "Online article",
+   "visual_flag": false
+  },
+  {
+   "id": "ENLL-HL-2025-05-TZ2-P1-text1",
+   "course": "HL",
+   "text_type": "Website",
+   "visual_flag": true
+  },
+  {
+   "id": "ENLL-HL-2025-05-TZ3-P1-text1",
+   "course": "HL",
+   "text_type": "Website",
+   "visual_flag": false
+  },
+  {
+   "id": "ENLL-HL-2025-05-TZ1-P1-text2",
+   "course": "HL",
+   "text_type": "Infographic",
+   "visual_flag": true
+  },
+  {
+   "id": "ENLL-HL-2025-05-TZ2-P1-text2",
+   "course": "HL",
+   "text_type": "Advertorial",
+   "visual_flag": true
+  },
+  {
+   "id": "ENLL-HL-2025-05-TZ3-P1-text2",
+   "course": "HL",
+   "text_type": "Manifesto",
+   "visual_flag": true
+  },
+  {
+   "id": "ENLL-HL-2025-11-TZ3-P1-text1",
+   "course": "HL",
+   "text_type": "Interview",
+   "visual_flag": true
+  },
+  {
+   "id": "ENLL-HL-2025-11-TZ1-P1-text2",
+   "course": "HL",
+   "text_type": "Fact sheet",
+   "visual_flag": true
+  },
+  {
+   "id": "ENLL-HL-2025-11-TZ3-P1-text2",
+   "course": "HL",
+   "text_type": "Opinion Piece",
+   "visual_flag": true
+  },
+  {
+   "id": "ENLL-HL-2026-05-TZ1-P1-text1",
+   "course": "HL",
+   "text_type": "Article",
+   "visual_flag": false
+  },
+  {
+   "id": "ENLL-HL-2026-05-TZ3-P1-text1",
+   "course": "HL",
+   "text_type": "Cartoon / Comic strip",
+   "visual_flag": true
+  },
+  {
+   "id": "ENLL-HL-2026-05-TZ1-P1-text2",
+   "course": "HL",
+   "text_type": "Advertisement",
+   "visual_flag": true
+  },
+  {
+   "id": "ENLL-HL-2026-05-TZ3-P1-text2",
+   "course": "HL",
+   "text_type": "Blog entry / Concert review",
+   "visual_flag": true
+  },
+  {
+   "id": "PRED-RV-ENGLL-HLSL-M25-P1-T1",
+   "course": "HL",
+   "text_type": "digital brochure (infographic)",
+   "visual_flag": false
+  },
+  {
+   "id": "PRED-RV-ENGLL-HLSL-M25-P1-T2",
+   "course": "HL",
+   "text_type": "review article",
+   "visual_flag": false
+  },
+  {
+   "id": "PRED-RDA-ENGLL-HL-M26-P1-T1",
+   "course": "HLSL",
+   "text_type": "speech",
+   "visual_flag": false
+  },
+  {
+   "id": "PRED-RDA-ENGLL-HL-M26-P1-T2",
+   "course": "HLSL",
+   "text_type": "infographic",
+   "visual_flag": false
+  },
+  {
+   "id": "PRED-RDA-ENGLL-HLSL-UNK-P1-T1",
+   "course": "HLSL",
+   "text_type": "opinion article (blog)",
+   "visual_flag": false
+  },
+  {
+   "id": "PRED-RDA-ENGLL-HLSL-UNK-P1-T2",
+   "course": "HLSL",
+   "text_type": "comic",
+   "visual_flag": false
+  },
+  {
+   "id": "PRED-RDA-ENLIT-HL-M26-P1-T1",
+   "course": "HLSL",
+   "text_type": null,
+   "visual_flag": false
+  },
+  {
+   "id": "PRED-RDA-ENLIT-HL-M26-P1-T2",
+   "course": "HLSL",
+   "text_type": null,
+   "visual_flag": false
+  },
+  {
+   "id": "PRED-RDA-ENLIT-HLSL-UNK-P1-T1",
+   "course": "HLSL",
+   "text_type": null,
+   "visual_flag": false
+  },
+  {
+   "id": "PRED-RDA-ENLIT-HLSL-UNK-P1-T2",
+   "course": "HLSL",
+   "text_type": null,
+   "visual_flag": false
+  }
+ ],
+ "sl_twins_created": [
+  "ENLL-SL-2025-05-TZ2-P1-text1",
+  "ENLL-SL-2025-05-TZ3-P1-text1",
+  "ENLL-SL-2025-05-TZ1-P1-text2",
+  "ENLL-SL-2025-05-TZ2-P1-text2",
+  "ENLL-SL-2025-05-TZ3-P1-text2",
+  "ENLL-SL-2025-11-TZ3-P1-text1",
+  "ENLL-SL-2025-11-TZ1-P1-text2",
+  "ENLL-SL-2025-11-TZ3-P1-text2",
+  "ENLL-SL-2026-05-TZ1-P1-text1",
+  "ENLL-SL-2026-05-TZ3-P1-text1",
+  "ENLL-SL-2026-05-TZ1-P1-text2",
+  "ENLL-SL-2026-05-TZ3-P1-text2"
+ ],
+ "render_manifest_records": [
+  "ENLL-HL-2025-05-TZ1-P1-text2",
+  "ENLL-HL-2025-05-TZ2-P1-text1",
+  "ENLL-HL-2025-05-TZ2-P1-text2",
+  "ENLL-HL-2025-05-TZ3-P1-text2",
+  "ENLL-HL-2025-11-TZ1-P1-text2",
+  "ENLL-HL-2025-11-TZ3-P1-text1",
+  "ENLL-HL-2025-11-TZ3-P1-text2",
+  "ENLL-HL-2026-05-TZ1-P1-text2",
+  "ENLL-HL-2026-05-TZ3-P1-text1",
+  "ENLL-HL-2026-05-TZ3-P1-text2",
+  "ENLL-SL-2025-05-TZ1-P1-text2",
+  "ENLL-SL-2025-05-TZ2-P1-text1",
+  "ENLL-SL-2025-05-TZ2-P1-text2",
+  "ENLL-SL-2025-05-TZ3-P1-text2",
+  "ENLL-SL-2025-11-TZ1-P1-text2",
+  "ENLL-SL-2025-11-TZ3-P1-text1",
+  "ENLL-SL-2025-11-TZ3-P1-text2",
+  "ENLL-SL-2026-05-TZ1-P1-text2",
+  "ENLL-SL-2026-05-TZ3-P1-text1",
+  "ENLL-SL-2026-05-TZ3-P1-text2",
+  "PRED-RDA-ENGLL-HL-M26-P1-T2",
+  "PRED-RDA-ENGLL-HLSL-UNK-P1-T1",
+  "PRED-RDA-ENGLL-HLSL-UNK-P1-T2",
+  "PRED-RV-ENGLL-HLSL-M25-P1-T1"
+ ],
+ "render_file_count": 46
+}

@@ -311,3 +311,29 @@ texts in practice (3518/4298 chars); phrase searches "ultimate
 sanctuary" and "South Perth" top-hit the split advertisement records.
 Screenshot (local): `/tmp/eng-hl-practice.png`. Blocked image-only
 predicted records remain snippet-only per the lane report.
+
+## Run log 32 — 2026-12-13 English visual texts embedded + SL Paper 1 expansion
+
+Backup: master (sha256 `e7ff0157…`) →
+`data/backup-prefixed/pre-english-visuals-questions.jsonl`.
+`pipeline/topicfix/english-visuals/{build_visuals,apply_visuals}.py`
+appended 12 SL P1 twin records (batch1 SL ids cloned into the restored HL
+record shape; stems byte-unchanged per apply-script assertion) — master
+SL P1 2 → 14 (the old master dedupe had collapsed SL/HL-identical texts
+into HL-only records, SL ids surviving only in `sources[]`). Visual-type
+P1 passages (10 real combinations × HL/SL + 4 predicted) now carry
+250-DPI source-page renders in `assets` (`location:"stem"`, 46 PNGs in
+`data/corpus/english-visuals/`, R2 `ibqb-images` keys `english/<basename>`,
+each GET byte-verified); the old batch1 crop refs (`languages/assets/…`)
+404'd because the uploader never resolved that path shape — figures were
+silently removed by the renderer's `onerror`. A narrow branch in
+`site/tools/convert_master.py` emits `/img/english/<basename>` URLs for
+these refs (english chunks: 46 `/img/english/` refs, 0 `../assets/`).
+Regenerated chunks (29747 == master; english-a 74) + search indexes,
+`validate_site.py` OK; restaged and deployed
+https://72fd21f1.ib-questionbook.pages.dev. Verified live headless:
+SL P1 = 14, HL advertisement / cartoon / infographic practice pages show
+their graphics (`naturalWidth>0`, screenshots read back). Corpus PNGs
+stay local (gitignored); R2 serves the deployed copies. Redacted-PDF
+visuals (m25 apartment ad, SportNZ) remain text-only — see
+`data/topicfix/english-visuals_SUMMARY.md`.

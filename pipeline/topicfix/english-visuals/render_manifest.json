@@ -1,0 +1,464 @@
+{
+ "ENLL-HL-2025-05-TZ2-P1-text1": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2025-05-TZ2-P1-text1-p3.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 3,
+   "bytes": 5473047,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2025-05-TZ2-P1-text1-p4.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 4,
+   "bytes": 3444993,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-HL-2025-05-TZ1-P1-text2": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2025-05-TZ1-P1-text2-p5.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 5,
+   "bytes": 3146653,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2025-05-TZ1-P1-text2-p6.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 6,
+   "bytes": 308437,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-HL-2025-05-TZ2-P1-text2": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2025-05-TZ2-P1-text2-p5.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 5,
+   "bytes": 1326179,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2025-05-TZ2-P1-text2-p6.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 6,
+   "bytes": 429377,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-HL-2025-05-TZ3-P1-text2": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2025-05-TZ3-P1-text2-p5.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 5,
+   "bytes": 1534979,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2025-05-TZ3-P1-text2-p6.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 6,
+   "bytes": 38857,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-HL-2025-11-TZ3-P1-text1": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2025-11-TZ3-P1-text1-p3.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 3,
+   "bytes": 3454243,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2025-11-TZ3-P1-text1-p4.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 4,
+   "bytes": 4195600,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-HL-2025-11-TZ1-P1-text2": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2025-11-TZ1-P1-text2-p5.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 5,
+   "bytes": 286422,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2025-11-TZ1-P1-text2-p6.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 6,
+   "bytes": 324854,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-HL-2025-11-TZ3-P1-text2": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2025-11-TZ3-P1-text2-p5.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 5,
+   "bytes": 2861210,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2025-11-TZ3-P1-text2-p6.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 6,
+   "bytes": 469662,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-HL-2026-05-TZ3-P1-text1": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2026-05-TZ3-P1-text1-p3.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 3,
+   "bytes": 3234877,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2026-05-TZ3-P1-text1-p4.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 4,
+   "bytes": 1804552,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-HL-2026-05-TZ1-P1-text2": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2026-05-TZ1-P1-text2-p5.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 5,
+   "bytes": 5872458,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2026-05-TZ1-P1-text2-p6.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 6,
+   "bytes": 39996,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-HL-2026-05-TZ3-P1-text2": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2026-05-TZ3-P1-text2-p5.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 5,
+   "bytes": 1013412,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-HL-2026-05-TZ3-P1-text2-p6.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 6,
+   "bytes": 93099,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "PRED-RV-ENGLL-HLSL-M25-P1-T1": [
+  {
+   "file": "data/corpus/english-visuals/PRED-RV-ENGLL-HLSL-M25-P1-T1-p1.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 1,
+   "bytes": 6128316,
+   "width": 2000,
+   "height": 6703
+  }
+ ],
+ "PRED-RDA-ENGLL-HL-M26-P1-T2": [
+  {
+   "file": "data/corpus/english-visuals/PRED-RDA-ENGLL-HL-M26-P1-T2-p7.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 7,
+   "bytes": 2079968,
+   "width": 2125,
+   "height": 2750
+  }
+ ],
+ "PRED-RDA-ENGLL-HLSL-UNK-P1-T1": [
+  {
+   "file": "data/corpus/english-visuals/PRED-RDA-ENGLL-HLSL-UNK-P1-T1-p2.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 2,
+   "bytes": 682114,
+   "width": 2125,
+   "height": 2750
+  },
+  {
+   "file": "data/corpus/english-visuals/PRED-RDA-ENGLL-HLSL-UNK-P1-T1-p3.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 3,
+   "bytes": 877983,
+   "width": 2125,
+   "height": 2750
+  },
+  {
+   "file": "data/corpus/english-visuals/PRED-RDA-ENGLL-HLSL-UNK-P1-T1-p4.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 4,
+   "bytes": 531851,
+   "width": 2125,
+   "height": 2750
+  }
+ ],
+ "PRED-RDA-ENGLL-HLSL-UNK-P1-T2": [
+  {
+   "file": "data/corpus/english-visuals/PRED-RDA-ENGLL-HLSL-UNK-P1-T2-p5.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 5,
+   "bytes": 2236149,
+   "width": 2125,
+   "height": 2750
+  }
+ ],
+ "ENLL-SL-2025-05-TZ2-P1-text1": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2025-05-TZ2-P1-text1-p3.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 3,
+   "bytes": 5475398,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2025-05-TZ2-P1-text1-p4.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 4,
+   "bytes": 3445505,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-SL-2025-05-TZ1-P1-text2": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2025-05-TZ1-P1-text2-p5.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 5,
+   "bytes": 3133111,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2025-05-TZ1-P1-text2-p6.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 6,
+   "bytes": 308860,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-SL-2025-05-TZ2-P1-text2": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2025-05-TZ2-P1-text2-p5.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 5,
+   "bytes": 1359854,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2025-05-TZ2-P1-text2-p6.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 6,
+   "bytes": 429930,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-SL-2025-05-TZ3-P1-text2": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2025-05-TZ3-P1-text2-p5.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 5,
+   "bytes": 1528375,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2025-05-TZ3-P1-text2-p6.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 6,
+   "bytes": 38881,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-SL-2025-11-TZ3-P1-text1": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2025-11-TZ3-P1-text1-p3.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 3,
+   "bytes": 3456571,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2025-11-TZ3-P1-text1-p4.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 4,
+   "bytes": 4195886,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-SL-2025-11-TZ1-P1-text2": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2025-11-TZ1-P1-text2-p5.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 5,
+   "bytes": 276315,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2025-11-TZ1-P1-text2-p6.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 6,
+   "bytes": 325189,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-SL-2025-11-TZ3-P1-text2": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2025-11-TZ3-P1-text2-p5.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 5,
+   "bytes": 2849865,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2025-11-TZ3-P1-text2-p6.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 6,
+   "bytes": 470252,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-SL-2026-05-TZ3-P1-text1": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2026-05-TZ3-P1-text1-p3.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 3,
+   "bytes": 3238070,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2026-05-TZ3-P1-text1-p4.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 4,
+   "bytes": 1805059,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-SL-2026-05-TZ1-P1-text2": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2026-05-TZ1-P1-text2-p5.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 5,
+   "bytes": 5862483,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2026-05-TZ1-P1-text2-p6.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 6,
+   "bytes": 39933,
+   "width": 2067,
+   "height": 2924
+  }
+ ],
+ "ENLL-SL-2026-05-TZ3-P1-text2": [
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2026-05-TZ3-P1-text2-p5.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 5,
+   "bytes": 1004760,
+   "width": 2067,
+   "height": 2924
+  },
+  {
+   "file": "data/corpus/english-visuals/ENLL-SL-2026-05-TZ3-P1-text2-p6.png",
+   "kind": "visual_stimulus",
+   "location": "stem",
+   "page": 6,
+   "bytes": 93608,
+   "width": 2067,
+   "height": 2924
+  }
+ ]
+}
