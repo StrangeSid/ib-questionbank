@@ -82,3 +82,16 @@ generic "Choose a subject" home. The home route (`#/`) renders the filtered
 subject whenever `filters.subject` names a loaded subject; strip Subject =
 All subjects restores the true contents list. Verified headless + Safari GUI
 (deploy `3ceaec43`).
+
+## Run log 23 — 2026-12-10 login removed, local-only saving
+
+The Clerk sign-in gate, hosted/embedded sign-in flows, header account chip,
+and the SyncStore network layer have been removed from the frontend. Progress
+(marks, working, bookmarks, Your Set, filters, theme) now persists only in
+browser localStorage (`qb-state-v1` / `qb-theme-v1`) — same keys and shape as
+before, so existing local progress carries over. The site opens directly to
+content for anyone with the link (unlisted-URL model). Backend Clerk
+verification in `functions/` remains deployed but is no longer called by the
+frontend (`/api/me` still fails closed if probed directly). Verified: cold
+load has no gate and no Clerk network requests; mark/working/bookmark/set/
+filter/theme all survive reload, locally and on deployment `4b2ec0d4`.

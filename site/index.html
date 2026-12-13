@@ -5,25 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Question Book — IB Question Bank</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='48' font-size='48' fill='%239a3b1c'%3E%E2%9D%A6%3C/text%3E%3C/svg%3E">
-<!-- Clerk JS v5 browser bundle (embedded modal): the v6 plain script has
-     no UI components ("Clerk was not loaded with Ui components"), so the
-     v5 UMD build — which bundles mountSignIn/openSignIn — is loaded and the
-     sign-in modal is themed to this site's paper/ink/rust tokens.
-     MUST stay a static script tag, not JS-injected: Clerk's webpack runtime
-     derives chunk URLs from document.currentScript, which Safari returns as
-     null for dynamically inserted scripts (verified in Safari locally:
-     window.Clerk never appears). On file:// the tag may fetch but is never
-     initialised (async, so it never blocks the page; offline it just fails). -->
-<script async data-clerk-publishable-key="pk_live_Y2xlcmsuc2lkZXZ2Lnh5eiQ" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>
 <!--
   The Question Book — IB past-paper practice.
-  Almost single-file: no external fonts or images. Clerk JS loads async
-  from the jsDelivr CDN for sign-in (see the script tag above; initialised
-  on http(s) only — on file:// it is never initialised and the app works
-  offline/local-only).
-  Your answers, marks, bookmarks, working, subject set and filters are kept
-  in local storage, per question and per sub-part, and (when signed in over
-  http(s)) synced to /api/progress with a Clerk Bearer token.
+  Almost single-file: no external fonts, images or scripts. Open it and
+  practise straight away — your answers, working, bookmarks, subject set,
+  filters and theme are kept in local storage on this device only.
 -->
 <style>
   :root{
@@ -346,33 +332,6 @@
   .weakmeta b{color:var(--accent);font-weight:400}
 
 
-  /* ---------- Clerk sign-in gate (http(s) only; file:// stays local) ---------- */
-  .authgate{
-    position:fixed;inset:0;z-index:60;background:var(--paper);
-    display:flex;align-items:center;justify-content:center;padding:24px;
-  }
-  .authgate[hidden],.localnote[hidden],.authzone[hidden]{display:none!important}
-  .authgate-card{max-width:430px;width:100%;text-align:left}
-  .authgate-card h2{font-size:30px;margin:0 0 10px}
-  .authgate-card .lede{margin-bottom:22px}
-  .authbtn{
-    display:block;width:100%;text-align:center;margin:0 0 12px;padding:13px 18px;
-    border:1px solid var(--line);font-size:16px;font-style:italic;color:var(--ink);
-    background:transparent;transition:color .2s,border-color .2s;min-height:48px;
-  }
-  .authbtn.primary{background:var(--accent);border-color:var(--accent);color:var(--paper)}
-  .authbtn.primary:hover{color:var(--paper)}
-  .authbtn:hover{color:var(--accent);border-color:var(--accent)}
-  .authbtn:disabled{opacity:.45;cursor:default}
-  .localnote{
-    text-align:center;font-size:12.5px;font-style:italic;color:var(--dim);
-    padding:6px 16px;border-bottom:1px solid var(--hair);background:var(--paper-2);
-  }
-  .authzone{display:inline-flex;align-items:baseline;gap:10px;font-size:13px;color:var(--ink-soft)}
-  .authzone .who{font-style:italic;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .authzone button{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-  .authzone button:hover{color:var(--accent)}
-
   /* ---------- phone collapse ---------- */
   @media (max-width:1000px){
     .layout{grid-template-columns:minmax(0,var(--reading))}
@@ -422,7 +381,6 @@
       <button type="button" data-nav="home" id="navContents">Contents</button>
       <button type="button" data-nav="set" id="navSet">Your set</button>
       <button type="button" data-nav="progress" id="navProgress">Progress</button>
-      <span class="authzone" id="authZone" hidden></span>
       <button type="button" id="themeBtn" aria-pressed="false"><span class="orb" id="themeOrb">○</span>Evening paper</button>
     </nav>
   </div>
@@ -452,19 +410,6 @@
     </div>
   </div>
 </header>
-
-<div class="localnote" id="localNote" hidden>Local-only mode — open this page over http(s) to sign in and sync. Everything else works offline.</div>
-
-<div class="authgate" id="authGate" hidden role="dialog" aria-modal="true" aria-labelledby="authGateTitle">
-  <div class="authgate-card">
-    <p class="eyebrow">The Question Book</p>
-    <h2 id="authGateTitle">Sign in to continue</h2>
-    <p class="lede">Sign in once — your answers, working and bookmarks then sync across your devices.</p>
-    <button type="button" class="authbtn primary" id="signInGoogle">Continue with Google</button>
-    <button type="button" class="authbtn" id="signInEmail">Sign in with email</button>
-    <p class="fineprint" id="authGateNote">Loading sign-in…</p>
-  </div>
-</div>
 
 <div class="page">
   <div class="layout" id="layout">
@@ -794,7 +739,7 @@ const LS_THEME = "qb-theme-v1";
 const LS_STATE = "qb-state-v1";
 function blankState(){ return { marksPart:{}, bookmarks:[], workParts:{}, level:{}, set:{}, filters:{subject:"",units:[],topics:[],level:"",paper:"",diff:"",status:""}, syncAt:{answers:0,notes:0,bookmarks:0,prefs:0} }; }
 function normalizeFilters(f){
-  /* legacy single unit/topic strings migrate to arrays; arrays serialize cleanly through SyncStore prefs JSON */
+  /* legacy single unit/topic strings migrate to arrays; arrays serialize cleanly in the local state JSON */
   f = f || {};
   const arr = (v, legacy)=>{ const src = (Array.isArray(v) && v.length) ? v : (legacy ? [legacy] : []); return [...new Set(src.map(x=>String(x)).filter(Boolean))]; };
   return {
@@ -817,7 +762,7 @@ try{
     state.filters = normalizeFilters(parsed.filters || {});
   } else { seedFresh(); }
 }catch(e){ seedFresh(); }
-function saveState(){ try{ localStorage.setItem(LS_STATE, JSON.stringify(state)); }catch(e){} try{ if (typeof SyncStore!=="undefined") SyncStore.dirty(); }catch(e){} }
+function saveState(){ try{ localStorage.setItem(LS_STATE, JSON.stringify(state)); }catch(e){} }
 function levelBaseOf(lv){
   if (!lv) return "";
   if (String(lv).indexOf("ab initio")>=0) return "ab initio";
@@ -962,298 +907,6 @@ function activeFilterLabels(){
   return out;
 }
 
-
-/* ---------- Clerk auth (http(s) only; file:// = local-only, no network) ----------
-   Publishable key is public by design (frontend only). The secret key
-   lives ONLY in the Pages secret store (wrangler pages secret put
-   CLERK_SECRET_KEY) — never in this file. Clerk JS is the static async
-   script in <head>; it is initialised on http(s) only. If Clerk is absent/offline
-   or fails to initialise, the gate lifts and sync silently stays
-   local-only (existing behaviour); file:// additionally shows the small
-   local-only note. */
-const CLERK_PUBLISHABLE_KEY = "pk_live_Y2xlcmsuc2lkZXZ2Lnh5eiQ";
-/* Clerk JS is the static async <script> in <head> (see note there); here we
-   only wait for its global to appear. Timeout => caller falls back to
-   silent local-only mode. */
-function waitForClerk(timeoutMs){
-  return new Promise((resolve)=>{
-    const start = Date.now();
-    (function poll(){
-      if (window.Clerk && window.Clerk.load) return resolve(true);
-      if (Date.now() - start > timeoutMs) return resolve(false);
-      setTimeout(poll, 100);
-    })();
-  });
-}
-const ClerkAuth = {
-  ready:false, user:null, _listening:false,
-  isHttp(){ return location.protocol.indexOf('http') === 0; },
-  gateEl(){ return document.getElementById("authGate"); },
-  userLabel(){
-    const u = this.user; if (!u) return "";
-    const email = (u.primaryEmailAddress && u.primaryEmailAddress.emailAddress)
-      || (u.emailAddresses && u.emailAddresses[0] && u.emailAddresses[0].emailAddress) || "";
-    return email || u.username || "Signed in";
-  },
-  apply(){
-    const gate = this.gateEl();
-    const zone = document.getElementById("authZone");
-    if (this.user){
-      if (gate) gate.hidden = true;
-      if (zone){
-        zone.hidden = false;
-        zone.innerHTML = '<span class="who" title="'+esc(this.userLabel())+'">'+esc(this.userLabel())+'</span>'
-          + '<button type="button" id="signOutBtn">Sign out</button>';
-        const b = document.getElementById("signOutBtn");
-        if (b) b.addEventListener("click", ()=>{ try{ window.Clerk.signOut(); }catch(e){} });
-      }
-    } else {
-      if (gate) gate.hidden = false;
-      if (zone){ zone.hidden = true; zone.innerHTML = ""; }
-    }
-  },
-  async getToken(){
-    if (!this.ready || !this.user || !window.Clerk || !window.Clerk.session) return null;
-    try{
-      const t = await window.Clerk.session.getToken();
-      if (t && typeof SyncStore!=="undefined"){ SyncStore._token = t; SyncStore._tokenExp = Date.now() + 50000; }
-      return t || null;
-    }catch(e){ return null; }
-  },
-  /* Sign-in uses Clerk's hosted sign-in page (environment.displayConfig
-     .signInUrl, e.g. https://<slug>.accounts.dev/sign-in) with
-     redirect_url back to this origin. Why not the modal/mountSignIn:
-     with the plain v6 browser script the UI bundle is absent and both
-     throw "Clerk was not loaded with Ui components"; and a direct
-     client.signIn.authenticateWithRedirect callback returned without
-     creating a session in local Safari testing. The hosted page offers
-     Google first, then email — and its return handshake reliably
-     establishes the session (verified end-to-end locally). */
-  hostedSignInUrl(){
-    let base = "";
-    try{
-      base = (window.Clerk && window.Clerk.environment && window.Clerk.environment.displayConfig
-        && window.Clerk.environment.displayConfig.signInUrl) || "";
-    }catch(e){}
-    if (!base || base.indexOf(".accounts.dev") >= 0) base = "https://accounts.sidevv.xyz/sign-in";
-    const back = location.origin + location.pathname;
-    return base + (base.indexOf("?")>=0 ? "&" : "?") + "redirect_url=" + encodeURIComponent(back);
-  },
-  goHostedSignIn(){
-    try{ location.href = this.hostedSignInUrl(); }catch(e){}
-  },
-  appearance(){
-    const dark = document.documentElement.getAttribute("data-theme") === "dark";
-    const SERIF = '"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif';
-    return {
-      variables:{
-        colorPrimary: dark ? "#efa268" : "#9a3b1c",
-        colorBackground: dark ? "#241a10" : "#faf7f2",
-        colorText: dark ? "#f4e8d2" : "#2b2118",
-        colorTextSecondary: dark ? "#bfa07d" : "#8a7663",
-        colorInputBackground: dark ? "#171009" : "#fffdf9",
-        colorInputText: dark ? "#f4e8d2" : "#2b2118",
-        colorNeutral: dark ? "#f4e8d2" : "#2b2118",
-        fontFamily: SERIF,
-        borderRadius: "4px"
-      },
-      elements:{
-        card:{borderRadius:"4px", boxShadow:"0 18px 50px rgba(43,33,24,.20)", border:"1px solid " + (dark ? "#4d3a26" : "#ddd0bd")},
-        headerTitle:{fontFamily:SERIF},
-        headerSubtitle:{fontFamily:SERIF},
-        formButtonPrimary:{borderRadius:"2px"},
-        socialButtonsBlockButton:{borderRadius:"2px"},
-        formFieldInput:{borderRadius:"2px"}
-      }
-    };
-  },
-  async openSignInModal(){
-    try{
-      if (this._loadPromise) await this._loadPromise;
-      if (this.ready && window.Clerk && typeof window.Clerk.openSignIn === "function"){
-        window.Clerk.openSignIn({appearance:this.appearance()});
-        return;
-      }
-    }catch(e){ /* fall through to hosted page */ }
-    this.goHostedSignIn();
-  },
-  async signInWithGoogle(){
-    /* Explicit OAuth strategy — never reopen the generic modal here, or
-       Clerk restores the last-used (email) flow even when the user picked
-       Google after abandoning an email attempt. Falls back to the hosted
-       page only if the embedded redirect cannot start. */
-    try{
-      if (this._loadPromise) await this._loadPromise;
-      if (this.ready && window.Clerk && window.Clerk.client && window.Clerk.client.signIn
-          && typeof window.Clerk.client.signIn.authenticateWithRedirect === "function"){
-        await window.Clerk.client.signIn.authenticateWithRedirect({
-          strategy: "oauth_google",
-          redirectUrl: location.origin + location.pathname,
-          redirectUrlComplete: location.origin + location.pathname + "#/"
-        });
-        return;
-      }
-    }catch(e){ /* fall through to hosted page */ }
-    this.goHostedSignIn();
-  },
-  wireGateButtons(){
-    const g = document.getElementById("signInGoogle");
-    const e = document.getElementById("signInEmail");
-    if (g) g.addEventListener("click", ()=>{ this.signInWithGoogle(); });
-    if (e) e.addEventListener("click", ()=>{ this.openSignInModal(); });
-  },
-  async init(){
-    /* Capture return params BEFORE Clerk.load(): v6 load() strips
-       __clerk_handshake from search (history.replaceState) before its
-       promise resolves, so reading them afterwards misses OAuth returns. */
-    const retBeforeLoad = location.search + location.hash;
-    const hadClerkParams = retBeforeLoad.indexOf("__clerk_status") >= 0
-      || retBeforeLoad.indexOf("__clerk_handshake") >= 0
-      || retBeforeLoad.indexOf("__clerk_ticket") >= 0;
-    this.wireGateButtons();
-    if (!this.isHttp()){
-      const n = document.getElementById("localNote");
-      if (n) n.hidden = false;
-      return false;
-    }
-    const gate = this.gateEl();
-    if (gate) gate.hidden = false; /* show loading gate immediately; lifted on any failure below */
-    try{
-      await waitForClerk(12000);
-      if (!window.Clerk || !window.Clerk.load) throw new Error("Clerk unavailable");
-      this._loadPromise = window.Clerk.load({publishableKey:CLERK_PUBLISHABLE_KEY, appearance:this.appearance()});
-      await this._loadPromise;
-      this.ready = true;
-      if (window.Clerk.addListener && !this._listening){
-        this._listening = true;
-        window.Clerk.addListener(({user})=>{
-          this.user = user || null;
-          this.apply();
-          if (this.user){ SyncStore.enableAndPull(); }
-          else { SyncStore.enabled = false; }
-        });
-      }
-      /* Completing an OAuth redirect back to this page establishes the session
-         (incl. first-time Google users via sign-up transfer). ONLY on a real
-         return — params captured before load, or a pending transferable/
-         complete attempt on the client — calling this on a plain load makes
-         Clerk redirect to the accounts portal (observed on exams.sidevv.xyz:
-         bare /sign-in redirect within ~3s of load). Errors are logged, not
-         swallowed, and not surfaced in the UI beyond the gate staying up. */
-      const cc = window.Clerk.client;
-      /* Pending-only trigger must exclude protect-gated attempts: the callback
-         checks protectCheck before transfer and would navigate to the portal
-         protect-check page on a plain load. Genuine returns are covered by
-         hadClerkParams above regardless of attempt state. */
-      const protectGated = !!(cc && ((cc.signIn && (cc.signIn.protectCheck || cc.signIn.status === "needs_protect_check"))
-        || (cc.signUp && cc.signUp.protectCheck)));
-      const pendingTransfer = !protectGated && !!(cc && (
-        (cc.signIn && (cc.signIn.status === "complete"
-          || (cc.signIn.firstFactorVerification && cc.signIn.firstFactorVerification.status === "transferable")))
-        || (cc.signUp && (cc.signUp.status === "complete"
-          || (cc.signUp.verifications && cc.signUp.verifications.externalAccount
-              && cc.signUp.verifications.externalAccount.status === "transferable")))
-      ));
-      if (window.Clerk.handleRedirectCallback && (hadClerkParams || pendingTransfer)){
-        try{
-          await window.Clerk.handleRedirectCallback({
-            signInForceRedirectUrl: location.origin + location.pathname + "#/",
-            signUpForceRedirectUrl: location.origin + location.pathname + "#/",
-          });
-        }catch(e){ console.error("Clerk handleRedirectCallback failed", e); }
-      }
-      this.user = window.Clerk.user || null;
-      const note = document.getElementById("authGateNote");
-      if (note) note.textContent = "Use Google, or sign in with an emailed code.";
-      this.apply();
-      if (this.user) SyncStore.enableAndPull();
-      return true;
-    }catch(e){
-      /* Clerk absent/offline/init-failed: silent local-only fallback (no gate). */
-      this.ready = false; this.user = null;
-      if (gate) gate.hidden = true;
-      return false;
-    }
-  }
-};
-
-/* ---------- sync layer (feature-detected; silent local-only fallback) ---------- */
-const SyncStore = {
-  enabled:false, dirtyTimer:null, suppress:false, _token:null, _tokenExp:0,
-  sections(){
-    return {
-      answers:{marksPart:state.marksPart},
-      notes:{workParts:state.workParts},
-      bookmarks:{bookmarks:state.bookmarks},
-      prefs:{set:state.set, filters:state.filters, level:state.level}
-    };
-  },
-  async authHeaders(){
-    try{
-      const t = await ClerkAuth.getToken();
-      return t ? {Authorization:"Bearer " + t} : {};
-    }catch(e){ return {}; }
-  },
-  async enableAndPull(){
-    if (!ClerkAuth.isHttp()) return;
-    this.enabled = true;
-    await this.pull();
-  },
-  async init(){
-    /* Kept for compatibility: ClerkAuth.init() drives enablement now. */
-    if (ClerkAuth.ready && ClerkAuth.user) await this.enableAndPull();
-  },
-  async pull(){
-    if (!this.enabled) return;
-    try{
-      const r = await fetch('/api/progress', {headers: await this.authHeaders()});
-      if (!r.ok) return;
-      const data = await r.json();
-      const secs = data.sections || data || {};
-      let changed = false;
-      const apply = (name, val)=>{
-        if (name==="answers") state.marksPart = val.marksPart || {};
-        else if (name==="notes") state.workParts = val.workParts || {};
-        else if (name==="bookmarks") state.bookmarks = val.bookmarks || [];
-        else if (name==="prefs"){ state.set = val.set || {}; state.filters = normalizeFilters(Object.assign({}, state.filters, val.filters || {})); state.level = val.level || {}; }
-      };
-      for (const name of Object.keys(secs)){
-        const sec = secs[name];
-        if (sec && typeof sec.updatedAt==="number" && sec.updatedAt > (state.syncAt[name]||0) && sec.value){
-          apply(name, sec.value); state.syncAt[name] = sec.updatedAt; changed = true;
-        }
-      }
-      if (changed){ this.suppress = true; saveState(); this.suppress = false; render(); }
-    }catch(e){ /* local-only */ }
-  },
-  dirty(){
-    if (this.suppress || !this.enabled) return;
-    clearTimeout(this.dirtyTimer);
-    this.dirtyTimer = setTimeout(()=>this.flush(), 3000);
-  },
-  async flush(){
-    if (!this.enabled) return;
-    const secs = this.sections();
-    const auth = await this.authHeaders();
-    for (const name of Object.keys(secs)){
-      const updatedAt = Date.now();
-      try{
-        const r = await fetch('/api/progress', {method:'PUT', headers:Object.assign({'content-type':'application/json'}, auth), body:JSON.stringify({section:name, value:secs[name], updatedAt})});
-        if (r.ok) state.syncAt[name] = updatedAt;
-      }catch(e){ /* local-only */ }
-    }
-  }
-};
-window.addEventListener('pagehide', ()=>{
-  try{
-    if (SyncStore.enabled){
-      /* getToken() is async; reuse the last fresh token for the keepalive flush. */
-      const headers = {'content-type':'application/json'};
-      if (SyncStore._token && SyncStore._tokenExp > Date.now()) headers.Authorization = "Bearer " + SyncStore._token;
-      fetch('/api/progress', {method:'PUT', headers, body:JSON.stringify({section:'answers', value:{marksPart:state.marksPart}, updatedAt:Date.now()}), keepalive:true}).catch(()=>{});
-    }
-  }catch(e){}
-});
 
 /* theme */
 function applyTheme(t){
@@ -2709,7 +2362,6 @@ document.addEventListener("keydown", (e)=>{
 window.addEventListener("hashchange", render);
 
 (async()=>{
-  const clerkInit = ClerkAuth.init(); /* http(s): gate until signed in; file://: local-only note */
   await loadData();
   if (!QB.loaded){
     view.innerHTML = '<div class="view-enter"><p class="eyebrow">The Question Book</p><h1>Questions unavailable</h1><p class="lede">Serve this folder over HTTP — see README.</p></div>';
@@ -2717,8 +2369,6 @@ window.addEventListener("hashchange", render);
     return;
   }
   render();
-  await clerkInit;
-  if (ClerkAuth.ready && ClerkAuth.user) SyncStore.enableAndPull();
 })();
 </script>
 </body>
