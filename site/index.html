@@ -1056,6 +1056,27 @@ try{
     state.filters = normalizeFilters(parsed.filters || {});
   } else { seedFresh(); }
 }catch(e){ seedFresh(); }
+/* Your-set scoping: when the set is non-empty, the default page, counts,
+   strip options and default search scope cover set subjects only. */
+function setSubjectIds(){
+  return Object.keys(state.set || {}).filter(id=>{ const s = subjectById(id); return s && s.hasData; });
+}
+function setActive(){ return setSubjectIds().length > 0; }
+function searchScopeIds(interpSubjects){
+  let base = (interpSubjects && interpSubjects.length) ? interpSubjects.slice() : null;
+  if (state.filters.subject){
+    return base ? base.filter(id=>id===state.filters.subject) : [state.filters.subject];
+  }
+  if (setActive()){
+    const ids = setSubjectIds();
+    return base ? base.filter(id=>ids.includes(id)) : ids;
+  }
+  return base || QB.manifestOrder.slice();
+}
+try{
+  const _setIds = Object.keys(state.set || {}).filter(id=>{ const s = subjectById(id); return s && s.hasData; });
+  if (_setIds.length && state.filters.subject && !_setIds.includes(state.filters.subject)) state.filters.subject = "";
+}catch(e){}
 function saveState(){ try{ localStorage.setItem(LS_STATE, JSON.stringify(state)); }catch(e){} }
 function levelBaseOf(lv){
   if (!lv) return "";
@@ -1485,7 +1506,12 @@ function updateFindStrip(){
         fSt = document.getElementById("fStatus"), clr = document.getElementById("clearFilters");
   if (!fS) return;
   const subj = stripSubject();
-  fS.innerHTML = '<option value="">All subjects</option>' + SUBJECTS.filter(s=>s.hasData)
+  if (setActive() && state.filters.subject && !setSubjectIds().includes(state.filters.subject) && !(subj && subj.id === state.filters.subject)){
+    state.filters.subject = ""; saveState();
+  }
+  const stripOpts = SUBJECTS.filter(s=>s.hasData && (!setActive() || setSubjectIds().includes(s.id)));
+  if (subj && subj.hasData && !stripOpts.some(s=>s.id===subj.id)) stripOpts.push(subj);
+  fS.innerHTML = '<option value="">All subjects</option>' + stripOpts
     .map(s=>'<option value="'+s.id+'"'+(subj && subj.id===s.id ? " selected" : "")+'>'+esc(s.name)+'</option>').join("");
   const visTopics = subj ? utVisibleTopics(subj) : [];
   if (subj) utSyncState(subj, visTopics);
@@ -1577,6 +1603,7 @@ function renderHome(){
   const o = overallStats();
   const pctRight = o.attempted ? Math.round(100*o.secure/o.attempted) : 0;
   const qMatches = q ? QB.questions.filter(qq=>{
+    if (setActive() && !setSubjectIds().includes(qq.subject)) return false;
     const s = subjectById(qq.subject);
     const hay = (qq.prov+" "+qq.stem+" "+qq.parts.map(p=>p[1]).join(" ")+" "+(s?s.name:"")+" "+qq.topic).toLowerCase();
     return hay.includes(q);
@@ -1632,7 +1659,7 @@ function renderHome(){
     html += '<p class="setempty">Your set is empty. '
       + '<button type="button" data-goto="set">Choose subjects →</button></p>';
   }
-  GROUPS.forEach((g, gi)=>{
+  if (!setActive()) GROUPS.forEach((g, gi)=>{
     const rows = SUBJECTS.filter(s=>s.group===gi && !state.set[s.id]).filter(matchesQuery);
     if (!rows.length) return;
     anyVisible = true;
@@ -2149,7 +2176,9 @@ function renderPractice(qid){
 /* ---------- Screen 5: progress, in prose ---------- */
 function overallStats(){
   let att=0, sec=0, mis=0, tot=0;
+  const restrict = setActive() ? new Set(setSubjectIds()) : null;
   for (const s of SUBJECTS){ if (!s.hasData) continue;
+    if (restrict && !restrict.has(s.id)) continue;
     for (const t of s.topics){ const st=topicStats(s,t); att+=st.attempted; sec+=st.secure; mis+=st.missed; tot+= (s.loaded ? st.total : (t.total||0)); }
   }
   return {attempted:att, secure:sec, missed:mis, total:tot};
@@ -2480,7 +2509,7 @@ function editDist1(a, b){
 async function renderSearchPrebuilt(qraw, interp, shownCount){
   const gen = ++searchGen;
   const F = interp.filters;
-  const scopeIds = F.subjects.length ? F.subjects : (state.filters.subject ? [state.filters.subject] : QB.manifestOrder);
+  const scopeIds = searchScopeIds(F.subjects);
   const yieldNow = ()=>new Promise(r=>setTimeout(r,0));
   const allScored = [];
   for (const sid of scopeIds){
@@ -2598,7 +2627,7 @@ async function renderSearch(qraw, shownCount){
   if (!shownCount || shownCount < 1) shownCount = 60;
   searchShownCount = shownCount;
   const interp = parseSearchQuery(qraw);
-  const scopeIds = interp.filters.subjects.length ? interp.filters.subjects : (state.filters.subject ? [state.filters.subject] : QB.manifestOrder);
+  const scopeIds = searchScopeIds(interp.filters.subjects);
   const http = location.protocol.indexOf('http') === 0;
   if (http && scopeIds.every(id=>QB.searchIdx[id])){
     return renderSearchPrebuilt(qraw, interp, shownCount);
@@ -2615,11 +2644,11 @@ function renderSearchLegacy(qraw, interpIn, shownCount){
   if (!shownCount || shownCount < 1) shownCount = 60;
   const F = interp.filters;
   const idx = buildSearchIndex();
-  const subjScope = state.filters.subject || "";
+  const scopeSetL = new Set(searchScopeIds(interp.filters.subjects));
   const searchable = QB.questions.length;
   const scored = [];
   QB.questions.forEach((qq, qi)=>{
-    if (subjScope && qq.subject !== subjScope) return;
+    if (!scopeSetL.has(qq.subject)) return;
     if (!matchesFilters(qq)) return;
     if (!structuredOk(qq, F)) return;
     let score = 0, phraseHit = false;
@@ -2695,6 +2724,12 @@ async function render(){
   const gen = ++renderGen;
   searchGen++; /* invalidate any in-flight search render */
   route = parseHash();
+  /* set-scoping: a saved subject filter outside Your set is stale on the
+     home route (hasData is only known after the manifest loads, so this
+     cannot run at parse time) — clear it so Contents lands on the set view */
+  if (route.name === "home" && setActive() && state.filters.subject && !setSubjectIds().includes(state.filters.subject)){
+    state.filters.subject = ""; saveState();
+  }
   setNav();
   /* lazy-load the subject this route needs (deep-linked practice routes
      load subjects in manifest order until the question is found) */
@@ -2716,7 +2751,7 @@ async function render(){
     if (!route.q || !route.q.trim()){ go("#/"); return; }
     if (location.protocol.indexOf('http') === 0){
       const interp0 = parseSearchQuery(route.q);
-      const scopeIds = interp0.filters.subjects.length ? interp0.filters.subjects : (state.filters.subject ? [state.filters.subject] : QB.manifestOrder);
+      const scopeIds = searchScopeIds(interp0.filters.subjects);
       const missingIdx = scopeIds.filter(id=>!QB.searchIdx[id]);
       if (missingIdx.length){
         view.innerHTML = '<div class="view-enter"><p class="eyebrow">Search</p><p class="noresults">Searching library…</p></div>';
@@ -2802,6 +2837,7 @@ document.addEventListener("click", (e)=>{
     const s = subjectById(sid);
     if (state.set[sid]) delete state.set[sid];
     else if (s) state.set[sid] = levelOf(s);
+    if (!state.set[sid] && state.filters.subject === sid) state.filters.subject = "";
     saveState(); renderSet(); return;
   }
   if (t.hasAttribute("data-clearset")){

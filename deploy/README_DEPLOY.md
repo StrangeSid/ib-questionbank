@@ -273,3 +273,18 @@ shows only 2027 codes/titles (181 questions · 20 topics, no Unmapped
 row), search "packet switching" hits CS, search "dark web" (pruned
 old-only) returns no CS hits. Screenshots (local, not committed):
 `/tmp/cs2027-topics.png`, `/tmp/cs2027-live-topics.png`.
+
+## Run log 27 — 2026-12-13 Your-set scoping of default page, counts and search
+
+With a non-empty Your set, the default Contents page shows only set subjects,
+home/margin stats (`overallStats`) are scoped to the set, the strip Subject
+dropdown lists All + set subjects only, home question matches and global
+search default scope are restricted to the set (intent subject chips
+intersect with the set scope; an explicit strip subject still wins). A saved
+subject filter outside the set is cleared on home-route renders; deep links
+to non-set subjects still render, with that subject appended to the strip
+options so the control stays truthful. Empty set restores full contents.
+Verified headless (scoped home 3084 total for Eco+Maths AA, strip options
+All+set, "projectile" scoped to 0, stale-filter clear on cold load, deep-link
+Physics renders) and on deployment `82936c3c`. This deploy also carries the
+locally prepared ux-v2 control/picker/icon port.
