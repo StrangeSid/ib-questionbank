@@ -68,3 +68,27 @@ Wrangler prints the per-deployment URL (`https://<id>.ib-questionbook.pages.dev`
 - Current frontend progress lives only in each browser's local storage (`qb-state-v1`); there is no server copy to export or back up. `npx wrangler d1 export ibqb-progress --remote --output=backup.sql` exports only the legacy, unused D1 backend store.
 - `wrangler.toml` in this directory is reference for bindings (`DB` → `ibqb-progress`, `IMAGES` → `ibqb-images`); the deployed project config lives in Cloudflare (Pages project `ib-questionbook`).
 - `index.html` is served `no-cache` via `_headers`.
+
+## Run log 24 — 2026-12-10 KaTeX maths rendering (vendored)
+
+Proper mathematical notation in practice surfaces (stem, sub-parts,
+markscheme lines, booklet formulas) via vendored KaTeX 0.16.11
+(`site/vendor/katex/`: min js/css + 20 woff2 fonts + LICENSE, 596K total,
+relative paths so file:// works). `renderRich()` applies at practice/booklet
+render sites only (lists/search previews stay plain):
+- PRIMARY: data-lane delimited segments — `\(...\)` inline and `\[...\]`
+  display — rendered as-is via KaTeX, never re-scanned (no double-wrapping).
+- FALLBACK (undelimited PDF text): conservative detector — unicode
+  super/subscripts, symbol/Greek chars, equation tokens (=, ^, _), function
+  names, numeric fractions (`\frac`), units (`m/s²` -> `\mathrm{m/s^{2}}`),
+  chemical tokens (H2O, C6H12O6, and element subscripts inside compound
+  equation tokens). Prose (NZ$24, dates, Paper 2, codes) stays plain;
+  verified zero .katex elements on a prose-only Eco P1 record. Results are
+  cached per field text; markscheme texifies only on reveal.
+Verified: Maths integral record renders ∫ properly; capsicum PED markscheme
+renders the 9/11 fraction stacked; Chemistry equation renders with →/Δ in
+math italics; Physics markscheme texifies on reveal (3 elements). Honest
+limit: PDF extraction space-tokenises formulas ("Fe 2 O 3 (s)"), so
+subscript position is lost in the source and cannot be reconstructed
+client-side — the delimited data-lane text fixes this properly when it lands.
+Deploy `5f27947b`.

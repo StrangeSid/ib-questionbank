@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Question Book — IB Question Bank</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='48' font-size='48' fill='%239a3b1c'%3E%E2%9D%A6%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="vendor/katex/katex.min.js"></script>
 <!--
   The Question Book — IB past-paper practice.
   Almost single-file: no external fonts, images or scripts. Open it and
@@ -280,6 +282,8 @@
   .answerkey ol{margin:0;padding-left:20px;font-size:16px;line-height:1.6}
   .answerkey li{margin-bottom:5px}
   .answerkey li::marker{color:var(--accent);font-style:italic}
+  .katex{font-size:1.08em}
+  .stem .katex,.part .katex,.answerkey .katex{color:inherit}
   .answerkey .aknote{font-size:13px;font-style:italic;color:var(--dim);margin:10px 0 4px}
   .working-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin:34px 0 4px;display:flex;justify-content:space-between;align-items:baseline}
   .working-label .saved{letter-spacing:.04em;text-transform:none;font-style:italic;font-family:var(--serif);font-size:12.5px;color:var(--dim-soft)}
@@ -1403,6 +1407,172 @@ function renderTopic(subjectId, topicCode){
   layoutEl.classList.remove("single");
 }
 
+/* ---------- maths notation (vendored KaTeX; conservative detection) ----------
+   Content is PDF-extracted plain text with unicode maths symbols but no
+   delimiters. renderRich() escapes HTML, then wraps detected math segments
+   in \(...\) via katex.renderToString (throwOnError:false; on any error the
+   escaped source segment is kept). Detection is deliberately conservative —
+   prose ("NZ$24 per kilogram", dates, "Paper 2", percentages, codes like
+   P1/Q4) stays plain text:
+   - unicode super/subscript runs -> ^{...}/_{...}
+   - symbol chars (integral, roots, Greek, relations, operators)
+   - equation tokens (=, ^, _ with alphanumerics), function tokens f(x), sin(x)
+   - fractions a/b (numeric or parenthesised sides); units like m/s² -> \mathrm{m/s^{2}}
+   - chemical tokens (H2O, C6H12O6) -> element subscripts
+   Neighbouring operator/number tokens join a strong-math segment.
+   Results cached by exact field text; lists/search previews stay plain. */
+const TEX_SUP = {"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","⁻":"-","⁺":"+"};
+const TEX_SUB = {"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₓ":"x","ₕ":"h","ₖ":"k","ₗ":"l","ₘ":"m","ₙ":"n","ₚ":"p","ₛ":"s","ₜ":"t","ₐ":"a","ₑ":"e","ₒ":"o"};
+const TEX_SYM = {"∫":"\\int ","π":"\\pi ","Δ":"\\Delta ","∆":"\\Delta ","θ":"\\theta ","λ":"\\lambda ","μ":"\\mu ","σ":"\\sigma ","φ":"\\varphi ","ω":"\\omega ","α":"\\alpha ","β":"\\beta ","γ":"\\gamma ","δ":"\\delta ","ε":"\\varepsilon ","κ":"\\kappa ","ν":"\\nu ","ρ":"\\rho ","τ":"\\tau ","≤":"\\le ","≥":"\\ge ","≠":"\\ne ","≈":"\\approx ","±":"\\pm ","×":"\\times ","÷":"\\div ","∞":"\\infty ","°":"^{\\circ}","→":"\\to ","∝":"\\propto ","−":"-","–":"-"};
+const TEX_STRONG_RE = /[⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉ₓₕ∫√πΔ∆θλμσφω≤≥≠≈±×÷∞°→∝]/;
+function texChars(tok){
+  let out = "";
+  let i = 0;
+  while (i < tok.length){
+    const ch = tok[i];
+    if (TEX_SUP[ch] !== undefined){
+      let run = "";
+      while (i < tok.length && TEX_SUP[tok[i]] !== undefined){ run += TEX_SUP[tok[i]]; i++; }
+      out += "^{" + run + "}";
+      continue;
+    }
+    if (TEX_SUB[ch] !== undefined){
+      let run = "";
+      while (i < tok.length && TEX_SUB[tok[i]] !== undefined){ run += TEX_SUB[tok[i]]; i++; }
+      out += "_{" + run + "}";
+      continue;
+    }
+    if (ch === "√"){
+      const rest = tok.slice(i+1);
+      if (rest){ out += "\\sqrt{" + texChars(rest) + "}"; i = tok.length; }
+      else { out += "\\sqrt"; i++; }
+      continue;
+    }
+    if (TEX_SYM[ch]){ out += TEX_SYM[ch]; i++; continue; }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+function isChemToken(tok){
+  if (tok.length < 3) return false;
+  if (/^[A-Z]+\d+[A-Z]?$/.test(tok) && tok.length <= 3) return false;
+  if (!/^([A-Z][a-z]?\d*)+$/.test(tok)) return false;
+  if (!/\d/.test(tok)) return false;
+  return /^[A-Z]/.test(tok);
+}
+function texToken(tok){
+  let fm = /^(\([^)]*\)|\d+(?:\.\d+)?)\/(\([^)]*\)|\d+(?:\.\d+)?)$/.exec(tok);
+  if (fm) return "\\frac{" + texChars(fm[1]) + "}{" + texChars(fm[2]) + "}";
+  if (isChemToken(tok)){
+    return tok.replace(/([A-Z][a-z]?)(\d+)/g, "$1_{$2}");
+  }
+  if (/^[A-Za-z]+(?:\/[A-Za-z]+)+[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]*$/.test(tok) && /[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(tok)){
+    return "\\mathrm{" + texChars(tok) + "}";
+  }
+  /* element subscripts inside compound equation tokens (Fe2O3(s)+3CO(g)->...) */
+  if (/[A-Z][a-z]?\d/.test(tok) && /[()=→]/.test(tok)){
+    tok = tok.replace(/([A-Z][a-z]?)(\d+)/g, "$1_{$2}");
+  }
+  let t = texChars(tok);
+  t = t.replace(/^(sin|cos|tan|log|ln|exp|lim)(?=[( ]|$)/, "\\$1");
+  t = t.replace(/^sqrt\((.*)\)$/, "\\sqrt{$1}");
+  return t;
+}
+function isStrongMath(tok){
+  if (TEX_STRONG_RE.test(tok)) return true;
+  if (/[=^_]/.test(tok) && /[0-9A-Za-z]/.test(tok)) return true;
+  if (isChemToken(tok)) return true;
+  if (/^(sin|cos|tan|log|ln|sqrt|exp|lim)(\(|$)/.test(tok)) return true;
+  if (/^[A-Za-z]\([^)]{1,14}\)$/.test(tok) && !/^[A-Za-z]\([A-Z]{2}\)$/.test(tok)) return true;
+  if (/^(\([^)]*\)|\d+(?:\.\d+)?)\/(\([^)]*\)|\d+(?:\.\d+)?)$/.test(tok)) return true;
+  return false;
+}
+function katexSeg(segText, displayMode){
+  if (!window.katex) return esc(segText);
+  try{
+    const html = window.katex.renderToString(segText, {throwOnError:false, displayMode:!!displayMode});
+    if (html.indexOf("katex-error") >= 0) return esc(segText);
+    return html;
+  }catch(e){ return esc(segText); }
+}
+function texifyLine(line){
+  const parts = String(line).split(/(\s+)/);
+  const toks = [];
+  for (const part of parts){
+    if (!part) continue;
+    if (/^\s+$/.test(part)){ toks.push({space:true, text:part}); }
+    else toks.push({space:false, text:part, math:false});
+  }
+  const wi = toks.filter(t=>!t.space);
+  wi.forEach(t=>{ t.math = isStrongMath(t.text); });
+  let changed = true;
+  while (changed){
+    changed = false;
+    for (let i=0;i<wi.length;i++){
+      if (wi[i].math) continue;
+      const near = (i>0 && wi[i-1].math) || (i<wi.length-1 && wi[i+1].math);
+      if (!near) continue;
+      const t = wi[i].text;
+      if (/^[=+\-−×÷\/±≤≥]+$/.test(t) || (/^[\dA-Za-z]+$/.test(t) && /\d/.test(t)) || /^[A-Za-z]$/.test(t) || /^\([^)]*\)$/.test(t)){
+        wi[i].math = true; changed = true;
+      }
+    }
+  }
+  let out = "";
+  let i = 0;
+  while (i < toks.length){
+    const t = toks[i];
+    if (t.space){ out += t.text; i++; continue; }
+    if (!t.math){ out += esc(t.text); i++; continue; }
+    const segToks = [];
+    let j = i;
+    while (j < toks.length){
+      if (toks[j].space){
+        let k = j+1;
+        if (k < toks.length && !toks[k].space && toks[k].math){ j = k; continue; }
+        break;
+      }
+      if (!toks[j].math) break;
+      segToks.push(toks[j].text);
+      j++;
+    }
+    let segText = segToks.join(" ");
+    let suffix = "";
+    const tm = /([,.;:]+)$/.exec(segText);
+    if (tm && segToks.length && !/[=+\-−×÷\/]$/.test(segToks[segToks.length-1])){ suffix = tm[1]; segText = segText.slice(0, -suffix.length); }
+    const texSeg = segText.split(" ").map(texToken).join(" ");
+    out += katexSeg(texSeg) + esc(suffix);
+    i = j;
+  }
+  return out;
+}
+const texCache = new Map();
+function renderRich(text){
+  if (text == null || text === "") return "";
+  const key = String(text);
+  if (texCache.has(key)) return texCache.get(key);
+  /* PRIMARY: honour pre-delimited segments from data lanes — \(...\) inline,
+     \[...\] display — rendered as-is, never re-scanned by the detector
+     (no double-wrapping). FALLBACK: undelimited plain segments go through
+     the conservative texifyLine detector below. */
+  const plain = (t)=> t.split("\n").map(texifyLine).join("<br>");
+  let out = "";
+  let last = 0;
+  const re = /\\\[(.+?)\\\]|\\\((.+?)\\\)/gs;
+  let m;
+  while ((m = re.exec(key)) !== null){
+    if (m.index > last) out += plain(key.slice(last, m.index));
+    if (m[1] !== undefined) out += katexSeg(m[1], true);
+    else out += katexSeg(m[2], false);
+    last = m.index + m[0].length;
+  }
+  out += plain(key.slice(last));
+  if (texCache.size > 4000) texCache.clear();
+  texCache.set(key, out);
+  return out;
+}
+
 /* ---------- question figures (assets) ---------- */
 function assetLane(a, q){
   const k = String((a && a.key) || "").split(":")[0];
@@ -1490,14 +1660,14 @@ function renderPractice(qid){
   /* stem paragraphs (blank line = new paragraph); single line breaks stay as breaks */
   const paras = q.stem.split("\n\n");
   paras.forEach((p, pi)=>{
-    const text = esc(p).replace(/\n/g,"<br>");
+    const text = renderRich(p);
     const useDrop = pi===0 && /^[A-Za-zÀ-ÖØ-öø-ÿ“‘'"]/.test(p); /* never split a numeral like “25.0” */
     html += '<p class="'+(useDrop?'dropcap':'')+'">'+text+'</p>';
   });
   html += '</article>' + figuresHTML(stemAssets, q);
 
   q.parts.forEach((part, pi)=>{
-    const label = part[0], text = esc(part[1]).replace(/\n/g,"<br>"), marks = part[2], scheme = part[3];
+    const label = part[0], text = renderRich(part[1]), marks = part[2], scheme = part[3];
     const pm = partMark(q.id, pi);
     const savedVal = state.workParts[q.id+"#"+pi] || "";
     html += '<div class="part"><div class="plabel">'+esc(label)+'</div>'
@@ -1512,7 +1682,7 @@ function renderPractice(qid){
     }
     if (revealed[pi]){
       html += '<div class="answerkey"><h3>Markscheme · '+esc(label)+'</h3><ol>';
-      for (const point of scheme) html += '<li>'+point+'</li>';
+      for (const point of scheme) html += '<li>'+renderRich(point)+'</li>';
       html += '</ol>' + figuresHTML(schemeAssets, q) + '</div>';
     }
     html += '<div class="partmark" role="group" aria-label="Mark part '+esc(label)+'">'
@@ -1701,7 +1871,7 @@ function renderBooklet(subjectId){
       + '<ul class="qlist">';
     for (const row of sec[1]){
       html += '<li style="border-bottom:1px solid var(--hair)"><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 22px;padding:12px 2px;align-items:baseline">'
-        + '<span><span class="qprov">'+esc(row[0])+'</span><span class="qstem" style="font-size:18px">'+esc(row[1])+'</span></span>'
+        + '<span><span class="qprov">'+esc(row[0])+'</span><span class="qstem" style="font-size:18px">'+renderRich(row[1])+'</span></span>'
         + (row[2] ? '<span class="qsub" style="display:block;font-style:italic;color:var(--dim);font-size:13.5px;max-width:280px;text-align:right">'+esc(row[2])+'</span>' : '<span></span>')
         + '</div></li>';
     }
