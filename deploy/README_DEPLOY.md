@@ -244,3 +244,32 @@ filter resets to All; capsicum practice shows 2 figures and
 markscheme KaTeX after reveal (12); searches "Cold War" and
 "elasticity capsicum" top hits sensible. Screenshots (local):
 `/tmp/live2-{history,psych}-topics.png`.
+
+## Run log 30 — 2026-12-13 CS aligned to FA2027 guide (filter + prune), deployed
+
+CS questions realigned from the old cs-2012 tree (1.1–7.1, A.1–D.4) to the
+FA2027 tree only (A1.1–B4.1, 25 subtopics from the official 2027 guide,
+syllabus roadmap pp.26–27). Audit of all 283 CS records
+(`pipeline/topicfix/cs2027/audit_align.py`, lexicon from guide
+understandings, deterministic rules + 11 documented part-read overrides):
+ALIGN 181, PARTIAL 32 (pruned: minority-part / weak cross-area / HL-only
+content on SL records), PRUNE 70. Backup before apply:
+`data/backup-prefixed/pre-cs2027/questions.jsonl` (sha256 `44ea6315…` →
+`d37cdcbb…`; non-CS lines byte-identical). `apply_realign.py`: aligned
+records recoded to 2027 with `topic_history` append
+`{from, to, source: "cs2027-realign"}`; 102 pruned records removed from
+master and archived in `data/topicfix/cs2027_pruned.jsonl` (payload,
+git-ignored). Whole old options B (modelling/simulation) and C (web
+science) pruned except HL ANN/genetic-algorithm questions remapped to
+A4.3; old 1.1 systems-in-organizations pruned entirely.
+CS titles in `site/tools/topic_titles.json` replaced with 2027 roadmap
+titles. Regenerated chunks (29732 == master; CS 181),
+`build_search_index.py`, `validate_site.py` RESULT OK; restaged
+`site/` → `deploy/staging/`; deployed
+https://1caa3a43.ib-questionbook.pages.dev (deployment `1caa3a43`,
+also live on exams.sidevv.xyz). Verified locally and live (headless
+Chrome/CDP, `pipeline/topicfix/cs2027/verify_cs.js`): CS topics page
+shows only 2027 codes/titles (181 questions · 20 topics, no Unmapped
+row), search "packet switching" hits CS, search "dark web" (pruned
+old-only) returns no CS hits. Screenshots (local, not committed):
+`/tmp/cs2027-topics.png`, `/tmp/cs2027-live-topics.png`.
