@@ -92,3 +92,43 @@ limit: PDF extraction space-tokenises formulas ("Fe 2 O 3 (s)"), so
 subscript position is lost in the source and cannot be reconstructed
 client-side — the delimited data-lane text fixes this properly when it lands.
 Deploy `5f27947b`.
+
+## Run log 25 — 2026-12-13 texified notation merged + deployed
+
+All lane texify outputs merged into master. Backup first:
+`data/master/questions.jsonl` → `data/backup-prefixed/pre-texify-merge/questions.jsonl`
+(sha256 `e2861c8b…` before merge). `pipeline/texify-merge/apply_texify.py`
+applied all 6861 texify records (maths 3199, physics 1527, chemistry 1436,
+economics 237, bm 94, biology 265, ess 32, geography 20, psychology 9,
+cs 7, sports 31, dt 4; languages/history/digital-society 0) matched by
+id + subject + part/markscheme labels + stem signature, per master line
+(duplicate ids resolved by best fingerprint; identical copies in order) —
+0 unmatched/ambiguous/mismatched. Verified per-line against the backup
+that only stem/part/markscheme text changed; master sha256 after:
+`3194c00c…`; re-running the merge is byte-identical (idempotent).
+Per-group counts: `pipeline/texify-merge/SUMMARY.md` + `MERGE_LOG.md`.
+
+Site data rebuilt from the merged master: `convert_master.py` exit 0
+(111 chunks, 29834 questions == master per subject, max chunk
+2,544,581 bytes). `build_search_index.py` now strips TeX delimiters/
+commands before tokenizing (brace contents kept as tokens, so
+`\frac{40-55}{55}` indexes as 40/55); indexes rebuilt via
+`build_search_index.py` (largest: chemistry 4,106,116 bytes, all
+≤ 20 MiB/subject) and `validate_site.py` RESULT OK (exit 0).
+Restaged `site/` → `deploy/staging/` preserving `functions/` (refreshed
+from `deploy/functions/`) and deployed:
+https://227f7d50.ib-questionbook.pages.dev (deployment `227f7d50`).
+
+Live verification (headless Chrome/CDP against the deployment URL):
+maths integral record stem renders ∫₁⁹ properly (.katex=1; that record's
+chunk carries no per-part markscheme lines, so there is no reveal to
+check); chemistry record stem .katex=1 and markscheme-after-reveal
+.katex=6; capsicum `ECON-HL-2023-05-TZ0-P3-Q01` markscheme-after-reveal
+.katex=12 with stacked `\frac` fractions rendering (its stem is prose);
+prose Eco P1 record `RH-ECON-23393-P1-Q01` .katex=0; search
+"elasticity capsicum" top hit is the capsicum PED question; gibberish
+search returns "No matches" in ~508 ms with the page responsive.
+Screenshots (local evidence, not committed):
+`/tmp/verify-maths-integral.png`, `/tmp/verify-capsicum-ms.png`.
+Data payloads (`data/texify/*.jsonl`, master, `site/data/`, staging)
+remain git-ignored; the commits carry tooling only.

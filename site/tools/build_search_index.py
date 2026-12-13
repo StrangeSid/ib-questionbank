@@ -44,13 +44,26 @@ def stem_word(w):
     return s
 
 
+def strip_tex(text):
+    """Remove TeX delimiters/commands/braces, keeping the letters and
+    digits inside braces as plain tokens (e.g. \\frac{40-55}{55} -> 40 55,
+    \\(x \\in \\mathbb{R}\\) -> x in R).  Applied before tokenising so
+    texified notation indexes by content, not by command names."""
+    t = text or ""
+    t = t.replace("\\(", " ").replace("\\)", " ")
+    t = t.replace("\\[", " ").replace("\\]", " ")
+    t = re.sub(r"\\[A-Za-z]+", " ", t)
+    t = t.replace("{", " ").replace("}", " ").replace("\\", " ")
+    return t
+
+
 def preview_of(q):
     text = ""
     if q.get("parts"):
         text = q["parts"][0][1] if len(q["parts"][0]) > 1 else ""
     if not text:
         text = q.get("stem") or ""
-    return re.sub(r"\s+", " ", text).strip()[:110]
+    return re.sub(r"\s+", " ", strip_tex(text)).strip()[:110]
 
 
 def main():
@@ -67,7 +80,7 @@ def main():
         tokens = {}
         meta = []
         for idx, q in enumerate(questions):
-            text = " ".join([
+            text = strip_tex(" ".join([
                 q.get("prov") or "",
                 q.get("stem") or "",
                 " ".join(p[1] for p in q.get("parts", []) if len(p) > 1),
@@ -76,7 +89,7 @@ def main():
                 entry.get("name", ""),
                 q.get("typeLabel") or "",
                 " ".join(q.get("ao") or []),
-            ]).lower()
+            ])).lower()
             stems = set()
             for tok in re.sub(r"[^a-z0-9]+", " ", text).split():
                 if len(tok) >= 2:
