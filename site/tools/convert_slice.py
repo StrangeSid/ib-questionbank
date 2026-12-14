@@ -75,6 +75,29 @@ def clean(text):
     return text
 
 
+def clean_preserve(text):
+    """CS-only: collapse horizontal whitespace per line but keep line breaks
+    and leading indentation (code/pseudocode in master is already structured;
+    clean() flattened it to one-line prose)."""
+    if not text:
+        return ""
+    text = re.sub(r"[\uf000-\uf8ff]", "", str(text))
+    text = re.sub(r"(\.\s*){4,}", "… ", text)
+    lines = []
+    for raw in str(text).split("\n"):
+        stripped = raw.strip()
+        if not stripped:
+            lines.append("")
+            continue
+        indent = len(raw) - len(raw.lstrip(" \t"))
+        lead = raw[:indent].replace("\t", "    ")
+        body = re.sub(r"[ \t]+", " ", stripped)
+        lines.append(lead + body)
+    out = "\n".join(lines)
+    out = re.sub(r"\n{3,}", "\n\n", out).strip("\n")
+    return out.rstrip()
+
+
 def remap_diff(v, total_marks):
     v = (v or "").strip().lower()
     table = {"easy": "core", "core": "core", "medium": "hard", "hard": "hard",
@@ -127,10 +150,12 @@ def convert(rec, subject_id, family):
     for k, v in ms_parts.items():
         ms_by_norm[str(k).strip().lower()] = v
 
+    is_cs = (subject_id == "cs")
+    txt_clean = clean_preserve if is_cs else clean
     parts = []
     ao_codes = []
     for i, p in enumerate(rec.get("parts") or []):
-        text = clean(p.get("text"))
+        text = txt_clean(p.get("text"))
         if not text:
             continue
         label = norm_label(p.get("label"), i)
@@ -187,7 +212,7 @@ def convert(rec, subject_id, family):
         "ao": ao,
         "difficulty": remap_diff(rec.get("difficulty_guess"), total),
         "total": total,
-        "stem": clean(rec.get("stem_text")),
+        "stem": txt_clean(rec.get("stem_text")),
         "parts": parts,
         "assets": [{"kind": a.get("kind", "")} for a in (rec.get("assets") or []) if isinstance(a, dict)],
         "flags": rec.get("review_flags") or [],

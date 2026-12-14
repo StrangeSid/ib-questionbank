@@ -298,6 +298,19 @@
     padding:0 2px;
   }
   .pwork:focus{outline:none;border-bottom:2px solid var(--accent)}
+  .codebox{
+    margin:14px 0;padding:12px 14px;background:var(--paper-2);border:1.5px solid var(--hair-2);
+    border-radius:6px;overflow-x:auto;tab-size:4;
+  }
+  .codebox code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-size:13.5px;line-height:1.55;white-space:pre;color:var(--ink)}
+  .icode{
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-size:.88em;
+    background:var(--paper-2);border:1px solid var(--hair);border-radius:4px;padding:0 4px;white-space:nowrap;
+  }
+  textarea.codeans{
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-size:14px;
+    tab-size:4;white-space:pre;overflow-x:auto;resize:vertical;
+  }
   .partmark{display:flex;gap:26px;flex-wrap:wrap;align-items:baseline;margin-top:10px;border-top:1px dotted var(--hair-2);padding-top:8px}
   .partmark .textbtn{font-size:15px;min-height:32px;padding:4px 0}
   /* your-set picker rows */
@@ -1206,7 +1219,7 @@ function qrowHTML(q){
   const preview = q.parts[0] ? q.parts[0][1] : q.stem;
   return '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+q.id+'" aria-label="Practise: '+esc(q.prov)+'">'
     + '<span><span class="qprov">'+esc(q.prov)+' · <span class="tc">'+esc(q.topic)+'</span>'+(bm?' <span class="bmflag">★</span>':'')+'</span>'
-    + '<span class="qstem">'+previewRich(preview, 180)+'</span>'
+    + '<span class="qstem">'+previewRich(preview, 180, q.subject === "cs")+'</span>'
     + '<span class="qsub" style="display:block">'+(q.parts.length>1 ? (q.parts.length+' parts · ') : '')+'first part '+esc(q.parts[0]?q.parts[0][0]:"")+'</span></span>'
     + '<span class="qmeta"><span class="marks">'+q.total+(q.total===1?' mark':' marks')+'</span><br><span class="status '+s.cls+'" title="'+s.word+'">'+s.glyph+'</span> '+esc(s.word)+'<br><span style="font-style:italic;font-family:var(--serif);font-size:12px;text-transform:none;letter-spacing:0">'+esc(paperLabel(q))+' · '+esc(qtypeOf(q))+'<br>'+esc(diffLabel(diffOf(q)))+' · '+esc(aoShort(q))+'</span></span>'
     + '</button></li>';
@@ -1634,7 +1647,7 @@ function renderHome(){
       const s = subjectById(qq.subject);
       html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+qq.id+'">'
         + '<span><span class="qprov">'+esc(qq.prov)+' · <span class="tc">'+esc(qq.topic)+'</span> · '+esc(s?s.name:"")+'</span>'
-        + '<span class="qstem">'+previewRich(qq.parts[0]?qq.parts[0][1]:"", 180)+'</span></span>'
+        + '<span class="qstem">'+previewRich(qq.parts[0]?qq.parts[0][1]:"", 180, qq.subject === "cs")+'</span></span>'
         + '<span class="qmeta"><span class="marks">'+qq.total+(qq.total===1?' mark':' marks')+'</span><br>'+esc(paperLabel(qq))+' · '+esc(qtypeOf(qq))+'</span>'
         + '</button></li>';
     }
@@ -1995,15 +2008,67 @@ function texifyLine(line){
   return out;
 }
 const texCache = new Map();
-function renderRich(text){
+const CODE_INLINE_RE = /(System\.out\.\w+\([^)]*\)\s*;?|\b(?:public|private|protected)\s+[^;<>]{1,140};|\b(?:String|int|double|boolean|float|char|void)\s+[A-Za-z_]\w*(?:\[\])?\s*(?:=[^;<>]{1,80})?;|\bnew\s+[A-Z]\w*\[[^\]]*\]\s*;?|[A-Za-z_]\w*(?:\[[^\]]*\])?\s*=\s*[^;<>]{1,80};)/g;
+function isCodeLine(line){
+  const t = String(line || "").trim();
+  if (!t) return false;
+  if (/^(public|private|protected|static|void|class)\b/.test(t)) return true;
+  if (/^(OUTPUT|INPUT|DECLARE|FUNCTION|PROCEDURE|ENDWHILE|ENDIF|ENDFOR|ELSE|UNTIL)\b/i.test(t)) return true;
+  if (/^loop\s+\w+\s+from\b/i.test(t)) return true;
+  if (/^(if|while|for|repeat)\b/i.test(t) && /(\(|from\b|\[)/.test(t)) return true;
+  if (/^SET\s+\w+\s*=/.test(t)) return true;
+  if (/System\.out\./.test(t)) return true;
+  if (t.includes(":=")) return true;
+  if (/^\}/.test(t) || /\{\s*$/.test(t)) return true;
+  if (/^(def|function|procedure)\b/i.test(t)) return true;
+  if (/\b(String|int|double|boolean|float|char|void|var)\s+[A-Za-z_]\w*\s*(=|;|\()/.test(t) && /[;()]/.test(t)) return true;
+  if (/^return\b/.test(t)) return true;
+  if (/^[A-Z_][A-Z0-9_]*\s*=\s*.+$/.test(t) && !/[.!?]\s/.test(t)) return true;
+  if (t.includes(";") && /(=|\(|\+\+|--|\+=|-=)/.test(t) && t.length < 180 && !/[.!?]\s+[A-Za-z]/.test(t)) return true;
+  if (/^[A-Za-z_]\w*(\.[A-Za-z_]\w*)+\([^)]*\)\s*;?$/.test(t)) return true;
+  return false;
+}
+function texifyWithInlineCode(line){
+  let out = "", last = 0, m;
+  CODE_INLINE_RE.lastIndex = 0;
+  while ((m = CODE_INLINE_RE.exec(line)) !== null){
+    if (m.index > last) out += texifyLine(line.slice(last, m.index));
+    out += '<code class="icode">' + esc(m[0]) + '</code>';
+    last = m.index + m[0].length;
+  }
+  out += texifyLine(line.slice(last));
+  return out;
+}
+function renderRich(text, opts){
   if (text == null || text === "") return "";
-  const key = String(text);
-  if (texCache.has(key)) return texCache.get(key);
+  opts = opts || {};
+  const modeKey = (opts.cs ? (opts.preview ? "CP:" : "C:") : (opts.preview ? "P:" : "F:")) + String(text);
+  if (texCache.has(modeKey)) return texCache.get(modeKey);
   /* PRIMARY: honour pre-delimited segments from data lanes — \(...\) inline,
      \[...\] display — rendered as-is, never re-scanned by the detector
      (no double-wrapping). FALLBACK: undelimited plain segments go through
-     the conservative texifyLine detector below. */
-  const plain = (t)=> t.split("\n").map(texifyLine).join("<br>");
+     the conservative texifyLine detector below. CS records additionally get
+     code treatment: consecutive code-like lines form <pre> blocks (never
+     texified), remaining prose lines get inline <code> spans. */
+  const plain = (t)=>{
+    if (!opts.cs) return t.split("\n").map(texifyLine).join("<br>");
+    const lines = t.split("\n");
+    if (opts.preview) return lines.map(texifyWithInlineCode).join("<br>");
+    let out = "", i = 0;
+    while (i < lines.length){
+      if (isCodeLine(lines[i])){
+        const buf = [];
+        while (i < lines.length && isCodeLine(lines[i])) buf.push(lines[i++]);
+        out += '<pre class="codebox"><code>' + esc(buf.join("\n")) + '</code></pre>';
+      } else {
+        const buf = [];
+        while (i < lines.length && !isCodeLine(lines[i])) buf.push(lines[i++]);
+        out += buf.map(texifyWithInlineCode).join("<br>");
+      }
+    }
+    return out;
+  };
+  const key = String(text);
   let out = "";
   let last = 0;
   const re = /\\\[(.+?)\\\]|\\\((.+?)\\\)/gs;
@@ -2016,11 +2081,10 @@ function renderRich(text){
   }
   out += plain(key.slice(last));
   if (texCache.size > 4000) texCache.clear();
-  texCache.set(key, out);
+  texCache.set(modeKey, out);
   return out;
 }
-
-function previewRich(text, maxLen){
+function previewRich(text, maxLen, cs){
   /* List/search/home previews: render maths (cached) but never display-mode,
      and never slice through a \(...\) segment — drop a trailing partial. */
   let t = String(text || "").replace(/\\\[/g, "\\(").replace(/\\]/g, "\\)");
@@ -2032,7 +2096,7 @@ function previewRich(text, maxLen){
     if (lastOpen > lastClose) t = t.slice(0, lastOpen);
     t = t.trimEnd();
   }
-  return renderRich(t);
+  return renderRich(t, {cs: !!cs, preview: true});
 }
 
 /* ---------- question figures (assets) ---------- */
@@ -2122,29 +2186,34 @@ function renderPractice(qid){
   /* stem paragraphs (blank line = new paragraph); single line breaks stay as breaks */
   const paras = q.stem.split("\n\n");
   paras.forEach((p, pi)=>{
-    const text = renderRich(p);
+    const text = renderRich(p, {cs: q.subject === "cs"});
     const useDrop = pi===0 && /^[A-Za-zÀ-ÖØ-öø-ÿ“‘'"]/.test(p); /* never split a numeral like “25.0” */
     html += '<p class="'+(useDrop?'dropcap':'')+'">'+text+'</p>';
   });
   html += '</article>' + figuresHTML(stemAssets, q);
 
   q.parts.forEach((part, pi)=>{
-    const label = part[0], text = renderRich(part[1]), marks = part[2], scheme = part[3];
+    const label = part[0], text = renderRich(part[1], {cs: q.subject === "cs"}), marks = part[2], scheme = part[3];
     const pm = partMark(q.id, pi);
     const savedVal = state.workParts[q.id+"#"+pi] || "";
+    const codeAns = q.subject === "cs" && (
+      /write|pseudocode|program|code|algorithm|complete.*(code|program|function)|implement/i.test(part[1])
+      || q.stem.split("\n").some(isCodeLine)
+      || isCodeLine(((q.parts[pi-1] || ["",""])[1] || "").split("\n")[0])
+      || isCodeLine(((q.parts[pi+1] || ["",""])[1] || "").split("\n")[0]));
     html += '<div class="part"><div class="plabel">'+esc(label)+'</div>'
       + '<div><p class="ptext">'+text+'</p>'
       + (marks ? '<span class="pmarks" style="margin-left:0;display:inline-block;margin-top:4px">['+marks+' mark'+(marks>1?"s":"")+']</span><br>' : '')
       + figuresHTML(partAssets[normPartKey(label)] || [], q)
       + '<label class="pworklabel" for="work-'+pi+'"><span>Working</span><span class="savednote">'+(savedVal?'Saved <svg class="ux-ic" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="2.5 8.5 6 12 13.5 3.5"/></svg>':"")+'</span></label>'
-      + '<textarea class="pwork" id="work-'+pi+'" data-qid="'+q.id+'" data-part="'+pi+'" rows="3" placeholder="Answer for '+esc(label)+'">'+esc(savedVal)+'</textarea>';
+      + '<textarea class="pwork'+(codeAns?" codeans":"")+'" id="work-'+pi+'" data-qid="'+q.id+'" data-part="'+pi+'" rows="3"'+(codeAns?' spellcheck="false" placeholder="Write your code…"':' placeholder="Answer for '+esc(label)+'"')+'>'+esc(savedVal)+'</textarea>';
     if (scheme.length){
       html += '<button type="button" class="keybtn" data-key="'+pi+'" data-qid="'+q.id+'" aria-expanded="'+(!!revealed[pi])+'">'
         + (revealed[pi] ? "Hide markscheme ↑" : "View markscheme ↓") + '</button>';
     }
     if (revealed[pi]){
       html += '<div class="answerkey"><h3>Markscheme · '+esc(label)+'</h3><ol>';
-      for (const point of scheme) html += '<li>'+renderRich(point)+'</li>';
+      for (const point of scheme) html += '<li>'+renderRich(point, {cs: q.subject === "cs"})+'</li>';
       html += '</ol>' + figuresHTML(schemeAssets, q) + '</div>';
     }
     html += '<div class="partmark" role="group" aria-label="Mark part '+esc(label)+'">'
@@ -2249,7 +2318,7 @@ function renderProgress(){
     for (const r of rev){
       html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+r.q.id+'">'
         + '<span><span class="qprov">'+esc(r.q.prov)+' · <span class="tc">'+esc(r.q.topic)+'</span> · '+esc(r.subject.name)+'</span>'
-        + '<span class="qstem">'+previewRich(r.q.parts[0]?r.q.parts[0][1]:"", 180)+'</span></span>'
+        + '<span class="qstem">'+previewRich(r.q.parts[0]?r.q.parts[0][1]:"", 180, r.q.subject === "cs")+'</span></span>'
         + '<span class="qmeta"><span class="marks">'+r.q.total+(r.q.total===1?' mark':' marks')+'</span><br>'
         + (r.missed?'<span class="status missed"><svg class="ux-ic" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5"/></svg></span> got it wrong':'')+(r.missed&&r.bm?' · ':'')+(r.bm?'<span class="bmflag">★</span>':'')
         + '</span></button></li>';
@@ -2610,7 +2679,7 @@ async function renderSearchPrebuilt(qraw, interp, shownCount){
     const preview = rq ? (rq.parts[0]?rq.parts[0][1]:"") : it.preview;
     html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+qq.id+'" aria-label="Practise: '+esc(qq.prov)+'">'
       + '<span><span class="qprov">'+esc(qq.prov)+' · <span class="tc">'+esc(qq.topic)+'</span> · '+esc(s?s.name:"")+(state.bookmarks.includes(qq.id)?' <span class="bmflag">★</span>':'')+'</span>'
-      + '<span class="qstem">'+previewRich(preview, 180)+'</span></span>'
+      + '<span class="qstem">'+previewRich(preview, 180, it.sid === "cs")+'</span></span>'
       + '<span class="qmeta"><span class="marks">'+qq.total+(qq.total===1?' mark':' marks')+'</span><br><span class="status '+st.cls+'" title="'+st.word+'">'+st.glyph+'</span> '+esc(st.word)+'<br><span style="font-style:italic;font-family:var(--serif);font-size:12px;text-transform:none;letter-spacing:0">'+esc(paperLabel(qq))+' · '+esc(qtypeOf(qq))+'<br>'+esc(diffLabel(diffOf(qq)))+' · '+esc(aoShort(qq))+'</span></span>'
       + '</button></li>';
   }
@@ -2704,7 +2773,7 @@ function renderSearchLegacy(qraw, interpIn, shownCount){
     const st = statusOf(qq);
     html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+qq.id+'" aria-label="Practise: '+esc(qq.prov)+'">'
       + '<span><span class="qprov">'+esc(qq.prov)+' · <span class="tc">'+esc(qq.topic)+'</span> · '+esc(s?s.name:"")+(state.bookmarks.includes(qq.id)?' <span class="bmflag">★</span>':'')+'</span>'
-      + '<span class="qstem">'+previewRich(qq.parts[0]?qq.parts[0][1]:"", 180)+'</span></span>'
+      + '<span class="qstem">'+previewRich(qq.parts[0]?qq.parts[0][1]:"", 180, qq.subject === "cs")+'</span></span>'
       + '<span class="qmeta"><span class="marks">'+qq.total+(qq.total===1?' mark':' marks')+'</span><br><span class="status '+st.cls+'" title="'+st.word+'">'+st.glyph+'</span> '+esc(st.word)+'<br><span style="font-style:italic;font-family:var(--serif);font-size:12px;text-transform:none;letter-spacing:0">'+esc(paperLabel(qq))+' · '+esc(qtypeOf(qq))+'<br>'+esc(diffLabel(diffOf(qq)))+' · '+esc(aoShort(qq))+'</span></span>'
       + '</button></li>';
   }
@@ -2944,6 +3013,24 @@ document.addEventListener("change", (e)=>{
 });
 
 /* per-part working boxes — save on input, debounced */
+/* code answer boxes: Tab inserts four spaces, Shift+Tab dedents the line */
+document.addEventListener("keydown", (e)=>{
+  const el = e.target;
+  if (!el.classList || !el.classList.contains("codeans") || e.key !== "Tab") return;
+  e.preventDefault();
+  const start = el.selectionStart, end = el.selectionEnd, value = el.value;
+  if (e.shiftKey){
+    const lineStart = value.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+    const nl = value.indexOf("\n", start);
+    const lineEnd = nl === -1 ? value.length : nl;
+    const line = value.slice(lineStart, lineEnd);
+    const rm = Math.min(4, line.length - line.trimStart().length);
+    if (rm > 0){ el.setRangeText("", lineStart, lineStart + rm, "preserve"); el.selectionStart = el.selectionEnd = Math.max(lineStart, start - rm); }
+  } else {
+    el.setRangeText("    ", start, end, "end");
+  }
+  el.dispatchEvent(new Event("input", {bubbles: true}));
+});
 let workTimer = null;
 document.addEventListener("input", (e)=>{
   const el = e.target;

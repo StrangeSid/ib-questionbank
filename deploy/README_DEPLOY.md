@@ -378,3 +378,18 @@ given-data tables, Phys/Maths graphs all render (naturalWidth>0);
 Screenshots (local): `/tmp/vislive-{french,bio,sportnz,econ}.png`.
 Remaining gaps: 7 copyright-suppressed French passages (no source),
 70 bio-chem QB6 unmatched, 82 maths symbolic-extended skips.
+
+## Run log 28 — 2026-12-14 CS code formatting + code answer boxes
+
+Inspection: master CS text already preserves lines/indentation (0/181 chunk
+records had newlines only because convert_slice.clean() collapsed all
+whitespace). Fix scoped to CS: clean_preserve() in the converter +
+regenerated chunks (validate_site OK, CS 181 records, 123 stems with
+line structure). No master reflow applied (script + evidence in
+pipeline/topicfix/visual-cs-code-fix/, backup gitignored). Renderer:
+CS code lines group into <pre class="codebox"> (never texified), inline
+<code class="icode"> spans in prose, markscheme code treated the same on
+reveal; code-answer parts (CS + write/code/algorithm wording or code in
+stem/neighbouring part) get monospace boxes with Tab=4 spaces/Shift+Tab
+dedent, persistence unchanged. Verified Java/pseudocode/MS rendering,
+Tab+persist, maths unchanged, phone internal scroll; deployed `292fa345`.
