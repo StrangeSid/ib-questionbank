@@ -1,0 +1,34 @@
+{
+ "bucket": "ibqb-images",
+ "host": "https://ib-questionbook.pages.dev",
+ "workers": 8,
+ "seconds": 24.7,
+ "total": 1602,
+ "by_status": {
+  "live200": 1602
+ },
+ "by_subject": {
+  "Economics": {
+   "total": 1414,
+   "statuses": {
+    "live200": 1414
+   },
+   "by_key_kind": {
+    "renderer": 707,
+    "primary": 707
+   }
+  },
+  "Business Management": {
+   "total": 188,
+   "statuses": {
+    "live200": 188
+   },
+   "by_key_kind": {
+    "primary": 94,
+    "renderer": 94
+   }
+  }
+ },
+ "failures": [],
+ "failure_count": 0
+}

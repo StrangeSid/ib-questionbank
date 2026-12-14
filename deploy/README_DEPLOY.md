@@ -356,3 +356,25 @@ entries 52) + search indexes, `validate_site.py` OK; restaged and
 deployed https://059cbc33.ib-questionbook.pages.dev. Verified live on
 exams.sidevv.xyz: both SL and HL records load all 3 images
 (`naturalWidth>0`); screenshot read back.
+
+## Run log 34 — 2026-12-14 visual asset corrections merged + deployed
+
+Backup: master (sha256 `a0163324…`) →
+`data/backup-prefixed/pre-visual-fix/questions.jsonl`.
+`pipeline/topicfix-merge/apply_visual_assets.py` applied all 3079
+visual-fix correction rows (languages 62: replace 34 with explicit
+`/img/languages/…` urls, append 21, drop 7 trailing; bio-chem 1247
+append/1429 assets; phys-maths 1266 append/1526; econ-bm 504 =
+replace 483 + append 21/801) — matched by id+subject with cohort
+disambiguation for duplicate ids (0 unmatched/ambiguous), assets
+fields only, reruns byte-identical (master sha256 `3f7b618d…`).
+`convert_master.py` now passes explicit `/img/` asset urls through
+verbatim (3815 entries). Regenerated chunks (29747 == master) +
+search indexes, `validate_site.py` OK; restaged and deployed
+https://2cae8130.ib-questionbook.pages.dev. Verified locally and
+live: French P2R passage, Bio MCQ diagram, SportNZ visuals, Econ
+given-data tables, Phys/Maths graphs all render (naturalWidth>0);
+100/100 sampled new R2 keys HTTP 200; dropped trailing asset absent.
+Screenshots (local): `/tmp/vislive-{french,bio,sportnz,econ}.png`.
+Remaining gaps: 7 copyright-suppressed French passages (no source),
+70 bio-chem QB6 unmatched, 82 maths symbolic-extended skips.

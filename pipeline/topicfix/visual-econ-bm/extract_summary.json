@@ -1,0 +1,38 @@
+{
+ "scope_records": 749,
+ "scope_by_subject": {
+  "Economics": 687,
+  "Business Management": 62
+ },
+ "scope_by_category": {
+  "embedded-only:source-HTML-local": 666,
+  "no-asset:source-PDF-local": 21,
+  "figure_ref-only:no-file": 62
+ },
+ "scope_textual_ref_records": 573,
+ "corrections_records": 504,
+ "corrections_textual_ref_records": 476,
+ "unmatched_records": 245,
+ "unmatched_by_reason": {
+  "ref_code_exact_but_no_question_images": 245
+ },
+ "stats": {
+  "qb6_join_source.qb_file": 666,
+  "ok_Economics_qb6-html": 421,
+  "assets_Economics_qb6-html": 669,
+  "unmatched_Economics_qb6-html": 245,
+  "ok_Economics_pdf-render": 21,
+  "assets_Economics_pdf-render": 38,
+  "ok_Business Management_pdf-render": 62,
+  "assets_Business Management_pdf-render": 94
+ },
+ "qb6_aggregate": {
+  "ms_images_excluded": 1191,
+  "remote_imgs": 0,
+  "data_imgs": 670,
+  "dup_bytes_skipped": 1
+ },
+ "files_in_out_dir": 801,
+ "files_bytes": 66523380,
+ "master_sha256_16": "a0163324c5fb4f5a"
+}

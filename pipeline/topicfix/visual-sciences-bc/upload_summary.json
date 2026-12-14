@@ -1,0 +1,28 @@
+{
+ "bucket": "ibqb-images",
+ "host": "https://ib-questionbook.pages.dev",
+ "workers": 8,
+ "seconds": 219.8,
+ "total": 1429,
+ "by_status": {
+  "skipped_existing": 477,
+  "uploaded_live200": 952
+ },
+ "by_subject": {
+  "Biology": {
+   "total": 879,
+   "statuses": {
+    "skipped_existing": 477,
+    "uploaded_live200": 402
+   }
+  },
+  "Chemistry": {
+   "total": 550,
+   "statuses": {
+    "uploaded_live200": 550
+   }
+  }
+ },
+ "failures": [],
+ "failure_count": 0
+}

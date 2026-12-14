@@ -1,0 +1,40 @@
+{
+ "scope_records": 1317,
+ "scope_by_subject": {
+  "Biology": 813,
+  "Chemistry": 504
+ },
+ "scope_by_category": {
+  "embedded-only:source-HTML-local": 821,
+  "no-asset:source-PDF-local": 496
+ },
+ "scope_textual_ref_records": 744,
+ "corrections_records": 1247,
+ "corrections_textual_ref_records": 735,
+ "unmatched_records": 70,
+ "stats": {
+  "ok_Biology_qb6-html": 411,
+  "assets_Biology_qb6-html": 523,
+  "unmatched_Biology_qb6-html": 46,
+  "crop_full_page": 315,
+  "ok_Biology_pdf-render": 356,
+  "assets_Biology_pdf-render": 356,
+  "crop_image_bbox": 172,
+  "crop_figure_caption": 9,
+  "ok_Chemistry_qb6-html": 340,
+  "assets_Chemistry_qb6-html": 410,
+  "unmatched_Chemistry_qb6-html": 24,
+  "ok_Chemistry_pdf-render": 140,
+  "assets_Chemistry_pdf-render": 140
+ },
+ "qb6_aggregate": {
+  "ms_images_excluded": 206,
+  "remote_imgs": 2,
+  "data_imgs": 934,
+  "dup_bytes_skipped": 0,
+  "corrupt_imgs": 1
+ },
+ "files_in_out_dir": 1429,
+ "files_bytes": 164280628,
+ "master_sha256_16": "a0163324c5fb4f5a"
+}

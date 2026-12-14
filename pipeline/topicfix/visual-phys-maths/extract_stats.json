@@ -1,0 +1,621 @@
+{
+ "stats": {
+  "phys_qb6_cohort": 475,
+  "qb6_records": 475,
+  "qb6_files": 646,
+  "phys_has_local_file_skip": 4,
+  "phys_pdf_cohort": 252,
+  "phys_pdf_multicluster_crop": 49,
+  "phys_pdf_rendered": 252,
+  "phys_pdf_cluster_crop": 99,
+  "phys_pdf_fullpage_nodrawings": 104,
+  "phys_pdf_continuation_page": 15,
+  "maths_cohort": 621,
+  "maths_find_heading_probe24_score36": 9,
+  "maths_fullpage_nodrawings": 213,
+  "maths_rendered": 539,
+  "maths_find_heading_probe64_score106": 4,
+  "maths_cluster_crop": 281,
+  "maths_find_heading_probe24_score33": 1,
+  "maths_find_heading_probe40_score55": 1,
+  "maths_find_heading_probe40_score82": 1,
+  "maths_find_heading_probe80_score128": 78,
+  "maths_find_heading_probe32_score77": 1,
+  "maths_find_heading_probe80_score119": 19,
+  "maths_following_page": 74,
+  "maths_find_heading_probe80_score116": 14,
+  "maths_find_heading_probe24_score39": 2,
+  "maths_find_heading_probe24_score66": 2,
+  "maths_find_heading_probe80_score122": 47,
+  "maths_find_heading_probe64_score118": 3,
+  "maths_find_heading_probe80_score131": 56,
+  "maths_find_heading_probe48_score93": 3,
+  "maths_find_heading_probe80_score125": 43,
+  "maths_skipped_symbolic": 82,
+  "maths_find_heading_probe64_score115": 2,
+  "maths_find_heading_probe80_score134": 55,
+  "maths_multicluster_crop": 44,
+  "maths_find_heading_probe32_score62": 5,
+  "maths_find_heading_probe32_score65": 2,
+  "maths_find_heading_probe40_score73": 2,
+  "maths_find_heading_probe80_score137": 44,
+  "maths_find_heading_probe40_score61": 3,
+  "maths_find_heading_probe32_score59": 2,
+  "maths_find_heading_probe32_score47": 7,
+  "maths_find_heading_probe64_score91": 3,
+  "maths_find_heading_probe80_score107": 3,
+  "maths_find_heading_probe24_score45": 1,
+  "maths_find_heading_probe48_score66": 6,
+  "maths_find_heading_probe0_score9": 2,
+  "maths_find_heading_probe0_score6": 4,
+  "maths_fullpage_multicluster": 1,
+  "maths_find_heading_probe24_score57": 3,
+  "maths_find_heading_probe0_score36": 3,
+  "maths_find_heading_probe24_score51": 2,
+  "maths_find_heading_probe40_score58": 2,
+  "maths_find_heading_probe64_score103": 2,
+  "maths_find_heading_probe48_score90": 2,
+  "maths_find_heading_probe0_score51": 1,
+  "maths_find_heading_probe32_score44": 6,
+  "maths_find_heading_probe0_score39": 3,
+  "maths_find_heading_probe64_score97": 6,
+  "maths_find_heading_probe64_score109": 2,
+  "maths_find_heading_probe80_score140": 13,
+  "maths_find_heading_probe48_score78": 1,
+  "maths_find_heading_probe48_score72": 3,
+  "maths_find_heading_probe32_score50": 2,
+  "maths_find_heading_probe24_score60": 5,
+  "maths_find_heading_probe80_score113": 8,
+  "maths_find_heading_probe32_score74": 3,
+  "maths_find_heading_probe0_score42": 1,
+  "maths_find_heading_probe48_score84": 3,
+  "maths_find_heading_probe48_score87": 1,
+  "maths_find_heading_probe32_score68": 2,
+  "maths_find_heading_probe32_score71": 1,
+  "maths_find_heading_probe0_score12": 3,
+  "maths_find_heading_probe32_score56": 1,
+  "maths_find_heading_probe40_score85": 1,
+  "maths_find_heading_probe24_score48": 1,
+  "maths_find_heading_probe64_score88": 1,
+  "maths_find_heading_probe48_score96": 3,
+  "maths_find_heading_probe64_score100": 1,
+  "maths_find_heading_probe48_score69": 1,
+  "maths_find_heading_probe0_score18": 1,
+  "maths_find_heading_probe0_score3": 4,
+  "maths_find_heading_probe0_score15": 2,
+  "maths_find_heading_probe40_score64": 3,
+  "maths_find_heading_probe64_score112": 1,
+  "maths_find_heading_probe64_score94": 1,
+  "maths_find_heading_probe0_score21": 1,
+  "maths_find_heading_probe24_score42": 1,
+  "maths_find_heading_probe80_score110": 2,
+  "maths_find_heading_probe48_score102": 2,
+  "maths_find_heading_probe24_score54": 1,
+  "maths_find_heading_probe0_score30": 1,
+  "maths_find_heading_probe0_score27": 1,
+  "maths_find_heading_probe40_score97": 1,
+  "maths_find_heading_probe0_score33": 1,
+  "maths_find_probe80": 1,
+  "maths_find_heading_probe32_score80": 1,
+  "maths_find_heading_probe48_score81": 1,
+  "maths_find_heading_probe40_score91": 1,
+  "maths_page_inversions": 0,
+  "corrections_records": 1266,
+  "corrections_assets": 1526
+ },
+ "problems": [],
+ "skipped": [
+  {
+   "id": "PHYS-HL-2025-11-TZ1-P1A-Q39",
+   "subject": "Physics",
+   "reason": "already_has_local_file_skip"
+  },
+  {
+   "id": "PHYS-HL-2026-05-TZ3-P1A-Q06",
+   "subject": "Physics",
+   "reason": "already_has_local_file_skip"
+  },
+  {
+   "id": "PHYS-HL-2026-05-TZ2-P1A-Q20",
+   "subject": "Physics",
+   "reason": "already_has_local_file_skip"
+  },
+  {
+   "id": "PHYS-HL-2026-05-TZ2-P1A-Q39",
+   "subject": "Physics",
+   "reason": "already_has_local_file_skip"
+  },
+  {
+   "id": "MATHS-AA-HL-2023-05-TZ1-P2-Q02",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2023-05-TZ1-P2-Q03",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2023-05-TZ1-P2-Q06",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2023-05-TZ1-P2-Q07",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-SL-2023-05-TZ2-P2-Q07",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2023-05-TZ2-P2-Q10",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2023-05-TZ2-P2-Q12",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2023-05-TZ1-P3-Q01",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AA-HL-2023-05-TZ1-P3-Q02",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AA-HL-2023-11-TZ1-P2-Q02",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2023-11-TZ2-P2-Q11",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2023-11-TZNA-P3-Q02",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AA-SL-2024-05-TZ1-P2-Q07",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2024-05-TZ1-P3-Q01",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AA-HL-2024-11-TZNA-P2-Q01",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-SL-2024-11-TZ1-P2-Q01",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-SL-2024-11-TZ1-P2-Q09",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-SL-2024-11-TZ2-P2-Q09",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2024-11-TZNA-P2-Q12",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2025-05-TZ1-P2-Q02",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2025-05-TZ2-P2-Q03",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2025-05-TZ3-P2-Q05",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2025-05-TZ1-P2-Q06",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2025-05-TZ1-P2-Q09",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-SL-2025-05-TZ1-P2-Q09",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2025-05-TZ1-P2-Q10",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2025-05-TZ1-P2-Q12",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2025-05-TZ3-P2-Q12",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2025-05-TZ2-P3-Q01",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AA-HL-2025-05-TZ3-P3-Q01",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AA-SL-2025-11-TZ1-P2-Q02",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-SL-2025-11-TZ1-P2-Q07",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-SL-2025-11-TZ1-P2-Q08",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2025-11-TZ1-P3-Q01",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AA-HL-2025-11-TZ3-P3-Q01",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AA-HL-2026-05-TZ2-P2-Q02",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2026-05-TZ3-P2-Q07",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-SL-2026-05-TZ1-P2-Q07",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2026-05-TZ1-P2-Q08",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2026-05-TZ2-P2-Q08",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-SL-2026-05-TZ1-P2-Q09",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-SL-2026-05-TZ2-P2-Q09",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2026-05-TZ2-P2-Q11",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2026-05-TZ1-P2-Q12",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2026-05-TZ2-P2-Q12",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2026-05-TZ3-P2-Q12",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AA-HL-2026-05-TZ1-P3-Q01",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AA-HL-2026-05-TZ3-P3-Q01",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AA-HL-2026-05-TZ1-P3-Q02",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "PRED-RDA-MATHSAA-SL-M26-P2-Q08",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "PRED-RDA-MATHSAA-HL-M26-P2-Q11",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "PRED-RDA-MATHSAA-HL-M26-P2-Q12",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "PRED-RDA-MATHSAA-HL-M26-P3-Q02",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "PRED-BL-MATHSAA-SL-SETB-P2-Q08",
+   "subject": "Mathematics AA",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-SL-2023-05-TZ2-P2-Q02",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-HL-2023-05-TZ1-P2-Q03",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-SL-2023-05-TZ2-P2-Q04",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-HL-2023-05-TZ1-P2-Q06",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-HL-2023-05-TZ2-P2-Q07",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-HL-2023-11-TZNA-P3-Q01",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AI-HL-2023-11-TZNA-P3-Q02",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AI-HL-2024-05-TZ1-P2-Q01",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-SL-2024-05-TZ2-P2-Q01",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-HL-2024-05-TZ1-P2-Q08",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-HL-2024-05-TZ2-P3-Q02",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AI-HL-2024-11-TZNA-P2-Q06",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-SL-2025-05-TZ3-P2-Q02",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-HL-2025-05-TZ2-P2-Q06",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-HL-2025-05-TZ1-P3-Q01",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AI-HL-2025-05-TZ2-P3-Q01",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AI-HL-2025-05-TZ1-P3-Q02",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AI-HL-2025-11-TZNA-P2-Q05",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-HL-2026-05-TZ3-P2-Q01",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-HL-2026-05-TZ1-P2-Q03",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-HL-2026-05-TZ2-P2-Q07",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "MATHS-AI-HL-2026-05-TZ3-P3-Q01",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "MATHS-AI-HL-2026-05-TZ1-P3-Q02",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P3"
+  },
+  {
+   "id": "PRED-RDA-MATHSAI-SL-M26-P2-Q05",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "PRED-BL-MATHSAI-HL-PRED-P2-Q01",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "PRED-BL-MATHSAI-HL-PRED-P2-Q08",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "PRED-RDA-MATHSAI-HL-SET1-P2-Q08",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  },
+  {
+   "id": "PRED-RDA-MATHSAI-HL-SET2-P2-Q02",
+   "subject": "Mathematics AI",
+   "reason": "extended_purely_symbolic_skip",
+   "paper": "P2"
+  }
+ ]
+}

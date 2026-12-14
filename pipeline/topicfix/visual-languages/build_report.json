@@ -1,0 +1,386 @@
+{
+ "french16": [
+  {
+   "id": "FRENCHB-HL-2025-05-TZ1-P2R-textA",
+   "pdf": "french-b/2025-05/m25-french_b_paper_2_reading_comprehension_text_booklet_tz1_hl_french.pdf",
+   "page": 3,
+   "title_on_page": true,
+   "file": "french-b-2025-05-TZ1-HL-P2R-textA-p3.png",
+   "bytes": 334229,
+   "size": [
+    2067,
+    2924
+   ]
+  },
+  {
+   "id": "FRENCHB-HL-2025-05-TZ3-P2R-textA",
+   "pdf": "french-b/2025-05/m25-french_b_paper_2_reading_comprehension_text_booklet_tz3_hl_french.pdf",
+   "page": 3,
+   "title_on_page": true,
+   "file": "french-b-2025-05-TZ3-HL-P2R-textA-p3.png",
+   "bytes": 334136,
+   "size": [
+    2067,
+    2924
+   ]
+  },
+  {
+   "id": "FRENCHB-HL-2025-05-TZ1-P2R-textC",
+   "pdf": "french-b/2025-05/m25-french_b_paper_2_reading_comprehension_text_booklet_tz1_hl_french.pdf",
+   "page": 6,
+   "title_on_page": true,
+   "file": "french-b-2025-05-TZ1-HL-P2R-textC-p6.png",
+   "bytes": 442504,
+   "size": [
+    2067,
+    2924
+   ]
+  },
+  {
+   "id": "FRENCHB-HL-2025-05-TZ2-P2R-textC",
+   "pdf": "french-b/2025-05/m25-french_b_paper_2_reading_comprehension_text_booklet_tz2_hl_french.pdf",
+   "page": 6,
+   "title_on_page": true,
+   "file": "french-b-2025-05-TZ2-HL-P2R-textC-p6.png",
+   "bytes": 442211,
+   "size": [
+    2067,
+    2924
+   ]
+  },
+  {
+   "id": "FRENCHB-HL-2025-05-TZ3-P2R-textC",
+   "pdf": "french-b/2025-05/m25-french_b_paper_2_reading_comprehension_text_booklet_tz3_hl_french.pdf",
+   "page": 6,
+   "title_on_page": true,
+   "file": "french-b-2025-05-TZ3-HL-P2R-textC-p6.png",
+   "bytes": 442348,
+   "size": [
+    2067,
+    2924
+   ]
+  },
+  {
+   "id": "FRENCHB-SL-2025-05-TZ1-P2R-textC",
+   "pdf": "french-b/2025-05/m25-french_b_paper_2_reading_comprehension_text_booklet_tz1_sl_french.pdf",
+   "page": 5,
+   "title_on_page": true,
+   "file": "french-b-2025-05-TZ1-SL-P2R-textC-p5.png",
+   "bytes": 334637,
+   "size": [
+    2067,
+    2924
+   ]
+  },
+  {
+   "id": "FRENCHB-SL-2025-05-TZ2-P2R-textC",
+   "pdf": "french-b/2025-05/m25-french_b_paper_2_reading_comprehension_text_booklet_tz2_sl_french.pdf",
+   "page": 5,
+   "title_on_page": true,
+   "file": "french-b-2025-05-TZ2-SL-P2R-textC-p5.png",
+   "bytes": 334406,
+   "size": [
+    2067,
+    2924
+   ]
+  },
+  {
+   "id": "FRENCHB-SL-2025-05-TZ3-P2R-textC",
+   "pdf": "french-b/2025-05/m25-french_b_paper_2_reading_comprehension_text_booklet_tz3_sl_french.pdf",
+   "page": 5,
+   "title_on_page": true,
+   "file": "french-b-2025-05-TZ3-SL-P2R-textC-p5.png",
+   "bytes": 333899,
+   "size": [
+    2067,
+    2924
+   ]
+  },
+  {
+   "id": "FRENCHB-HL-2026-05-TZ1-P2R-textC",
+   "pdf": "french-b/2026-05/m26-french_b_paper_2_reading_comprehension_text_booklet_tz1_hl_french.pdf",
+   "page": 7,
+   "title_on_page": true,
+   "file": "french-b-2026-05-TZ1-HL-P2R-textC-p7.png",
+   "bytes": 567071,
+   "size": [
+    2067,
+    2924
+   ]
+  },
+  {
+   "id": "FRENCHB-HL-2026-05-TZ2-P2R-textC",
+   "pdf": "french-b/2026-05/m26-french_b_paper_2_reading_comprehension_text_booklet_tz2_hl_french.pdf",
+   "page": 7,
+   "title_on_page": true,
+   "file": "french-b-2026-05-TZ2-HL-P2R-textC-p7.png",
+   "bytes": 567258,
+   "size": [
+    2067,
+    2924
+   ]
+  },
+  {
+   "id": "FRENCHB-HL-2026-05-TZ3-P2R-textC",
+   "pdf": "french-b/2026-05/m26-french_b_paper_2_reading_comprehension_text_booklet_tz3_hl_french.pdf",
+   "page": 7,
+   "title_on_page": true,
+   "file": "french-b-2026-05-TZ3-HL-P2R-textC-p7.png",
+   "bytes": 567075,
+   "size": [
+    2067,
+    2924
+   ]
+  },
+  {
+   "id": "FRENCHAB-SL-2025-05-TZ1-P2R-textA",
+   "pdf": "french-ab/2025-05/m25-french_ab_initio_paper_2_reading_comprehension_text_booklet_tz1_sl_french.pdf",
+   "page": 3,
+   "title_on_page": true,
+   "file": "french-ab-2025-05-TZ1-SL-P2R-textA-p3.png",
+   "bytes": 341701,
+   "size": [
+    2067,
+    2924
+   ]
+  },
+  {
+   "id": "FRENCHAB-SL-2025-05-TZ2-P2R-textA",
+   "pdf": "french-ab/2025-05/m25-french_ab_initio_paper_2_reading_comprehension_text_booklet_tz2_sl_french.pdf",
+   "page": 3,
+   "title_on_page": true,
+   "file": "french-ab-2025-05-TZ2-SL-P2R-textA-p3.png",
+   "bytes": 342873,
+   "size": [
+    2067,
+    2924
+   ]
+  },
+  {
+   "id": "FRENCHAB-SL-2026-05-TZ1-P2R-textB",
+   "pdf": "french-ab/2026-05/m26-french_ab_initio_paper_2_reading_comprehension_text_booklet_tz1_sl_french.pdf",
+   "page": 4,
+   "title_on_page": true,
+   "file": "french-ab-2026-05-TZ1-SL-P2R-textB-p4.png",
+   "bytes": 366817,
+   "size": [
+    2067,
+    2924
+   ]
+  },
+  {
+   "id": "FRENCHAB-SL-2026-05-TZ2-P2R-textB",
+   "pdf": "french-ab/2026-05/m26-french_ab_initio_paper_2_reading_comprehension_text_booklet_tz2_sl_french.pdf",
+   "page": 4,
+   "title_on_page": true,
+   "file": "french-ab-2026-05-TZ2-SL-P2R-textB-p4.png",
+   "bytes": 378927,
+   "size": [
+    2067,
+    2924
+   ]
+  },
+  {
+   "id": "FRENCHAB-SL-2026-05-TZ3-P2R-textB",
+   "pdf": "french-ab/2026-05/m26-french_ab_initio_paper_2_reading_comprehension_text_booklet_tz3_sl_french.pdf",
+   "page": 4,
+   "title_on_page": true,
+   "file": "french-ab-2026-05-TZ3-SL-P2R-textB-p4.png",
+   "bytes": 362965,
+   "size": [
+    2067,
+    2924
+   ]
+  }
+ ],
+ "suppressed7_check": [
+  {
+   "id": "FRENCHB-HL-2026-05-TZ2-P2R-textA",
+   "pdf": "french-b/2026-05/m26-french_b_paper_2_reading_comprehension_text_booklet_tz2_hl_french.pdf",
+   "hits": [
+    {
+     "page": 4,
+     "title_match": false,
+     "supprime_match": true
+    }
+   ]
+  },
+  {
+   "id": "FRENCHB-HL-2026-05-TZ3-P2R-textA",
+   "pdf": "french-b/2026-05/m26-french_b_paper_2_reading_comprehension_text_booklet_tz3_hl_french.pdf",
+   "hits": [
+    {
+     "page": 4,
+     "title_match": false,
+     "supprime_match": true
+    }
+   ]
+  },
+  {
+   "id": "FRENCHAB-SL-2025-11-TZ1-P2R-textB",
+   "pdf": "french-ab/2025-11/n25-french_ab_initio_paper_2_reading_comprehension_text_booklet_tz1_sl_french.pdf",
+   "hits": [
+    {
+     "page": 4,
+     "title_match": false,
+     "supprime_match": true
+    }
+   ]
+  },
+  {
+   "id": "FRENCHAB-SL-2025-11-TZ3-P2R-textB",
+   "pdf": "french-ab/2025-11/n25-french_ab_initio_paper_2_reading_comprehension_text_booklet_tz3_sl_french.pdf",
+   "hits": [
+    {
+     "page": 4,
+     "title_match": false,
+     "supprime_match": true
+    }
+   ]
+  },
+  {
+   "id": "FRENCHAB-SL-2026-05-TZ1-P2R-textC",
+   "pdf": "french-ab/2026-05/m26-french_ab_initio_paper_2_reading_comprehension_text_booklet_tz1_sl_french.pdf",
+   "hits": [
+    {
+     "page": 4,
+     "title_match": false,
+     "supprime_match": true
+    },
+    {
+     "page": 5,
+     "title_match": false,
+     "supprime_match": true
+    }
+   ]
+  },
+  {
+   "id": "FRENCHAB-SL-2026-05-TZ2-P2R-textC",
+   "pdf": "french-ab/2026-05/m26-french_ab_initio_paper_2_reading_comprehension_text_booklet_tz2_sl_french.pdf",
+   "hits": [
+    {
+     "page": 4,
+     "title_match": false,
+     "supprime_match": true
+    },
+    {
+     "page": 5,
+     "title_match": false,
+     "supprime_match": true
+    }
+   ]
+  },
+  {
+   "id": "FRENCHAB-SL-2026-05-TZ3-P2R-textC",
+   "pdf": "french-ab/2026-05/m26-french_ab_initio_paper_2_reading_comprehension_text_booklet_tz3_sl_french.pdf",
+   "hits": [
+    {
+     "page": 4,
+     "title_match": false,
+     "supprime_match": true
+    },
+    {
+     "page": 5,
+     "title_match": false,
+     "supprime_match": true
+    }
+   ]
+  }
+ ],
+ "trailing_checks": [
+  {
+   "id": "ENLL-HL-2025-05-TZ3-P1-text2",
+   "stem_phrases": {
+    "virtuosic: displaying exceptional": false,
+    "G-force: gravitational": false,
+    "How and to what effect is language used in the text to encourage change": true,
+    "How do text and image work together to create a sense of interest": false
+   },
+   "assets": [
+    "data/corpus/english-visuals/ENLL-HL-2025-05-TZ3-P1-text2-p5.png",
+    "data/corpus/english-visuals/ENLL-HL-2025-05-TZ3-P1-text2-p6.png"
+   ]
+  },
+  {
+   "id": "ENLL-SL-2025-05-TZ3-P1-text2",
+   "stem_phrases": {
+    "virtuosic: displaying exceptional": false,
+    "G-force: gravitational": false,
+    "How and to what effect is language used in the text to encourage change": true,
+    "How do text and image work together to create a sense of interest": false
+   },
+   "assets": [
+    "data/corpus/english-visuals/ENLL-SL-2025-05-TZ3-P1-text2-p5.png",
+    "data/corpus/english-visuals/ENLL-SL-2025-05-TZ3-P1-text2-p6.png"
+   ]
+  },
+  {
+   "id": "ENLL-HL-2026-05-TZ1-P1-text2",
+   "stem_phrases": {
+    "virtuosic: displaying exceptional": false,
+    "G-force: gravitational": false,
+    "How and to what effect is language used in the text to encourage change": false,
+    "How do text and image work together to create a sense of interest": true
+   },
+   "assets": [
+    "data/corpus/english-visuals/ENLL-HL-2026-05-TZ1-P1-text2-p5.png",
+    "data/corpus/english-visuals/ENLL-HL-2026-05-TZ1-P1-text2-p6.png"
+   ]
+  },
+  {
+   "id": "ENLL-SL-2026-05-TZ1-P1-text2",
+   "stem_phrases": {
+    "virtuosic: displaying exceptional": false,
+    "G-force: gravitational": false,
+    "How and to what effect is language used in the text to encourage change": false,
+    "How do text and image work together to create a sense of interest": true
+   },
+   "assets": [
+    "data/corpus/english-visuals/ENLL-SL-2026-05-TZ1-P1-text2-p5.png",
+    "data/corpus/english-visuals/ENLL-SL-2026-05-TZ1-P1-text2-p6.png"
+   ]
+  },
+  {
+   "id": "ENLL-HL-2026-05-TZ3-P1-text2",
+   "stem_phrases": {
+    "virtuosic: displaying exceptional": true,
+    "G-force: gravitational": true,
+    "How and to what effect is language used in the text to encourage change": false,
+    "How do text and image work together to create a sense of interest": false
+   },
+   "assets": [
+    "data/corpus/english-visuals/ENLL-HL-2026-05-TZ3-P1-text2-p5.png",
+    "data/corpus/english-visuals/ENLL-HL-2026-05-TZ3-P1-text2-p6.png"
+   ]
+  },
+  {
+   "id": "ENLL-SL-2026-05-TZ3-P1-text2",
+   "stem_phrases": {
+    "virtuosic: displaying exceptional": true,
+    "G-force: gravitational": true,
+    "How and to what effect is language used in the text to encourage change": false,
+    "How do text and image work together to create a sense of interest": false
+   },
+   "assets": [
+    "data/corpus/english-visuals/ENLL-SL-2026-05-TZ3-P1-text2-p5.png",
+    "data/corpus/english-visuals/ENLL-SL-2026-05-TZ3-P1-text2-p6.png"
+   ]
+  },
+  {
+   "id": "PRED-RDA-ENGLL-HLSL-UNK-P1-T1",
+   "stem_phrases": {
+    "virtuosic: displaying exceptional": false,
+    "G-force: gravitational": false,
+    "How and to what effect is language used in the text to encourage change": false,
+    "How do text and image work together to create a sense of interest": false
+   },
+   "assets": [
+    "data/corpus/english-visuals/PRED-RDA-ENGLL-HLSL-UNK-P1-T1-p2.png",
+    "data/corpus/english-visuals/PRED-RDA-ENGLL-HLSL-UNK-P1-T1-p3.png",
+    "data/corpus/english-visuals/PRED-RDA-ENGLL-HLSL-UNK-P1-T1-p4.png"
+   ]
+  }
+ ],
+ "french34_count": 34,
+ "bbc_og_image": "https://ychef.files.bbci.co.uk/624x351/p0ft11dq.jpg"
+}

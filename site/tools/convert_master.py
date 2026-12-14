@@ -207,6 +207,22 @@ def convert_assets(rec):
                 continue
             if row is not None:
                 asset_stats["rh_failed_kept_remote"] += 1
+        # Explicit /img/ urls set by merger lanes (visual-fix phase 2):
+        # pass through verbatim — the renderer serves /img/... as-is and
+        # the lane derived from canonical_lane would 404 for subject-keyed
+        # R2 objects (biology/, chemistry/, physics/, maths/, ...).
+        if isinstance(u, str) and u.startswith("/img/"):
+            entry = {"kind": kind,
+                     "key": asset_key(lane, f or u),
+                     "ref": f or u,
+                     "url": u}
+            if a.get("for_part") not in (None, ""):
+                entry["for_part"] = a["for_part"]
+            if a.get("location"):
+                entry["location"] = a["location"]
+            asset_stats["explicit_img"] += 1
+            out.append(entry)
+            continue
         # English visual-text renders (english-visuals lane): R2-hosted at
         # /img/english/<basename>; key lane "english" matches the URL.
         if isinstance(f, str) and f.startswith("data/corpus/english-visuals/"):

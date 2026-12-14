@@ -1,0 +1,632 @@
+[
+ {
+  "id": "BIO-HL-2019-05-TZ1-P1A-Q22",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_payloads_corrupt_unrecoverable",
+  "textual_ref": true,
+  "mcq": true
+ },
+ {
+  "id": "BIO-SL-2019-05-TZ2-P1B-Q1bi",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": true,
+  "mcq": true
+ },
+ {
+  "id": "BIO-SL-2019-05-TZ1-P1B-Q2di",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": true
+ },
+ {
+  "id": "BIO-SL-2019-05-TZ1-P1B-Q2dii",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": true
+ },
+ {
+  "id": "BIO-SL-2019-05-TZ2-P2-Q5",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-HL-2019-05-TZ2-P2-Q7",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-HL-2019-05-TZ2-P2-Q18d",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-HL-2019-05-TZ2-P2-Q22b",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2019-05-TZ2-P2-Q6b-1239482",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2019-05-TZ2-P2-Q7a",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2019-11-TZ0-P2-Q6",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2019-11-TZ0-P2-Q2di",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": true,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2019-11-TZ0-P2-Q6b",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2020-11-TZ0-P1B-Q2b",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": true
+ },
+ {
+  "id": "BIO-SL-2020-11-TZ0-P2-Q5",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": true,
+  "mcq": false
+ },
+ {
+  "id": "BIO-HL-2020-11-TZ0-P2-Q6",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": true,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2020-11-TZ0-P2-Q5b-1240730",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2020-11-TZ0-P2-Q6a",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": true,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2021-05-TZ2-P2-Q5",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-HL-2021-05-TZ1-P2-Q6",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-HL-2021-05-TZ1-P2-Q5c",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2021-05-TZ2-P2-Q5c-1240093",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2021-05-TZ1-P2-Q6c",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2021-11-TZ0-P2-Q5",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-HL-2021-11-TZ0-P2-Q6",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-HL-2021-11-TZ0-P2-Q7",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-HL-2021-11-TZ0-P2-Q8",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2021-11-TZ0-P2-Q6a",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2021-11-TZ0-P2-Q6c-1240662",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2021-11-TZ0-P2-Q7b",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-HL-2021-11-TZ0-P2-Q8c",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-HL-2022-05-TZ2-P2-Q6",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2022-05-TZ2-P2-Q6",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-HL-2022-05-TZ2-P2-Q7",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2022-05-TZ1-P2-Q7",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": true,
+  "mcq": false
+ },
+ {
+  "id": "BIO-HL-2022-05-TZ1-P2-Q8",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": true,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2022-05-TZ2-P2-Q6b",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2022-05-TZ2-P2-Q6b-1240225",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2022-05-TZ2-P2-Q7a",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2022-05-TZ1-P2-Q7b",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2022-05-TZ1-P2-Q8a",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": true,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2023-05-TZ2-P2-Q2",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2023-05-TZ1-P2-Q18a",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-SL-2023-05-TZ2-P2-Q2b-2749191",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-HL-SPM-2023-TZ0-P2-Q9",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "BIO-HL-SPM-2023-TZ0-P2-Q9b",
+  "subject": "Biology",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-SL-2019-05-TZ1-P2-Q2",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-SL-2019-05-TZ1-P2-Q5",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-SL-2019-05-TZ2-P2-Q19c",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-HL-2019-05-TZ1-P2-Q1b",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-HL-2019-05-TZ1-P2-Q1cii",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-HL-2019-05-TZ1-P2-Q25a",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-HL-2019-05-TZ1-P2-Q2a",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-HL-2019-05-TZ1-P2-Q5a",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-SL-2019-05-TZ1-P2-Q5ci",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-SL-2019-05-TZ2-P2-Q6a",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-SL-2019-11-TZ0-P2-Q1",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-HL-2019-11-TZ0-P2-Q12bii",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-HL-2019-11-TZ0-P2-Q1a",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-HL-2021-05-TZ1-P2-Q7",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-HL-2021-05-TZ1-P2-Q7ai",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-HL-2022-05-TZ2-P2-Q2bii",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-HL-2022-05-TZ2-P2-Q3di",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-SL-2022-05-TZ1-P2-Q5biii",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-HL-2023-05-TZ2-P2-Q2",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-HL-2023-05-TZ1-P2-Q5",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-SL-2023-05-TZ2-P2-Q6",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-HL-2023-05-TZ2-P2-Q7",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-SL-EXM-TZ0-P2-Q4",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ },
+ {
+  "id": "CHEM-SL-EXM-TZ0-P2-Q5",
+  "subject": "Chemistry",
+  "category": "embedded-only:source-HTML-local",
+  "source_kind": "qb6-html",
+  "reason": "ref_code_exact_but_no_question_images",
+  "textual_ref": false,
+  "mcq": false
+ }
+]
