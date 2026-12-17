@@ -32,6 +32,7 @@
     --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",Times,serif;
     --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
     --reading:700px;
+    --head-h:96px;
   }
   html[data-theme="dark"]{
     color-scheme: dark;
@@ -343,6 +344,28 @@
   .statusline{font-style:italic;font-size:14.5px;color:var(--dim);margin-top:12px;min-height:1.4em}
   .statusline .got{color:var(--accent)}
 
+  /* practice split: context pinned left, questions scroll right */
+  .layout.practice-layout{grid-template-columns:minmax(0,1fr);gap:0}
+  .layout.practice-layout .margin,.layout.single .margin{display:none}
+  .practice-split{
+    display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,0.95fr);
+    align-items:start;column-gap:0;
+  }
+  .practice-context{
+    position:sticky;top:calc(var(--head-h, 96px) + 20px);
+    /* extra bottom allowance keeps the pane above the page bottom/footer so
+       it never slides under the sticky header at maximum scroll */
+    max-height:calc(100vh - var(--head-h, 96px) - 88px);overflow-y:auto;
+    padding-right:34px;border-right:1px solid var(--hair);
+    scrollbar-width:thin;scrollbar-color:var(--hair-2) transparent;
+  }
+  .practice-context::-webkit-scrollbar{width:6px}
+  .practice-context::-webkit-scrollbar-track{background:transparent}
+  .practice-context::-webkit-scrollbar-thumb{background:var(--hair-2);border-radius:3px}
+  .practice-questions{min-width:0;padding-left:34px}
+  .qpane-label{margin:0 0 18px}
+  .qpane-label + .part{margin-top:0}
+
   /* ---------- progress in prose ---------- */
   .progress-prose{font-size:19px;line-height:1.72;color:var(--ink-soft);max-width:41em}
   .progress-prose a{color:var(--accent);text-underline-offset:3px}
@@ -361,6 +384,14 @@
     .layout{grid-template-columns:minmax(0,var(--reading))}
     .margin{border-top:1px solid var(--hair);margin-top:8px}
     .margin .sticky{position:static}
+    .practice-split{display:block}
+    .practice-context{
+      position:static;max-height:none;overflow:visible;
+      padding-right:0;border-right:0;border-bottom:1px solid var(--hair);
+      padding-bottom:20px;margin-bottom:22px;
+    }
+    .practice-questions{padding-left:0}
+    .qpane-label{display:none}
   }
   @media (max-width:640px){
     body{font-size:16.5px}
@@ -666,8 +697,14 @@
   }
 
   @media print{
-    .runhead,.margin,.searchhint{display:none!important}
+    .runhead,.margin,.searchhint,.qpane-label{display:none!important}
     body{background:#fff}
+    .practice-split{display:block}
+    .practice-context{
+      position:static;max-height:none;overflow:visible;
+      padding:0;border:0;margin:0 0 18px;
+    }
+    .practice-questions{padding-left:0}
   }
 </style>
 </head>
@@ -1308,6 +1345,13 @@ function go(hash){
 const view = document.getElementById("view");
 const marginEl = document.getElementById("margin");
 const layoutEl = document.getElementById("layout");
+function syncHeadHeight(){
+  const rh = document.querySelector(".runhead");
+  if (!rh) return;
+  document.documentElement.style.setProperty("--head-h", Math.round(rh.getBoundingClientRect().height)+"px");
+}
+syncHeadHeight();
+window.addEventListener("resize", syncHeadHeight);
 
 function esc(s){
   return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1593,17 +1637,6 @@ function marginTopic(subject, topic){
     + '<p class="stat">'+st.attempted+' answered · '+st.secure+' right · '+st.missed+' wrong</p>'
     + '<p>'+esc(markerWord(st))+'</p></div>'
     + '</div>';
-}
-function marginPractice(q, subject){
-  let html = '<div class="sticky">'
-    + '<div class="mnote"><h3>'+esc(subject.name)+'</h3>'
-    + '<p class="stat">Topic '+esc(q.topic)+(q.level?(' · '+esc(q.level)):'')+'</p>'
-    + '<p class="stat">'+esc(q.prov)+'</p>'
-    + '<p class="stat">'+esc(paperLabel(q))+' · '+esc(qtypeOf(q))+'</p>'
-    + '<p class="stat">'+esc(diffLabel(diffOf(q)))+' · '+esc(aoShort(q))+'</p></div>';
-  if (QB.booklets[subject.id]) html += '<div class="mnote"><h3>Formula booklet</h3><p><a href="#/booklet/'+subject.id+'">Open →</a></p></div>';
-  html += '</div>';
-  return html;
 }
 function marginProgress(){
   const weak = weakestTopics(3);
@@ -2220,41 +2253,52 @@ function renderPractice(qid){
   for (const a of qAssets){
     const b = assetBucket(a);
     if (b === "scheme") schemeAssets.push(a);
-    else if (b === "stem") stemAssets.push(a);
+    else if (b === "stem"){ if (assetUrl(a, q)) stemAssets.push(a); }
     else { const k = b.slice(5); (partAssets[k] = partAssets[k] || []).push(a); }
   }
   const partLabelKeys = q.parts.map(pt=>normPartKey(pt[0]));
   for (const a of qAssets){
     const b = assetBucket(a);
-    if (b.indexOf("part:") === 0 && !partLabelKeys.includes(b.slice(5))) stemAssets.push(a);
+    if (b.indexOf("part:") === 0 && !partLabelKeys.includes(b.slice(5)) && assetUrl(a, q)) stemAssets.push(a);
   }
+  const hasStem = String(q.stem || "").trim().length > 0;
+  const hasContext = hasStem || stemAssets.length > 0;
+  const split = hasContext && q.parts.length > 0;
 
-  let html = '<div class="view-enter">'
-    + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">›</span> '
+  const crumbsHTML = '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">›</span> '
     + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">›</span> '
-    + '<button type="button" data-goto="topic" data-subject="'+subject.id+'" data-topic="'+esc(q.topic)+'">'+esc(q.topic)+'</button> <span aria-hidden="true">›</span> <span class="here">Practice</span></p>'
-    + '<div class="practice-head">'
+    + '<button type="button" data-goto="topic" data-subject="'+subject.id+'" data-topic="'+esc(q.topic)+'">'+esc(q.topic)+'</button> <span aria-hidden="true">›</span> <span class="here">Practice</span></p>';
+
+  const headHTML = '<div class="practice-head">'
     + '<p class="eyebrow">'+esc(q.prov)+'<span class="sep">·</span>'+esc(q.total)+' marks'+(q.level?('<span class="sep">·</span>'+esc(q.level)):'')+'<span class="sep">·</span>'+esc(paperLabel(q))+'<span class="sep">·</span>'+esc(qtypeOf(q))+'<span class="sep">·</span>'+esc(diffLabel(diffOf(q)))+'</p>'
     + '<p class="eyebrow" style="margin-top:-8px">'+esc(aoOf(q).join(" · "))+'</p>'
     + '<h2>'+esc(topic?topic.title:"")+'</h2>'
+    + '<span class="sr">'+esc(qtypeOf(q))+'</span>'
     + (QB.booklets[subject.id] ? '<p style="margin:2px 0 0"><button type="button" class="textbtn" data-goto="booklet" data-subject="'+subject.id+'">Formula booklet →</button></p>' : '')
-    + '</div>'
-    + '<article class="stem" aria-label="Question stem">';
+    + '</div>';
 
-  /* stem paragraphs (blank line = new paragraph); single line breaks stay as breaks.
-     Headings (`## `), bullet/numbered lists and pipe tables render as blocks. */
-  if (q.subject === "cs"){
-    const paras = q.stem.split("\n\n");
-    paras.forEach((p, pi)=>{
-      const text = renderRich(p, {cs: true});
-      const useDrop = pi===0 && /^[A-Za-zÀ-ÖØ-öø-ÿ“‘'"]/.test(p); /* never split a numeral like “25.0” */
-      html += '<p class="'+(useDrop?'dropcap':'')+'">'+text+'</p>';
-    });
-  } else {
-    html += renderStemHTML(q.stem, {});
+  let stemHTML = '';
+  if (hasStem || split){
+    stemHTML = '<article class="stem" aria-label="Question stem">';
+    /* stem paragraphs (blank line = new paragraph); single line breaks stay as breaks.
+       Headings (`## `), bullet/numbered lists and pipe tables render as blocks. */
+    if (hasStem){
+      if (q.subject === "cs"){
+        const paras = q.stem.split("\n\n");
+        paras.forEach((p, pi)=>{
+          const text = renderRich(p, {cs: true});
+          const useDrop = pi===0 && /^[A-Za-zÀ-ÖØ-öø-ÿ“‘'"]/.test(p); /* never split a numeral like “25.0” */
+          stemHTML += '<p class="'+(useDrop?'dropcap':'')+'">'+text+'</p>';
+        });
+      } else {
+        stemHTML += renderStemHTML(q.stem, {});
+      }
+    }
+    stemHTML += '</article>';
   }
-  html += '</article>' + figuresHTML(stemAssets, q);
+  const stemFiguresHTML = figuresHTML(stemAssets, q);
 
+  let partsHTML = '';
   q.parts.forEach((part, pi)=>{
     const label = part[0], marks = part[2], scheme = part[3];
     const partHTML = q.subject === "cs"
@@ -2267,28 +2311,28 @@ function renderPractice(qid){
       || q.stem.split("\n").some(isCodeLine)
       || isCodeLine(((q.parts[pi-1] || ["",""])[1] || "").split("\n")[0])
       || isCodeLine(((q.parts[pi+1] || ["",""])[1] || "").split("\n")[0]));
-    html += '<div class="part"><div class="plabel">'+esc(label)+'</div>'
+    partsHTML += '<div class="part"><div class="plabel">'+esc(label)+'</div>'
       + '<div>'+partHTML
       + (marks ? '<span class="pmarks" style="margin-left:0;display:inline-block;margin-top:4px">['+marks+' mark'+(marks>1?"s":"")+']</span><br>' : '')
       + figuresHTML(partAssets[normPartKey(label)] || [], q)
       + '<label class="pworklabel" for="work-'+pi+'"><span>Working</span><span class="savednote">'+(savedVal?'Saved <svg class="ux-ic" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="2.5 8.5 6 12 13.5 3.5"/></svg>':"")+'</span></label>'
       + '<textarea class="pwork'+(codeAns?" codeans":"")+'" id="work-'+pi+'" data-qid="'+q.id+'" data-part="'+pi+'" rows="3"'+(codeAns?' spellcheck="false" placeholder="Write your code…"':' placeholder="Answer for '+esc(label)+'"')+'>'+esc(savedVal)+'</textarea>';
     if (scheme.length){
-      html += '<button type="button" class="keybtn" data-key="'+pi+'" data-qid="'+q.id+'" aria-expanded="'+(!!revealed[pi])+'">'
+      partsHTML += '<button type="button" class="keybtn" data-key="'+pi+'" data-qid="'+q.id+'" aria-expanded="'+(!!revealed[pi])+'">'
         + (revealed[pi] ? "Hide markscheme ↑" : "View markscheme ↓") + '</button>';
     }
     if (revealed[pi]){
-      html += '<div class="answerkey"><h3>Markscheme · '+esc(label)+'</h3><ol>';
-      for (const point of scheme) html += '<li>'+renderRich(point, {cs: q.subject === "cs"})+'</li>';
-      html += '</ol>' + figuresHTML(schemeAssets, q) + '</div>';
+      partsHTML += '<div class="answerkey"><h3>Markscheme · '+esc(label)+'</h3><ol>';
+      for (const point of scheme) partsHTML += '<li>'+renderRich(point, {cs: q.subject === "cs"})+'</li>';
+      partsHTML += '</ol>' + figuresHTML(schemeAssets, q) + '</div>';
     }
-    html += '<div class="partmark" role="group" aria-label="Mark part '+esc(label)+'">'
+    partsHTML += '<div class="partmark" role="group" aria-label="Mark part '+esc(label)+'">'
       + '<button type="button" class="textbtn" data-selfmark="got" data-part="'+pi+'" data-qid="'+q.id+'" aria-pressed="'+(pm==="got")+'">Got it right<svg class="ux-ic" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="2.5 8.5 6 12 13.5 3.5"/></svg></button>'
       + '<button type="button" class="textbtn" data-selfmark="missed" data-part="'+pi+'" data-qid="'+q.id+'" aria-pressed="'+(pm==="missed")+'">Got it wrong<svg class="ux-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5"/></svg></button>'
       + '</div></div></div>';
   });
 
-  html += '<div class="selfmark" role="group" aria-label="Question">'
+  const tailHTML = '<div class="selfmark" role="group" aria-label="Question">'
     + '<button type="button" class="textbtn bmbtn" style="margin-left:0" data-bookmark="'+q.id+'" aria-pressed="'+bm+'">'+(bm?"★ Bookmarked":"☆ Bookmark")+'</button>'
     + '</div>'
     + '<p class="statusline" id="statusLine" aria-live="polite">'
@@ -2300,12 +2344,27 @@ function renderPractice(qid){
     + '<nav class="pagenav" aria-label="More questions in this topic">'
     + '<button type="button" data-goto="practice" data-qid="'+(prev?prev.id:"")+'" '+(prev?"":"disabled")+'>← Previous question</button>'
     + '<button type="button" class="next" data-goto="practice" data-qid="'+(next?next.id:"")+'" '+(next?"":"disabled")+'>Next question →</button>'
-    + '</nav>'
-    + '</div>';
+    + '</nav>';
+
+  let html = '<div class="view-enter">' + crumbsHTML;
+  if (split){
+    html += '<div class="practice-split">'
+      + '<section class="practice-context" aria-label="Question context">'
+      + headHTML + stemHTML + stemFiguresHTML
+      + '</section>'
+      + '<section class="practice-questions" aria-label="Questions">'
+      + '<p class="eyebrow qpane-label">Questions</p>'
+      + partsHTML + tailHTML
+      + '</section></div>';
+  } else {
+    html += headHTML + stemHTML + stemFiguresHTML + partsHTML + tailHTML;
+  }
+  html += '</div>';
 
   view.innerHTML = html;
-  marginEl.innerHTML = marginPractice(q, subject);
-  layoutEl.classList.remove("single");
+  marginEl.innerHTML = "";
+  layoutEl.classList.toggle("practice-layout", split);
+  layoutEl.classList.toggle("single", !split);
 }
 
 /* ---------- Screen 5: progress, in prose ---------- */
@@ -2859,6 +2918,7 @@ async function render(){
   const gen = ++renderGen;
   searchGen++; /* invalidate any in-flight search render */
   route = parseHash();
+  layoutEl.classList.remove("practice-layout");
   /* set-scoping: a saved subject filter outside Your set is stale on the
      home route (hasData is only known after the manifest loads, so this
      cannot run at parse time) — clear it so Contents lands on the set view */

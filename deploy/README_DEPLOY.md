@@ -427,3 +427,23 @@ https://bba74504.ib-questionbook.pages.dev; live exams.sidevv.xyz verified
 with cache-buster (bm__bm-2024__2.json 46 long stems, 0 without `\n\n`).
 Docs/evidence: `pipeline/format-fix/{README,SUMMARY,APPLY_LOG}.md`,
 `screenshots` under `/private/var/.../opencode/shot_*2.png`.
+
+## Run log 36 — 2026-12-17 practice split layout (context left, questions right)
+
+Practice screen now removes the right marginal metadata (`marginPractice()`
+deleted; `marginEl` empty on practice) and uses a subject-agnostic two-pane
+split (`docs/PRACTICE_SPLIT_LAYOUT.md`): left `.practice-context` holds
+practice-head + stem/case study/text/diagram + stem figures and is sticky with
+its own internal scroll (`100vh - head-h - 88px`, hairline divider; `--head-h`
+synced from `.runhead` height); right `.practice-questions` scrolls with the
+page and holds a `Questions` eyebrow, all parts/working/markschemes/self-mark
+controls, bookmark/status/nav. Split condition = `(stem non-empty || visible
+stem figures) && parts.length > 0` for all subjects; no-context (RevisionHub
+parts-only) and parts-less records keep a single reading column
+(`.layout.single`, margin hidden). `render()` clears `practice-layout` on
+navigation. Responsive <=1000px stacks context above questions (static,
+underline divider; label hidden); print resets to static flow. Validated:
+inline script syntax OK; `headless_check.js` RESULT OK; DOM/CDP harness 52/52
+PASS (BM case study sticky/internal scroll, Maths diagram split, English-A,
+History, ECON no-stem fallback, widths 1280/1000/900/390 no overflow,
+navigation cleanup); screenshots `/var/folders/.../qb-practice-split-shots/`.
