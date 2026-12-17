@@ -172,10 +172,17 @@ def pdf_pages_lines(path):
             open(txtp, "w").write(raw)
     return [(i + 1, pg.splitlines()) for i, pg in enumerate(raw.split("\f"))]
 
-NOISE = [re.compile(r"^\s*–\s*\d+\s*–\s*$"), re.compile(r"^\s*\d{4}\s*[–-]\s*\d{4}[A-Z]?\s*$"),
+NOISE = [re.compile(r"^\s*[–-]\s*\d+\s*[–-](?:\s+[MN]\d{2}/.*)?\s*$"),
+         re.compile(r"^\s*\d{4}\s*[–-]\s*\d{4}[A-Z]?\s*$"),
          re.compile(r"^\s*Turn over\s*$"), re.compile(r"^\s*© International"),
          re.compile(r"^\s*\(This question continues"), re.compile(r"^\s*\(Question \d+ continued"),
-         re.compile(r"^\s*\d+ pages\s+©"), re.compile(r"^\s*20\w{2}-\d{4}\s*$")]
+         re.compile(r"^\s*\d+ pages\s+©"), re.compile(r"^\s*20\w{2}-\d{4}\s*$"),
+         re.compile(r"^\s*Blank page\s*$", re.I),
+         re.compile(r"^\s*Please do not write on this page\.?\s*$", re.I),
+         re.compile(r"^\s*Answers written on this page(?:\s+will not be marked\.?)?\s*$", re.I),
+         re.compile(r"^\s*will not be marked\.?\s*$", re.I),
+         re.compile(r"^\s*\d{2}[A-Z]{2}\d{2}\s*$"),
+         re.compile(r"^\s*www\.brilliantlearning\.in\s*$", re.I)]
 FOOTER = re.compile(r"^\s*(Disclaimer:|References:|All other texts, graphics|Content used in IB assessments)")
 
 def clean(s):
@@ -222,7 +229,7 @@ def diagram_kind(t):
 
 def mkpart(label, text, page=None):
     text = join(text)
-    text = re.sub(r"\b\d{2}[A-Z]{1,2}\d{2}\b|\b\d{4}\s*[–-]\s*\d{4}[A-Z]?\b", " ", text)
+    text = re.sub(r"\b\d{2}[A-Z]{2}\d{2}\b|\b\d{4}\s*[–-]\s*\d{4}[A-Z]?\b", " ", text)
     text = st.clean_structured(text)
     m0 = re.search(r"\[\d{1,2}\]", text)
     if m0: text = text[:m0.end()]
@@ -304,17 +311,65 @@ def seg_p2(flat):
                    "pages": sorted({p for p, _ in block}), "stem_pages": sorted({p for p, _ in stem_lines})})
     return qs
 
+def _clean_tail(txt):
+    """Clean interstitial context after a subpart's [marks] token; drop answer dots and blank axes."""
+    txt = re.sub(r"\b\d{2}[A-Z]{2}\d{2}\b|\b\d{4}\s*[–-]\s*\d{4}[A-Z]?\b", " ", txt)
+    txt = re.sub(r"[\ufffd.…_·•]{3,}", " ", txt)
+    txt = st.clean_structured(txt).strip()
+    lines = [l for l in txt.splitlines() if re.sub(r"[\s….\-–—]+", "", l)]
+    txt = "\n".join(lines).strip()
+    if txt and re.fullmatch(r"[\d\s.,%-]+", txt):
+        return ""
+    return txt
+
 def seg_p3(flat):
     qs = []
     for m, i, end in spans(flat, re.compile(r"^\s*(\d)\.\s+(?:\(a\)|[A-Z“\"'])")):
         block = [(flat[i][0], re.sub(r"^\s*\d+\.\s+", "", flat[i][1]))] + list(flat[i+1:end])
         aidx = next((j for j, (pg, l) in enumerate(block) if re.match(r"^\s*\(a\)\s*", l)), None)
         if aidx is None: continue
-        intro = join([l for _, l in block[:aidx]])
-        intro = re.sub(r"^\d\.\s+", "", intro)
-        parts, _ = split_parts(block[aidx:], letters="ab")
-        qs.append({"q_no": m.group(1), "stem_text": intro[:4000], "parts": parts,
-                   "pages": sorted({p for p, _ in block}), "stem_pages": sorted({p for p, _ in block[:aidx]})})
+        intro = st.clean_structured(join([l for _, l in block[:aidx]])).strip()
+        stem_chunks = [intro] if intro else []
+        ab_idx = []
+        for j, (pg, l) in enumerate(block[aidx:]):
+            pm = re.match(r"^\s*\(([ab])\)\s*(?:\((" + ROMAN + r")\))?\s*(.*)$", l)
+            if pm: ab_idx.append((pm, j))
+        parts = []
+        for k, (pm, j) in enumerate(ab_idx):
+            pend = ab_idx[k+1][1] if k+1 < len(ab_idx) else len(block[aidx:])
+            seg = block[aidx:][j:pend]
+            letter = pm.group(1); sub = pm.group(2); rest = pm.group(4) or ""
+            first = [(seg[0][0], f"({sub}) " + rest if sub else rest)] + seg[1:]
+            r_idx = []
+            for rj, (rpg, rl) in enumerate(first):
+                rm = re.match(r"^\s*\(" + ROMAN + r"\)\s*(.*)$", rl)
+                if rm: r_idx.append((rm, rj))
+            if not r_idx:
+                raw = join([l for _, l in first])
+                m0 = re.search(r"\[\d{1,2}\]", raw)
+                if m0:
+                    tail = _clean_tail(raw[m0.end():])
+                    if tail: stem_chunks.append(tail)
+                parts.append(mkpart(letter, [l for _, l in first], seg[0][0]))
+            else:
+                pre = first[:r_idx[0][1]]
+                pre_txt = _clean_tail(join([l for _, l in pre])) if pre else ""
+                if pre_txt: stem_chunks.append(pre_txt)
+                for rk, (rm, rj) in enumerate(r_idx):
+                    rend = r_idx[rk+1][1] if rk+1 < len(r_idx) else len(first)
+                    lines_sub = [rm.group(2)] + [l for _, l in first[rj+1:rend]]
+                    raw = join(lines_sub)
+                    m0 = re.search(r"\[\d{1,2}\]", raw)
+                    if m0:
+                        tail = _clean_tail(raw[m0.end():])
+                        if tail: stem_chunks.append(tail)
+                    parts.append(mkpart(f"{letter}({rm.group(1)})", lines_sub, first[rj][0]))
+        stem = st.clean_structured("\n\n".join(c for c in stem_chunks if c)).strip()
+        stem = st.clean_structured(re.sub(r"\b\d{2}[A-Z]{2}\d{2}\b", " ", stem)).strip()
+        q_pages = sorted({p for p, l in block if l.strip()})
+        s_pages = sorted({p for p, l in block[:aidx] if l.strip()})
+        qs.append({"q_no": m.group(1), "stem_text": stem, "parts": parts,
+                   "pages": q_pages, "stem_pages": s_pages})
     return qs
 
 SEG = {"1": seg_p1, "2": seg_p2, "3": seg_p3}
@@ -346,6 +401,15 @@ HL_KW = re.compile(
 # ms_parse.S/P caps (10/8) missed them (51 parts, F2). Widen locally.
 ms_parse.S = re.compile(r"^\s{0,30}\(([ivx]+)\)\s+")
 ms_parse.P = re.compile(r"^\s{0,30}\(([a-h])\)\s*(?:\(([ivx]+)\))?\s*")
+ms_parse.PAGE = re.compile(r"^\s*(?:[–-]\s*\d+\s*[–-](?:\s+[MN]\d{2}/.*)?|\d{4}\s*[–-]\s*\d{4}[A-Z]?\s*$|\d{2}[A-Z]{2}\d{2}\s*$|Turn over\s*$)")
+ms_parse.NOISE = re.compile(
+    r"^\s*(?:© International|Disclaimer:|References:|All other texts|"
+    r"This markscheme is the property|candidate may be penalized|"
+    r"OFR|own-figure rule|question-specific markscheme|Blank page\s*$|"
+    r"Please do not write on this page|Answers written on this page|"
+    r"will not be marked|www\.brilliantlearning\.in|[–-]\s*\d+\s*[–-])",
+    re.I,
+)
 CALC = re.compile(r"\b(calculate|compute|determine the (?:value|amount)|find the (?:value|amount))\b", re.I)
 
 def ao_guess(part):
@@ -384,27 +448,50 @@ def hl_ext(part, codes, course):
     return bool(set(codes) & HL_CODES) or bool(HL_KW.search(t))
 
 def render_assets(pdf_path, q, files_out, stem_pages_hint):
-    """Render given-data pages (embedded-image extraction tried implicitly via page render)."""
+    """Render all referenced exhibit pages across stem + parts (skipping cover/blank pages)."""
+    blob = (q.get("stem_text") or "") + "\n" + "\n".join(p.get("text", "") for p in q["parts"])
+    refs = list(dict.fromkeys(re.findall(r"\b((?:Figure|Table|Graph|Chart)\s*\d+)\b", blob, re.I)))
     given = [p for p in q["parts"] if p.get("diagram") == "given_data"] or \
             ([q["parts"][0]] if q["parts"] and re.search(r"\b(Figure|Table)\s*\d", q.get("stem_text", "")) else [])
     stem_has = bool(re.search(r"\b(Figure|Table)\s*\d", q.get("stem_text", "")))
-    if not given and not stem_has: return
-    pages = []
-    for p in ([q.get("page")] + q.get("stem_pages", []) if stem_has else []):  # prefer stem pages
-        if p and p not in pages: pages.append(p)
-    if not pages:
-        for p in q.get("pages", []):
-            if p not in pages: pages.append(p)
-    pages = pages[:4]
+    if not given and not stem_has and not refs: return
     try:
         import fitz
         doc = fitz.open(pdf_path)
     except Exception:
         return
+
+    def is_skip_page(pg):
+        if not pg or pg <= 2 or pg - 1 >= len(doc): return True
+        txt = doc[pg - 1].get_text("text") or ""
+        return bool(re.search(r"Blank page|Please do not write on this page|Answers written on this page|Instructions to candidates", txt, re.I))
+
+    exhibit_pages = []
+    q_pages = [pg for pg in (q.get("pages") or []) if not is_skip_page(pg)]
+    if refs:
+        for pg in q_pages:
+            txt = doc[pg - 1].get_text("text") or ""
+            if any(re.search(rf"(?:^\s*{re.escape(rf)}\b|\b{re.escape(rf)}\s+(?:shows|illustrates|presents|provides|gives|compares|contains))", txt, re.M | re.I) for rf in refs):
+                if pg not in exhibit_pages: exhibit_pages.append(pg)
+
+    pages = []
+    is_p2 = bool(q.get("case_title")) or re.search(r"\bText\s+[A-Z]\b", q.get("stem_text", ""))
+    if is_p2 or not exhibit_pages:
+        for p in ([q.get("page")] + (q.get("stem_pages") or []) if stem_has or is_p2 else []):
+            if p and not is_skip_page(p) and p not in pages: pages.append(p)
+    for p in exhibit_pages:
+        if p not in pages: pages.append(p)
+    if not pages:
+        for p in q_pages:
+            if p not in pages: pages.append(p)
+    pages = pages[:10]
+
     base = os.path.splitext(os.path.basename(pdf_path))[0]
     for pg in pages:
         if pg - 1 >= len(doc): continue
-        kind = "table" if re.search(r"\bTable\s*\d", q.get("stem_text", "")) else "diagram"
+        pg_txt = doc[pg - 1].get_text("text") or ""
+        kind = "table" if re.search(r"\bTable\s*\d", pg_txt) and not re.search(r"\bFigure\s*\d", pg_txt) else (
+               "table" if re.search(r"\bTable\s*\d", q.get("stem_text", "")) and not re.search(r"\bFigure\s*\d", pg_txt) else "diagram")
         out = os.path.join(ASSETDIR, f"{base}_q{q['q_no']}_p{pg}.png")
         if not os.path.exists(out):
             pix = doc[pg - 1].get_pixmap(dpi=130); pix.save(out)

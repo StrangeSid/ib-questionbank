@@ -32,22 +32,27 @@ MANIFEST = os.path.join(ROOT, "data", "mapping", "eco-bm-psych", "papers.json")
 OUT = os.path.join(HERE, "segments.json")
 
 NOISE = [
-    re.compile(r"^\s*–\s*\d+\s*–\s*$"),
+    re.compile(r"^\s*[–-]\s*\d{1,3}\s*[–-](?:\s+\d{4}\s*[–-]\s*\d{4}[A-Z]?)?\s*$"),
     re.compile(r"^\s*\d{4}\s*[–-]\s*\d{4}[A-Z]?\s*$"),
+    re.compile(r"^\s*\d{2}[A-Z]{1,2}\d{2}\s*$"),
+    re.compile(r"^\s*www\.brilliantlearning\.in\s*$", re.I),
     re.compile(r"^\s*Turn over\s*$"),
-    re.compile(r"^\s*\(This question continues on the following page\)\s*$"),
+    re.compile(r"^\s*\(This question continues on (?:the following page|page \d+)\)\s*$"),
     re.compile(r"^\s*\(Question \d+ continued\)\s*$"),
-    re.compile(r"^\s*\d+ pages\s+© International Baccalaureate Organization \d{4}\s*$"),
-    re.compile(r"^\s*© International Baccalaureate Organization \d{4}\s*$"),
+    re.compile(r"^\s*Please do not write on this page\.\s*$"),
+    re.compile(r"^\s*Answers written on this page\s*$"),
+    re.compile(r"^\s*will not be marked\.\s*$"),
+    re.compile(r"^\s*(?:\d+\s+pages\s+)?©\s*International Baccalaureate Organization\b"),
     re.compile(r"^\s*Disclaimer:"),
     re.compile(r"^\s*References:"),
 ]
 FOOTER_START = re.compile(r"^\s*(Disclaimer:|References:|All other texts, graphics|Content used in IB assessments)")
+INLINE_WM_RE = re.compile(r"\s*www\.brilliantlearning\.in\b", re.I)
 
 
 def clean_line(s):
     import unicodedata
-    s = s.replace("\t", "    ").replace("\u00a0", " ")
+    s = s.replace("\t", "    ").replace("\u00a0", " ").replace("\u2009", " ")
     out = []
     for ch in s:
         if ch in "\ufffd\u0000":
@@ -56,19 +61,79 @@ def clean_line(s):
             continue
         out.append(ch)
     s = "".join(out)
-    # strip leftover page-code / bullet runs
+    s = INLINE_WM_RE.sub("", s)
+    # strip leftover page-code / footer runs
     s = re.sub(r"\s*\d{4}[E]?\d{2}\s*[–-]\s*\d+[A-Z]?\s*[–-]\s*\d{4}[A-Z]?\s*$", "", s)
+    s = re.sub(r"\s*[–-]\s*\d{1,3}\s*[–-]\s*\d{4}\s*[–-]\s*\d{4}[A-Z]?\s*$", "", s)
+    s = re.sub(r"\s+\d{2}[A-Z]{1,2}\d{2}\s*$", "", s)
     return s.rstrip()
 
 
 def load(path):
-    lines = [clean_line(l) for l in open(path, encoding="utf-8", errors="replace")]
+    raw = open(path, encoding="utf-8", errors="replace").read().replace("\f", "\n")
     out = []
-    for l in lines:
+    for raw_l in raw.splitlines():
+        l = clean_line(raw_l)
         if any(p.match(l) for p in NOISE):
             continue
         out.append(l)
     return out
+
+
+def _prep_stimulus_lines(lines, keep_linenos=False):
+    """Normalise IB bullets (y / ¾) and optional margin line numbers ([5], [10], ...)."""
+    out = []
+    for l in lines:
+        if keep_linenos:
+            mb = re.match(r"^\s*(\d{1,3})\s{2,}(?:y|¾)\s+(\S.*)$", l)
+            if mb and 5 <= int(mb.group(1)) <= 200 and int(mb.group(1)) % 5 == 0:
+                out.append(f"- [{mb.group(1)}] {mb.group(2)}")
+                continue
+            ml = re.match(r"^\s*(\d{1,3})\s{2,}(\S.*)$", l)
+            if ml and 5 <= int(ml.group(1)) <= 200 and int(ml.group(1)) % 5 == 0:
+                out.append(f"[{ml.group(1)}] {ml.group(2)}")
+                continue
+        my = re.match(r"^\s*(?:y|¾)\s+(\S.*)$", l)
+        if my:
+            out.append(f"- {my.group(1)}")
+            continue
+        out.append(l)
+    return out
+
+
+def _split_at_marks(seg_lines):
+    """Split a part's lines at the last [n] marks token into (prompt_lines, after_lines)."""
+    mk_idx = None
+    for idx, l in enumerate(seg_lines):
+        if re.search(r"\[\d{1,2}(?:\s*marks?)?\]", l):
+            mk_idx = idx
+    if mk_idx is None:
+        return seg_lines, []
+    # keep any line up to mk_idx; if text follows [n] on the same line, split it
+    head = list(seg_lines[:mk_idx])
+    tail = list(seg_lines[mk_idx + 1:])
+    m = re.search(r"\[\d{1,2}(?:\s*marks?)?\]", seg_lines[mk_idx])
+    head.append(seg_lines[mk_idx][:m.end()])
+    rest = seg_lines[mk_idx][m.end():].strip()
+    if rest:
+        tail.insert(0, rest)
+    return head, tail
+
+
+def _clean_interstitial(lines):
+    """Filter answer-box stubs / blank axis noise from interstitial lines."""
+    cleaned = []
+    for l in lines:
+        if FOOTER_START.search(l):
+            break
+        s = l.strip()
+        if not s:
+            cleaned.append(l)
+            continue
+        if re.match(r"^(?:Total:|Net present value \(NPV\):|\$)\s*$", s):
+            continue
+        cleaned.append(l)
+    return cleaned
 
 
 def find_mark(text):
@@ -209,6 +274,10 @@ def eco_p2(lines):
             mm = re.match(r"^\s*\(([a-h])\)\s*(?:\(([ivx]+)\))?\s*(.*)$", l)
             if mm:
                 pmarks.append((mm, j))
+        stem_lines = [re.sub(r"^\s*\d\.\s+", "", block[0])] + (
+            block[1:pmarks[0][1]] if pmarks else block[1:2]
+        )
+        stem_text = join_lines(_prep_stimulus_lines(stem_lines, keep_linenos=False))
         parts = []
         for k, (mm, j) in enumerate(pmarks):
             endj = pmarks[k + 1][1] if k + 1 < len(pmarks) else len(block)
@@ -225,9 +294,21 @@ def eco_p2(lines):
                     parts.append(mkpart(f"{letter}({chunks[z]})", chunks[z + 1]))
             else:
                 parts.append(mkpart(first_label, text))
-        qs.append({"q_no": m.group(1), "stem_text": "Read the extracts and answer the questions that follow.",
+        qs.append({"q_no": m.group(1), "stem_text": stem_text,
                    "case_title": title, "parts": parts, "section": None})
     return qs
+
+
+def _is_lorenz_grid(prompt_lines, tail_lines):
+    """Detect blank student-drawn Lorenz curve grid lines after [marks]."""
+    ptxt = " ".join(prompt_lines).lower()
+    if "lorenz curve" not in ptxt or not any(w in ptxt for w in ("construct", "sketch", "draw")):
+        return False
+    nonempty = [l.strip() for l in tail_lines if l.strip()]
+    return all(
+        re.match(r"^(?:Figure\s+\d+|Cumulative\s+%\s+of\s+(?:income|households)|[\d\s]+)$", l, re.I)
+        for l in nonempty
+    )
 
 
 def eco_p3(lines):
@@ -244,7 +325,7 @@ def eco_p3(lines):
                 break
         if aidx is None:
             continue
-        intro = join_lines([re.sub(r"^\s*\d\.\s+", "", block[0])] + block[1:aidx])[:600]
+        stem_lines = [re.sub(r"^\s*\d\.\s+", "", block[0])] + block[1:aidx]
         parts = []
         bstart = None
         for j in range(aidx, len(block)):
@@ -266,12 +347,18 @@ def eco_p3(lines):
             first = mm.group(2)
             if j == aidx:
                 first = re.sub(r"^\s*\(a\)\s*", "", first)
-            txt = join_lines([first] + block[j + 1:endj])
-            parts.append(mkpart(f"a({mm.group(1)})", txt))
+            seg_lines = [first] + block[j + 1:endj]
+            head, tail = _split_at_marks(seg_lines)
+            parts.append(mkpart(f"a({mm.group(1)})", join_lines(head)))
+            tail = _clean_interstitial(tail)
+            if any(l.strip() for l in tail) and not _is_lorenz_grid(head, tail):
+                stem_lines.extend([""] + tail)
         if bstart is not None:
-            txt = join_lines([re.sub(r"^\s*\(b\)\s*", "", block[bstart])] + block[bstart + 1:])
-            parts.append(mkpart("b", txt))
-        qs.append({"q_no": m.group(1), "stem_text": intro, "parts": parts, "section": None})
+            b_seg = [re.sub(r"^\s*\(b\)\s*", "", block[bstart])] + block[bstart + 1:]
+            head, _ = _split_at_marks(b_seg)
+            parts.append(mkpart("b", join_lines(head)))
+        stem_text = join_lines(_prep_stimulus_lines(stem_lines, keep_linenos=False))
+        qs.append({"q_no": m.group(1), "stem_text": stem_text, "parts": parts, "section": None})
     return qs
 
 
@@ -287,16 +374,42 @@ def bm_p1(lines):
     sec_b = next((i for i, l in enumerate(lines) if re.match(r"^\s*Section B\s*$", l)), None)
     if sec_a is None:
         return []
+
+    case_lines = []
+    inserted_title_gap = False
+    for l in lines[:sec_a]:
+        if FOOTER_START.search(l):
+            break
+        case_lines.append(l)
+        if not inserted_title_gap and title and l.strip() == title:
+            case_lines.append("")
+            inserted_title_gap = True
+    case_study = join_lines(_prep_stimulus_lines(case_lines, keep_linenos=True))
+
     qs = []
 
     def parse_slice(sl, section):
         spans = slice_by_markers(sl, re.compile(r"^\s*(\d)\.\s+(.+)$"), stop_re=FOOTER_START)
         for m, i, end in spans:
-            txt = join_lines([re.sub(r"^\s*\d\.\s+", "", sl[i])] + sl[i + 1:end])
-            p = mkpart("", txt)
-            qs.append({"q_no": m.group(1), "stem_text": p["text"], "parts": [],
-                       "section": section, "marks": p["marks"], "case_title": title,
-                       "command_term": p["command_term"]})
+            q_no = m.group(1)
+            q_lines = [re.sub(r"^\s*\d\.\s+", "", sl[i])] + sl[i + 1:end]
+            sub_hits = []
+            for z, ql in enumerate(q_lines):
+                sm = re.match(r"^\s*\(([a-h])\)\s*(.*)$", ql)
+                if sm:
+                    sub_hits.append((sm, z))
+            if sub_hits:
+                q_parts = []
+                for k, (sm, z) in enumerate(sub_hits):
+                    endz = sub_hits[k + 1][1] if k + 1 < len(sub_hits) else len(q_lines)
+                    ptxt = join_lines([sm.group(2)] + q_lines[z + 1:endz])
+                    q_parts.append(mkpart(sm.group(1), ptxt))
+            else:
+                q_parts = [mkpart(str(q_no), join_lines(q_lines))]
+            total_m = sum(p["marks"] or 0 for p in q_parts) or None
+            qs.append({"q_no": q_no, "stem_text": case_study, "parts": q_parts,
+                       "section": section, "marks": total_m, "case_title": title,
+                       "command_term": q_parts[0]["command_term"] if q_parts else None})
 
     parse_slice(lines[sec_a:sec_b] if sec_b else lines[sec_a:], "A")
     if sec_b:
@@ -305,20 +418,24 @@ def bm_p1(lines):
 
 
 def _split_subparts(letter, part_lines):
-    """Split a part block on line-start (i)/(ii)/... markers; return parts."""
+    """Split a part block on line-start (i)/(ii)/... markers; return (parts, tail_lines)."""
     subs = []
     for j, l in enumerate(part_lines):
         mm = re.match(r"^\s*\((i|ii|iii|iv|v|vi)\)\s*(.*)$", l)
         if mm:
             subs.append((mm, j))
     if not subs:
-        return None
+        return None, []
     parts = []
+    tail_after = []
     for k, (mm, j) in enumerate(subs):
         endj = subs[k + 1][1] if k + 1 < len(subs) else len(part_lines)
-        parts.append(mkpart(f"{letter}({mm.group(1)})",
-                            join_lines([mm.group(2)] + part_lines[j + 1:endj])))
-    return parts
+        seg = [mm.group(2)] + part_lines[j + 1:endj]
+        head, tail = _split_at_marks(seg)
+        parts.append(mkpart(f"{letter}({mm.group(1)})", join_lines(head)))
+        if k + 1 == len(subs):
+            tail_after = tail
+    return parts, tail_after
 
 
 def bm_p2(lines):
@@ -352,28 +469,36 @@ def bm_p2(lines):
         for k, (m, j) in enumerate(spans):
             end = spans[k + 1][1] if k + 1 < len(spans) else len(sl)
             qno = m.group(1)
-            title = (m.group(2) if m.lastindex and m.lastindex >= 2 else "").strip()
-            if not title:
-                for z in range(j + 1, end):
-                    if sl[z].strip():
-                        title = sl[z].strip()
-                        break
+            inline_title = (m.group(2) if m.lastindex and m.lastindex >= 2 else "").strip()
             block = sl[j + 1:end]
+            for bi, bl in enumerate(block):
+                if FOOTER_START.search(bl):
+                    block = block[:bi]
+                    break
             pmarks = []
             for z, l in enumerate(block):
                 mm = re.match(r"^\s*\(([a-h])\)\s*(.*)$", l)
                 if mm:
                     pmarks.append((mm, z))
+            stem_lines = ([inline_title] if inline_title else []) + (
+                block[:pmarks[0][1]] if pmarks else block
+            )
             parts = []
             for kk, (mm, z) in enumerate(pmarks):
                 endj = pmarks[kk + 1][1] if kk + 1 < len(pmarks) else len(block)
                 plines = [mm.group(2)] + block[z + 1:endj]
-                subs = _split_subparts(mm.group(1), plines)
+                subs, tail_sub = _split_subparts(mm.group(1), plines)
                 if subs:
                     parts.extend(subs)
+                    tail_clean = _clean_interstitial(tail_sub)
                 else:
-                    parts.append(mkpart(mm.group(1), join_lines(plines)))
-            qs.append({"q_no": qno, "stem_text": title, "parts": parts, "section": section})
+                    head, tail = _split_at_marks(plines)
+                    parts.append(mkpart(mm.group(1), join_lines(head)))
+                    tail_clean = _clean_interstitial(tail)
+                if kk + 1 < len(pmarks) and any(l.strip() for l in tail_clean):
+                    stem_lines.extend([""] + tail_clean)
+            stem_text = join_lines(_prep_stimulus_lines(stem_lines, keep_linenos=False))
+            qs.append({"q_no": qno, "stem_text": stem_text, "parts": parts, "section": section})
 
     parse_slice(lines[sec_a:sec_b] if sec_b else lines[sec_a:], "A", 1)
     if sec_b:
@@ -392,13 +517,16 @@ def bm_p3(lines):
             title = mm.group(1).strip()
             break
     spans = slice_by_markers(lines, re.compile(r"^\s*(\d)\.\s+(.+)$"), stop_re=FOOTER_START)
+    if not spans:
+        return []
+    stem_text = join_lines(_prep_stimulus_lines(lines[:spans[0][1]], keep_linenos=False))
     parts = []
     for m, i, end in spans:
-        txt = join_lines([re.sub(r"^\s*\d\.\s+", "", lines[i])] + lines[i + 1:end])
+        txt = join_lines(_prep_stimulus_lines([re.sub(r"^\s*\d\.\s+", "", lines[i])] + lines[i + 1:end]))
         parts.append(mkpart(m.group(1), txt))
     if not parts:
         return []
-    return [{"q_no": "1", "stem_text": title, "parts": parts, "section": None}]
+    return [{"q_no": "1", "stem_text": stem_text, "case_title": title, "parts": parts, "section": None}]
 
 
 # --------------------------------------------------------------- Psychology
@@ -453,6 +581,14 @@ def psych_p2(lines):
 
 def psych_p3(lines):
     spans = slice_by_markers(lines, re.compile(r"^\s*(\d)\.\s+(.+)$"), stop_re=FOOTER_START)
+    if not spans:
+        return []
+    stim_lines = []
+    for l in lines[:spans[0][1]]:
+        if re.match(r"^\s*Answer all of the following", l):
+            break
+        stim_lines.append(l)
+    stimulus = join_lines(_prep_stimulus_lines(stim_lines, keep_linenos=True))
     qs = []
     for m, i, end in spans:
         block = lines[i:end]
@@ -469,7 +605,8 @@ def psych_p3(lines):
         if not pmarks:
             txt = join_lines([re.sub(r"^\s*\d\.\s+", "", block[0])] + block[1:])
             p = mkpart("", txt)
-            qs.append({"q_no": m.group(1), "stem_text": p["text"], "parts": [], "section": None,
+            stem = (stimulus + "\n\n" + p["text"]).strip() if stimulus else p["text"]
+            qs.append({"q_no": m.group(1), "stem_text": stem, "parts": [], "section": None,
                        "marks": p["marks"], "command_term": p["command_term"]})
             continue
         parts = []
@@ -477,7 +614,7 @@ def psych_p3(lines):
             endj = pmarks[k + 1][1] if k + 1 < len(pmarks) else len(block)
             txt = join_lines([mm.group(2)] + block[j + 1:endj])
             parts.append(mkpart(mm.group(1), txt))
-        qs.append({"q_no": m.group(1), "stem_text": "", "parts": parts, "section": None})
+        qs.append({"q_no": m.group(1), "stem_text": stimulus, "parts": parts, "section": None})
     return qs
 
 

@@ -13,9 +13,10 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import sys
 from collections import Counter, defaultdict
+
+import pymupdf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -76,10 +77,37 @@ def sha(path):
     return h.hexdigest()
 
 
-# --------------------------------------------------------------- spec parsing
+SPEC_NOISE_RE = re.compile(
+    r"^\s*(?:[–-]\s*\d{1,3}\s*[–-]|0000\s*[–-]\s*\d{4}|Turn over)\s*$"
+)
+
+
+def _prep_spec_lines(lines):
+    out = []
+    for l in lines:
+        if SPEC_NOISE_RE.match(l):
+            continue
+        my = re.match(r"^\s*(?:y|¾)\s+(\S.*)$", l)
+        if my:
+            out.append(f"- {my.group(1)}")
+        else:
+            out.append(l)
+    return out
+
+
+def _clean_spec_q(lines):
+    txt = st.join_structured_lines(_prep_spec_lines(lines))
+    mk = re.search(r"\[(\d{1,2})\]", txt)
+    marks = int(mk.group(1)) if mk else None
+    if mk:
+        # Remove only the [n] token so study text below [15] (e.g. P2 Q5) is kept.
+        txt = st.clean_structured(txt[:mk.start()] + txt[mk.end():]).strip()
+    return txt, marks
+
+
 def parse_specimen(text):
     """Split the combined 2027 specimen PDF into paper chunks."""
-    parts = re.split(r"\nPaper ([123])\n", text)
+    parts = re.split(r"(?:^|\n)Paper ([123])\n", text)
     chunks = {}
     for i in range(1, len(parts), 2):
         no = parts[i]
@@ -89,18 +117,50 @@ def parse_specimen(text):
         chunks[no] = qp
     out = []
     for paper, body in chunks.items():
-        lines = body.splitlines()
-        # stop before resource booklet / references
-        cut = len(lines)
-        for j, l in enumerate(lines):
-            if re.match(r"^\s*(Source booklets?|References:|Disclaimer:)", l):
-                cut = j
-                break
-        lines = lines[:cut]
         if paper == "3":
-            # P3 questions are at the end, after source 1; keep all, the
-            # question regex will pick 1-4.
-            pass
+            rb_split = re.split(r"\n\s*Paper 3\s*[–-]\s*resource booklet\s*\n", body, maxsplit=1, flags=re.I)
+            qp_body = rb_split[0]
+            rb_body = rb_split[1] if len(rb_split) > 1 else ""
+            qp_lines = qp_body.splitlines()
+            for j, l in enumerate(qp_lines):
+                if re.match(r"^\s*(Disclaimer:|References:)", l):
+                    qp_lines = qp_lines[:j]
+                    break
+            spans = []
+            for j, l in enumerate(qp_lines):
+                m = re.match(r"^\s*(\d)\.\s+(.+)$", l)
+                if m and int(m.group(1)) <= 8:
+                    spans.append((m, j))
+            raw_src1 = qp_lines[:spans[0][1]] if spans else qp_lines
+            s1_start = next(
+                (idx for idx, l in enumerate(raw_src1)
+                 if re.match(r"^\s*(?:The sources in this examination|Source\s+1\b)", l)),
+                0,
+            )
+            src1_lines = raw_src1[s1_start:]
+            rb_lines = rb_body.splitlines()
+            for j, l in enumerate(rb_lines):
+                if re.match(r"^\s*(Disclaimer:|References:)", l):
+                    rb_lines = rb_lines[:j]
+                    break
+            # skip repeated intro line in resource booklet if Source 2 follows
+            s2_idx = next((j for j, l in enumerate(rb_lines) if re.match(r"^\s*Source\s+2\b", l)), 0)
+            src2_5_lines = rb_lines[s2_idx:]
+            sources_text = st.join_structured_lines(_prep_spec_lines(src1_lines + [""] + src2_5_lines))
+            for k, (m, j) in enumerate(spans):
+                end = spans[k + 1][1] if k + 1 < len(spans) else len(qp_lines)
+                q_prompt, marks = _clean_spec_q([re.sub(r"^\s*\d\.\s+", "", qp_lines[j])] + qp_lines[j + 1:end])
+                full_stem = f"{sources_text}\n\n{q_prompt}".strip() if sources_text else q_prompt
+                out.append(dict(paper=paper, q_no=m.group(1), stem_text=full_stem,
+                                marks=marks, section=None, parts=[]))
+            continue
+
+        lines = body.splitlines()
+        # Strip trailing Disclaimer/References block without discarding earlier sections.
+        for j, l in enumerate(lines):
+            if re.match(r"^\s*(Source booklets?|Disclaimer:|References:)", l):
+                lines = lines[:j]
+                break
         spans = []
         for j, l in enumerate(lines):
             m = re.match(r"^\s*(\d)\.\s+(.+)$", l)
@@ -108,14 +168,197 @@ def parse_specimen(text):
                 spans.append((m, j))
         for k, (m, j) in enumerate(spans):
             end = spans[k + 1][1] if k + 1 < len(spans) else len(lines)
-            txt = st.join_structured_lines([re.sub(r"^\s*\d\.\s+", "", lines[j])] + lines[j + 1:end])
-            mk = re.search(r"\[(\d{1,2})\]", txt)
-            marks = int(mk.group(1)) if mk else None
-            if mk:
-                txt = txt[:mk.start()].strip()
+            txt, marks = _clean_spec_q([re.sub(r"^\s*\d\.\s+", "", lines[j])] + lines[j + 1:end])
             out.append(dict(paper=paper, q_no=m.group(1), stem_text=txt,
                             marks=marks, section=None, parts=[]))
     return out
+
+
+# ----------------------------------------------------------- Visual exhibits
+def _is_prose_after_fig(txt, x0, x1):
+    s = " ".join(txt.split())
+    if not s:
+        return False
+    if re.match(
+        r"^(?:Section\s+[AB]|Resource\s+\d|Source\s+\d|Table\s+\d|Figure\s+\d|"
+        r"Disclaimer:|References:|\d{1,2}\.\s+|\([a-h]\)\s*|\([ivx]+\)\s*|"
+        r"Turn over|Please do not|\(This question|\*\s*[A-Za-z])",
+        s,
+    ):
+        return True
+    alpha_count = sum(c.isalpha() for c in s)
+    return (x1 - x0) > 260 and alpha_count >= 40 and len(s.split()) >= 12
+
+
+def _find_q_starts_in_pdf(doc, subject, paper_no):
+    start_page = 0
+    if subject == "Business Management" and paper_no == "2":
+        for i, page in enumerate(doc):
+            if re.search(r"^\s*Section A\s*$", page.get_text("text"), re.M):
+                start_page = i
+                break
+    starts = []
+    expected = 1
+    for i in range(start_page, len(doc)):
+        page = doc[i]
+        blocks = sorted([b for b in page.get_text("blocks") if b[6] == 0], key=lambda b: (b[1], b[0]))
+        for b in blocks:
+            txt = b[4].strip()
+            if re.match(r"^(?:Disclaimer:|References:)", txt):
+                return starts
+            if paper_no == "2" and subject == "Economics":
+                for line in txt.splitlines():
+                    m = re.match(r"^\s*(\d)\.\s+Read the extracts", line)
+                    if m and int(m.group(1)) == expected:
+                        starts.append((m.group(1), i, b[1]))
+                        expected += 1
+                continue
+            first = txt.splitlines()[0].strip() if txt else ""
+            m = re.match(r"^(\d)\.(?:\s|$)", first)
+            if m and int(m.group(1)) == expected and b[0] < 100 and b[1] > 55:
+                starts.append((m.group(1), i, b[1]))
+                expected += 1
+    return starts
+
+
+def _extract_page_figures(page, pno, stem_prefix):
+    """Find and crop content-bearing Figure N exhibits on one PDF page."""
+    raw_txt = page.get_text("text")
+    if "International Baccalaureate Organization" in raw_txt and "All rights reserved" in raw_txt:
+        return []
+    if ("Instructions to candidates" in raw_txt or "Instructions to students" in raw_txt) and not re.search(r"^\s*Source\s+\d", raw_txt, re.M):
+        return []
+
+    blocks = sorted([b for b in page.get_text("blocks") if b[6] == 0], key=lambda b: (b[1], b[0]))
+    caps = []
+    for idx, b in enumerate(blocks):
+        txt = " ".join(b[4].split())
+        if re.match(r"^Figure\s+\d+(?::|\s*$)", txt):
+            if idx > 0 and "References:" in " ".join(blocks[idx - 1][4].split()):
+                continue
+            mfig = re.match(r"^Figure\s+(\d+)", txt)
+            caps.append((idx, b, txt, mfig.group(1)))
+    if not caps:
+        return []
+
+    # Remove 1430x960 brilliantlearning watermark images in-memory before rendering
+    img_rects = []
+    for im in page.get_images(full=True):
+        if (im[2], im[3]) == (1430, 960):
+            page.delete_image(im[0])
+            continue
+        for r in page.get_image_rects(im[0]):
+            img_rects.append(r)
+    for wm_rect in page.search_for("www.brilliantlearning.in"):
+        page.add_redact_annot(wm_rect, fill=(1, 1, 1))
+    if page.first_annot:
+        page.apply_redactions()
+
+    draws = [
+        d["rect"] for d in page.get_drawings()
+        if not (d["rect"].width > 380 and d["rect"].height < 3)
+        and not (d["rect"].width > 500 and d["rect"].height > 700)
+        and d["rect"].y0 > 55 and d["rect"].y1 < 775
+    ]
+
+    extracted = []
+    for ci, (idx, cb, ctxt, fig_no) in enumerate(caps):
+        cap_y0, cap_y1 = cb[1], cb[3]
+        next_y = 775.0
+        for b2 in blocks[idx + 1:]:
+            if b2[1] <= cap_y1 + 2:
+                continue
+            t2 = " ".join(b2[4].split())
+            if (b2[1] - cap_y1 < 18
+                    and not re.match(r"^(?:Figure|Table|\d+\.|\([a-h]\))", t2)
+                    and len(t2) < 70 and b2[0] > 100):
+                cap_y1 = max(cap_y1, b2[3])
+                continue
+            if _is_prose_after_fig(t2, b2[0], b2[2]):
+                next_y = min(next_y, b2[1] - 4)
+                break
+
+        fig_rects = [pymupdf.Rect(cb[0], cap_y0, cb[2], cap_y1)]
+        for r in img_rects:
+            if r.y0 >= cap_y1 - 5 and r.y1 <= next_y + 5:
+                fig_rects.append(r)
+        for r in draws:
+            if r.y0 >= cap_y1 - 5 and r.y1 <= next_y + 5:
+                fig_rects.append(r)
+        for b2 in blocks[idx + 1:]:
+            if b2[1] >= cap_y0 and b2[3] <= next_y:
+                t2 = " ".join(b2[4].split())
+                if t2 and not re.match(r"^\d{1,3}$", t2):
+                    fig_rects.append(pymupdf.Rect(b2[:4]))
+
+        if len(fig_rects) <= 1:
+            continue
+        u = fig_rects[0]
+        for r in fig_rects[1:]:
+            u |= r
+        u = pymupdf.Rect(
+            max(0, u.x0 - 6), max(0, u.y0 - 4),
+            min(page.rect.width, u.x1 + 6), min(page.rect.height, u.y1 + 6),
+        )
+        if u.height < 25 or u.width < 40:
+            continue
+        fname = f"{stem_prefix}_p{pno + 1}_fig{fig_no}"
+        if ci > 0 and any(x["fig_no"] == fig_no for x in extracted):
+            fname += f"_{ci + 1}"
+        out_path = os.path.join(ASSETS, fname + ".png")
+        pix = page.get_pixmap(clip=u, dpi=200, alpha=False)
+        pix.save(out_path)
+        extracted.append({
+            "file": os.path.relpath(out_path, ROOT),
+            "fig_no": fig_no,
+            "ref": f"Figure {fig_no}",
+            "page": pno,
+            "y0": cap_y0,
+        })
+    return extracted
+
+
+def extract_paper_exhibits(pdf_rel, subject, paper_no):
+    """Extract visual exhibits for a paper and return {q_no: [asset_dicts]} or {'all': [...]}."""
+    pdf_path = os.path.join(ROOT, pdf_rel)
+    stem_prefix = os.path.splitext(os.path.basename(pdf_rel))[0]
+    doc = pymupdf.open(pdf_path)
+    exhibits = []
+    for pno, page in enumerate(doc):
+        exhibits.extend(_extract_page_figures(page, pno, stem_prefix))
+    if not exhibits:
+        return {}
+    if paper_no in ("1", "3") and subject == "Business Management":
+        return {"all": exhibits}
+    q_starts = _find_q_starts_in_pdf(doc, subject, paper_no)
+    if not q_starts:
+        return {"all": exhibits}
+    by_q = defaultdict(list)
+    for ex in exhibits:
+        owner = q_starts[0][0]
+        for q_no, q_pg, q_y in q_starts:
+            if (q_pg, q_y) <= (ex["page"], ex["y0"]):
+                owner = q_no
+        by_q[owner].append(ex)
+    return by_q
+
+
+def extract_specimen_p3_exhibits(pdf_rel):
+    """Extract Paper 3 visual exhibits from the 2027 Psychology specimen PDF."""
+    pdf_path = os.path.join(ROOT, pdf_rel)
+    stem_prefix = os.path.splitext(os.path.basename(pdf_rel))[0]
+    doc = pymupdf.open(pdf_path)
+    in_p3 = False
+    exhibits = []
+    for pno, page in enumerate(doc):
+        txt = page.get_text("text")
+        if re.search(r"^\s*Paper 3\s*$", txt, re.M):
+            in_p3 = True
+        elif in_p3 and re.search(r"^\s*Markscheme\s*$", txt, re.M):
+            break
+        if in_p3:
+            exhibits.extend(_extract_page_figures(page, pno, stem_prefix))
+    return exhibits
 
 
 # ------------------------------------------------------------------ MS lookup
@@ -198,6 +441,10 @@ def main():
     by_file = {f["file"]: f for f in manifest}
     seg = json.load(open(SEGMENTS))
     os.makedirs(ASSETS, exist_ok=True)
+    # Remove any legacy statement PDFs or stale PNGs so assets/ stays clean.
+    for old_f in os.listdir(ASSETS):
+        if old_f.endswith((".pdf", ".png")):
+            os.remove(os.path.join(ASSETS, old_f))
 
     # collapse identical paper files across SL/HL (N25 BM P1, Eco P2)
     seen_hash = {}
@@ -249,21 +496,14 @@ def main():
         else:
             failures.append(f'{paper["paper"]}: missing markscheme')
 
-        # BM P1 statement pairing
+        # BM P1 statement verification (no raw .pdf attachment)
         stmt = None
         if paper["subject"] == "Business Management" and paper["paper_no"] == "1":
             cands = statement_by_session.get(paper["session"], [])
             if cands:
                 stmt = cands[0]
-        stmt_asset = None
-        if stmt:
-            src = os.path.join(ROOT, stmt["file"])
-            name = f'{paper["session"]}_bm_p1_statement.pdf'
-            dst = os.path.join(ASSETS, name)
-            if not os.path.exists(dst):
-                shutil.copyfile(src, dst)
-            stmt_asset = {"file": os.path.relpath(dst, ROOT), "kind": "statement",
-                          "for_part": "all"}
+
+        paper_exhibits = extract_paper_exhibits(paper["paper"], paper["subject"], paper["paper_no"])
 
         for q in paper["questions"]:
             q_no = str(q["q_no"])
@@ -347,6 +587,16 @@ def main():
             tier = difficulty_tier(total, cts, flags, paper["paper_no"], ERA[paper["subject"]])
             if paper["subject"] == "Economics":
                 flags.append("superseded_by_economics_lanes")
+            q_exhibits = paper_exhibits.get("all") or paper_exhibits.get(q_no) or []
+            extracted_refs = {ex["ref"] for ex in q_exhibits}
+            q_assets = [
+                {"file": ex["file"], "kind": "figure", "for_part": "stem"}
+                for ex in q_exhibits
+            ]
+            for r in figrefs:
+                if r not in extracted_refs:
+                    q_assets.append({"kind": "figure_ref", "ref": r, "file": None})
+
             rid = f'{SUBJ_CODE[paper["subject"]]}-{course}-{paper["session"]}-{paper["tz"] or "TZ0"}-P{paper["paper_no"]}-Q{q_no.zfill(2)}'
             rec = {
                 "id": rid,
@@ -374,8 +624,7 @@ def main():
                 "difficulty_tier": tier,
                 "markscheme": {"source_file": ms["file"] if ms else None,
                                "parts": ms_parts},
-                "assets": ([stmt_asset] if stmt_asset else []) + [
-                    {"kind": "figure_ref", "ref": r, "file": None} for r in figrefs],
+                "assets": q_assets,
                 "source": {"paper_file": paper["paper"], "paper_url": by_file[paper["paper"]]["url"],
                            "ms_file": ms["file"] if ms else None,
                            "ms_url": ms["url"] if ms else None},
@@ -398,11 +647,16 @@ def main():
     if spec:
         sf = spec[0]
         spec_text = read(text_path(sf["file"]))
+        spec_p3_exhibits = extract_specimen_p3_exhibits(sf["file"])
         for q in parse_specimen(spec_text):
             codes, conf = taxonomy.tag_psy27(q["paper"], q["q_no"])
             rid = f'PSY-HLSL-2027-spec-TZ0-P{q["paper"]}-Q{str(q["q_no"]).zfill(2)}'
             if q["paper"] == "3":
                 rid = rid.replace("HLSL", "HL")
+            spec_assets = (
+                [{"file": ex["file"], "kind": "figure", "for_part": "stem"} for ex in spec_p3_exhibits]
+                if q["paper"] == "3" else []
+            )
             rec = {
                 "id": rid,
                 "subject": "Psychology",
@@ -420,7 +674,7 @@ def main():
                 "difficulty_guess": "hard",
                 "difficulty_tier": "enrichment",
                 "markscheme": {"source_file": sf["file"], "parts": {}},
-                "assets": [],
+                "assets": spec_assets,
                 "source": {"paper_file": sf["file"], "paper_url": sf["url"],
                            "ms_file": sf["file"], "ms_url": sf["url"]},
                 "review_flags": ["specimen", "psych_new_matrix_proposal"],
@@ -480,8 +734,7 @@ def write_summary(records, failures, papers, manifest):
                      f"{sum(1 for r in sub if 'statement_paired' in r['review_flags'])} | "
                      f"{sum(1 for r in sub if 'statement_verified' in r['review_flags'])} |")
     lines.append("")
-    lines.append("Statement assets are copied to `data/corpus/eco-bm-psych/assets/` and linked "
-                 "per question. Every BM P1 case title appears verbatim in its statement PDF.")
+    lines.append("Every BM P1 case title is verified against its statement text.")
     lines.append("")
     lines.append("## Difficulty tiers")
     lines.append("`core` = recall/definition/short structured (marks < 8); `hard` = explain/"
@@ -524,8 +777,7 @@ def write_summary(records, failures, papers, manifest):
                  "1/2/3 (2+6+17).")
     lines.append("- Psych P2 SL and HL share the same 12-question bank (SL answers 1, HL 2); "
                  "both level records are kept.")
-    lines.append("- Figure/table references are flagged per part (`requires_figure`); page "
-                 "images are not extracted.")
+    lines.append("- Figure/table exhibits are extracted as cropped PNGs to `data/corpus/eco-bm-psych/assets/`.")
     lines.append("- Toolkit labels (`TOOL.*`) are multi-labelled alongside unit codes per the "
                  "2024 guide Fig. 5.")
     lines.append("- Psych-2027 tags are the proposed `PSY27.<dimension>.<code>` matrix from "

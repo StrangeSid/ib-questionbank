@@ -44,8 +44,19 @@ VERBATIM = {
 }
 
 
+def strip_boiler(t):
+    t = re.sub(r"[\u200b\u200e\u200f\ufeff\uf000-\uf8ff]", "", t)
+    t = re.sub(r"\(This question continues[^)]*\)", " ", t, flags=re.I)
+    t = re.sub(r"\(Question\s+\d+\s+continued\)", " ", t, flags=re.I)
+    t = re.sub(r"(?im)^\s*revisiondojo\.com\s*$", "", t)
+    t = re.sub(r"\b(?:www\.)?revisiondojo\.com\b", "", t, flags=re.I)
+    t = re.sub(r"(?<!\d)[–-]\s*\d{1,3}\s*[–-](?!\d)", " ", t)
+    t = re.sub(r"(?im)^\s*Turn over\.?\s*$", "", t)
+    return t
+
+
 def clean(t):
-    t = re.sub(r"[\u200b\u200e\u200f\ufeff]", "", t)
+    t = strip_boiler(t)
     t = t.replace("\f", " ")
     return re.sub(r"\s+", " ", t).strip()
 
@@ -58,19 +69,67 @@ def read(canon):
     return re.sub(r"[\u200b\u200e\u200f\ufeff]", "", t)
 
 
-def ms_excerpt(ms_canon, stem, qno=""):
+def _strip_ms_cover(raw_txt):
+    """Drop cover/instructions/markbands preamble from markscheme text."""
+    pages = raw_txt.split("\f")
+    # Drop page 1 cover if multi-page PDF
+    if len(pages) > 1 and any(w in pages[0] for w in ("Markscheme", "Marking notes", "Instructions to candidates", "Predicted Paper", "Predicted paper", "Markscheme / Sample")):
+        # For UNK P1/P2/P3 MS where content starts on page 1 or 2, keep pages containing questions
+        p0_has_q = bool(re.search(r"(?m)^\s*(?:1\.|Section A|Abnormal psychology|Text 1\b)", pages[0]))
+        if not p0_has_q:
+            pages = pages[1:]
+    kept = []
+    for pg in pages:
+        s = pg.strip()
+        if not s:
+            continue
+        if ("Instructions to candidates" in s and "Do not open this examination paper" in s) or \
+           ("General marking instructions" in s and "guidelines to assist marking" in s) or \
+           ("confidential and for the exclusive use" in s):
+            continue
+        if re.search(r"(?:Section [AB] markbands|Paper 2 assessment criteria|Assessment Criteria|markbands (?:on page|below) should be used)", s) and \
+           not re.search(r"(?m)^\s*(?:Section [AB]\s*$|Abnormal psychology|1\.\s+|1a\.)", s):
+            continue
+        kept.append(pg)
+    txt = "\n".join(kept) if kept else raw_txt
+    txt = re.sub(r"(?is)^.*?Instructions to candidates:.*?\[\d+\s*marks\]\.?", "", txt)
+    return clean(txt)
+
+
+def ms_excerpt(ms_canon, stem, qno="", hint=""):
     if not ms_canon:
         return ""
-    txt = clean(read(ms_canon))
-    if not txt:
+    raw = read(ms_canon)
+    if not raw:
         return ""
-    key = clean(stem)[:48]
-    i = txt.lower().find(key.lower()[:30]) if len(key) >= 20 else -1
-    if i < 0:
-        i = txt.lower().find(re.sub(r"[^a-z0-9 ]", "", clean(stem).lower())[:24].strip())
+    txt = _strip_ms_cover(raw)
+    if not txt:
+        txt = clean(raw)
+    qnum = re.sub(r"^(?:text|[A-Z]+-)", "", str(qno)) if qno else ""
+    probe_src = clean(hint or stem)
+    i = -1
+    if qnum and probe_src:
+        m = re.search(r"(?:^|\s)" + re.escape(qnum) + r"\.\s+" + re.escape(probe_src[:20]), txt, re.I)
+        if m:
+            i = m.start()
+    if i < 0 and len(probe_src) >= 6:
+        for klen in (48, 30, len(probe_src)):
+            if len(probe_src) >= klen:
+                pos = txt.lower().find(probe_src.lower()[:klen])
+                if pos >= 0:
+                    i = pos
+                    break
+    if i < 0 and len(probe_src) >= 16:
+        alnum = re.sub(r"[^a-z0-9 ]", "", probe_src.lower())[:24].strip()
+        if alnum:
+            i = txt.lower().find(alnum)
+    if i < 0 and qnum:
+        m = re.search(r"(?:^|\s)" + re.escape(qnum) + r"(?:a\.|\(a\)\.?|\.\s*(?:\([a-d]\)|Text type|[A-Z]))", txt)
+        if m:
+            i = m.start()
     if i >= 0:
-        return txt[max(0, i - 120): i + 2200]
-    return txt[:1800]
+        return txt[i: i + 2200].lstrip()
+    return txt[:1800].strip()
 
 
 def command_of(text):
@@ -111,10 +170,11 @@ records, examined = [], []
 seen_local = {}
 
 
-def emit(rec):
+def emit(rec, dedup_text=None):
     """rec dict; returns True if emitted (aligned/partial, not dup)."""
     examined.append(rec)
-    stem_key = norm_hash(rec["stem_text"] + " " + " ".join(p["text"] for p in rec["parts"]))
+    dtext = dedup_text if dedup_text is not None else rec["stem_text"]
+    stem_key = norm_hash(dtext + " " + " ".join(p["text"] for p in rec["parts"]))
     rec["_stem_hash"] = stem_key
     if rec["verdict"] == "not-aligned":
         return False
@@ -134,7 +194,7 @@ def emit(rec):
 
 def base(id_, subject, course, era, session, paper, q_no, stem, parts, total,
          codes, conf, difficulty, ms_canon, paper_canon, pub_key, verdict, reason,
-         facets=None, flags=None, src_pub=None, verbatim=None):
+         facets=None, flags=None, src_pub=None, verbatim=None, ms_hint=""):
     return {
         "id": id_, "subject": subject, "course": course, "era": era,
         "session": session, "tz": "", "paper": paper, "q_no": q_no,
@@ -142,7 +202,7 @@ def base(id_, subject, course, era, session, paper, q_no, stem, parts, total,
         "topic_codes": codes, "topic_confidence": conf,
         "difficulty_guess": difficulty,
         "markscheme": {"source_file": f"data/corpus/predicted-humlang/markschemes/{ms_canon}" if ms_canon else "",
-                       "parts": ({"whole": ms_excerpt(ms_canon, stem)} if ms_canon else {})},
+                       "parts": ({"whole": ms_excerpt(ms_canon, stem, qno=q_no, hint=ms_hint)} if ms_canon else {})},
         "assets": [], "source": {"paper_file": f"data/corpus/predicted-humlang/papers/{paper_canon}",
                                  "paper_url": "", "ms_file": f"data/corpus/predicted-humlang/markschemes/{ms_canon}" if ms_canon else "",
                                  "ms_url": ""},
@@ -204,7 +264,6 @@ def build_bm():
             stem = re.sub(r"^\d+\.\s*", "", stem)
             if stem.startswith(title):
                 stem = stem[len(title):].strip(" .:-")
-            stem = stem[:700]
             # Tag on PARTS text only: stimulus narrative otherwise primes
             # false codes (e.g. social-enterprise prose -> 1.2/2.1 noise).
             all_text = " ".join(p["text"] for p in parts)
@@ -234,12 +293,17 @@ def build_bm():
                        verdict, reason,
                        facets={"case_title": title, "section": sec, "toolkit": tools},
                        flags=(["hl_extension_in_sl"] if (course == "SL" and hl_hit) else []) +
-                             (["part_marks_not_printed_in_extract"] if any(p["marks"] is None for p in parts) else []))
+                             (["part_marks_not_printed_in_extract"] if any(p["marks"] is None for p in parts) else []),
+                       ms_hint=parts[0]["text"])
             emit(rec)
     # P3
     canon, mscanon = "RDA-BM-HL-M26-P3.pdf", "RDA-BM-HL-M26-P3MS.pdf"
     txt = read(canon)
-    qs = list(re.finditer(r"(?m)^\s*(\d+)\.\s+", txt[txt.rfind("fictitious"):] if "fictitious" in txt else txt))
+    gb_pos = txt.find("GreenBite (GB)")
+    q_start_m = re.search(r"(?m)^\s*1\.\s+With reference to business management", txt)
+    res_raw = txt[gb_pos:q_start_m.start()] if (gb_pos >= 0 and q_start_m) else ""
+    res_raw = re.sub(r"Companies, products, or individuals named in the stimulus.*?coincidental\.", "", res_raw, flags=re.S)
+    res_text = clean(res_raw)
     body = txt[txt.rfind("fictitious"):] if "fictitious" in txt else txt
     for m in re.finditer(r"(?ms)^\s*(\d+)\.\s+(.+?)(?=\n\s*\d+\.\s+|\Z)", body):
         qno, qtext = m.group(1), clean(m.group(2))
@@ -256,13 +320,15 @@ def build_bm():
             "3": (["5.2", "3.8"], "low", ["TOOL.STEEPLE", "TOOL.CIRCULAR", "TOOL.ANSOFF"]),
         }
         codes, conf, tools = p3_tags.get(qno, ([], "low", []))
+        full_stem = f"{res_text} Question {qno}: {qtext}" if res_text else qtext
         emit(base(f"PRED-RDA-BM-HL-M26-P3-Q{qno}", "Business Management", "HL",
                   "bm-2024", "predicted-M26", "3", qno,
-                  qtext,
+                  full_stem,
                   [], marks, codes, conf, diff, mscanon, canon, "BM-M26", "aligned",
                   "bm-2024 P3 format 2+6+17, unseen social-enterprise stimulus with resources",
                   facets={"case_title": "GreenBite (GB)", "stimulus": "Resources 1-5 in paper PDF", "toolkit": tools},
-                  flags=["resource4_email_blank_in_text_extract"] if qno == "3" else []))
+                  flags=["resource4_email_blank_in_text_extract"] if qno == "3" else [],
+                  ms_hint=qtext))
 
 
 # ---------------------------------------------------------------- Psych (psy-2019)
@@ -349,37 +415,50 @@ def build_psy_p2(canon, mscanon, coll, pubkey, sl_cover_flag=False):
 
 def build_psy_p3(canon, mscanon, coll, pubkey):
     txt = read(canon)
-    body = txt[txt.find("Answer all of the following three questions"):]
+    ans_pos = txt.find("Answer all of the following three questions")
+    stim_start = txt.find("The stimulus material below")
+    if coll == "UNK" and "This is a fabricated story" in txt:
+        stim_start = txt.find("This is a fabricated story")
+    study_raw = txt[stim_start:ans_pos] if (stim_start >= 0 and ans_pos > stim_start) else ""
+    study_text = clean(study_raw)
+    body = txt[ans_pos:]
     for m in re.finditer(r"(?ms)^\s*(\d+)\.\s+(.+?)(?=\n\s*\d+\.\s+|\nDisclaimer|\Z)", body):
         qno, qtext = m.group(1), clean(m.group(2))
         if qno == "1":
             sub = []
-            for sm in re.finditer(r"\(([a-c])\)\s+(.+?)(?=\([a-c]\)|\Z)", qtext):
+            for sm in re.finditer(r"\(([a-cс])\)\s+(.+?)(?=\([a-cс]\)|\Z)", qtext):
                 st = clean(sm.group(2))
                 mk = re.findall(r"\[(\d+)\]", st)
-                sub.append({"label": sm.group(1), "text": re.sub(r"\s*\[\d+\]\s*$", "", st),
+                lab = "c" if sm.group(1) == "с" else sm.group(1)
+                sub.append({"label": lab, "text": re.sub(r"\s*\[\d+\]\s*$", "", st),
                             "marks": int(mk[-1]) if mk else 3, "command_term": command_of(st)})
-            stem = " ".join(f"({p['label']}) {p['text']}" for p in sub) if sub else qtext[:300]
+            q_stem = " ".join(f"({p['label']}) {p['text']}" for p in sub) if sub else qtext[:300]
+            full_stem = f"{study_text} {q_stem}".strip() if study_text else q_stem
             codes, conf = tag_psy_old(qtext, "RESEARCH")
             emit(base(f"PRED-RDA-PSY-HL-{coll}-P3-Q{qno}", "Psychology", "HL",
-                      "psy-2019", f"predicted-{coll}", "3", qno, stem, sub, 9,
+                      "psy-2019", f"predicted-{coll}", "3", qno, full_stem, sub, 9,
                       codes, conf, "hard", mscanon, canon, pubkey, "aligned",
                       f"psy-2019 P3 stimulus question [24 total]; {PSY27_NOTE}",
                       facets={"psy2027_format_check": PSY27_NOTE},
-                      flags=["resource_booklet_integrated_in_paper"]))
+                      flags=["resource_booklet_integrated_in_paper"],
+                      ms_hint=sub[0]["text"] if sub else q_stem),
+                 dedup_text=q_stem)
         else:
             mk = re.findall(r"\[(\d+)\]", qtext)
             marks = int(mk[-1]) if mk else None
             qtext = re.sub(r"\s*\[\d+\]\s*$", "", qtext)
             qtext = re.sub(r"Disclaimer:.*$", "", qtext).strip()
+            full_stem = f"{study_text} Question {qno}: {qtext}".strip() if study_text else qtext
             codes, conf = tag_psy_old(qtext, "RESEARCH")
             emit(base(f"PRED-RDA-PSY-HL-{coll}-P3-Q{qno}", "Psychology", "HL",
                       "psy-2019", f"predicted-{coll}", "3", qno,
-                      qtext, [], marks,
+                      full_stem, [], marks,
                       codes, conf, "hard", mscanon, canon, pubkey, "aligned",
                       f"psy-2019 P3 stimulus question [24 total]; {PSY27_NOTE}",
                       facets={"psy2027_format_check": PSY27_NOTE},
-                      flags=["resource_booklet_integrated_in_paper"]))
+                      flags=["resource_booklet_integrated_in_paper"],
+                      ms_hint=qtext),
+                 dedup_text=(qtext if coll == "M26" else None))
 
 
 def build_psy_p1_q5(canon, mscanon, course):
@@ -449,20 +528,31 @@ def build_eng_p1(canon, mscanon, coll, pubkey, era, course, verdict_default, rea
     subj = "English A: Language & Literature" if "ENGLL" in canon else "English A: Literature"
     for i, s in enumerate(starts[:2]):
         e = starts[i + 1] if i + 1 < len(starts) else len(txt)
-        if i == 0 and len(starts) > 1:
-            pass
         seg = txt[s:e]
-        # RV web print repeats paper+MS; truncate at second banner
+        # RV web print repeats paper+MS and has trailing nav footer; trim both
         seg = seg.split("May '25 Prediction Exams")[0]
-        lines = [clean(x) for x in seg.splitlines() if clean(x)]
-        intro = " ".join(lines[1:4])[:400] if len(lines) > 1 else ""
+        seg = re.split(r"(?m)^\s*Text\s+2\s*$", seg)[0]
+        seg = re.split(r"(?m)^\s*All content on this website has been developed independently", seg)[0]
+        seg = re.sub(r"(?is)\s+Subjects\s+Help\s+General.*$", "", seg)
+        raw_lines = [clean(x) for x in seg.splitlines() if clean(x)]
+        # Drop leading instruction line
+        if raw_lines and re.match(r"^Write a guided analysis of", raw_lines[0], re.I):
+            raw_lines = raw_lines[1:]
+        intro = " ".join(raw_lines[:3])[:400] if raw_lines else ""
         guiding = ""
-        for j, ln in enumerate(lines):
-            if ln.startswith("—") or ln.startswith("- How") or ln.startswith("– How"):
+        body_lines = []
+        j = 0
+        while j < len(raw_lines):
+            ln = raw_lines[j]
+            if not guiding and re.match(r"^[—–-]\s+(?:How|Explore|Why|What|To what|In what|Consider|Discuss|Analyse|Analyze)\b", ln, re.I):
                 guiding = ln
-                if not guiding.endswith("?") and j + 1 < len(lines):
-                    guiding += " " + lines[j + 1]
-                break
+                if not guiding.endswith("?") and j + 1 < len(raw_lines):
+                    guiding += " " + raw_lines[j + 1]
+                    j += 1
+            else:
+                body_lines.append(ln)
+            j += 1
+        full_body = clean(" ".join(body_lines))
         facet = dict(ENG_P1_FACETS.get(canon, [{}] * 2)[i])
         facet.update({"skill": "guided analysis", "guiding_question_present": bool(guiding),
                       "guiding_question": guiding or None,
@@ -475,14 +565,16 @@ def build_eng_p1(canon, mscanon, coll, pubkey, era, course, verdict_default, rea
             if verdict == "aligned":
                 verdict, reason = "partial", (reason_default +
                     "; guiding question not printed in paper text layer (see marking notes/MS) — task still usable from stimulus text")
-        stem = (f"Text {i+1}: {intro} " + (f"Guiding question: {guiding}" if guiding else
+        stem = (f"Text {i+1}: {full_body} " + (f"Guiding question: {guiding}" if guiding else
                 "Guided analysis (guiding question absent from paper extract; analyse a technical/formal aspect)."))
-        stem = clean(stem)[:900]
+        stem = clean(stem)
         code = ENG_CODE.get((canon, i + 1), f"en.p1.text{i+1}")
+        ms_hint = intro.lstrip("12. ")[:40] if "UNK" in canon else f"Text {i+1}"
         emit(base(f"PRED-{canon[:-4]}-T{i+1}", subj, course, era, f"predicted-{coll}", "1",
                   f"text{i+1}", stem, [], (40 if course == "HL" else 20), [code], "high" if guiding else "med",
                   "hard", mscanon, canon, pubkey, verdict, reason,
-                  facets=facet, flags=flags, src_pub=src_pub, verbatim=verbatim))
+                  facets=facet, flags=flags, src_pub=src_pub, verbatim=verbatim,
+                  ms_hint=ms_hint))
 
 
 def build_eng_p2(canon, mscanon, coll, pubkey, era, marks, verdict, reason, src_pub=None, verbatim=None, rv=False):

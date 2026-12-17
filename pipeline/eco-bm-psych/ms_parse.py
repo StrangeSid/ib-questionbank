@@ -12,18 +12,41 @@ import re
 Q = re.compile(r"^\s{0,4}(\d{1,2})\.\s*(?=[(\u201c\"'A-Z0-9])")
 P = re.compile(r"^\s{0,8}\(([a-h])\)\s*(?:\(([ivx]+)\))?\s*")
 S = re.compile(r"^\s{0,10}\(([ivx]+)\)\s+")
-PAGE = re.compile(r"^\s*(?:–\s*\d+\s*–|\d{4}\s*[–-]\s*\d{4}[A-Z]?\s*$|Turn over\s*$)")
-NOISE = re.compile(r"^\s*(?:© International|Disclaimer:|References:|All other texts|"
-                   r"This markscheme is the property|candidate may be penalized|"
-                   r"OFR|own-figure rule|question-specific markscheme|"
-                   r"–\s*\d+\s*–)")
+PAGE = re.compile(
+    r"^\s*(?:[–-]\s*\d{1,3}\s*[–-](?:\s+\d{4}\s*[–-]\s*\d{4}[A-Z]?(?:/\d{4}[A-Z]?)?)?\s*$"
+    r"|\d{4}\s*[–-]\s*\d{4}[A-Z]?(?:/\d{4}[A-Z]?)?\s*$"
+    r"|\d{2}[A-Z]{1,2}\d{2}\s*$"
+    r"|Turn over\s*$)"
+)
+NOISE = re.compile(
+    r"^\s*(?:©\s*International|Disclaimer:|References:|All other texts|"
+    r"This markscheme is the property|candidate may be penalized|"
+    r"OFR|own-figure rule|question-specific markscheme|"
+    r"www\.brilliantlearning\.in\s*$|"
+    r"[–-]\s*\d{1,3}\s*[–-](?:\s|$))"
+)
+INLINE_FOOTER_RE = re.compile(
+    r"(?:\s*www\.brilliantlearning\.in\b"
+    r"|\s+\d{2}[A-Z]{1,2}\d{2}\b"
+    r"|\s*[–-]\s*\d{1,3}\s*[–-]\s*\d{4}\s*[–-]\s*\d{4}[A-Z]?(?:/\d{4}[A-Z]?)?"
+    r"|\s+\d{4}\s*[–-]\s*\d{4}[A-Z]?(?:/\d{4}[A-Z]?)?\s*$)",
+    re.I,
+)
+
+
+def _clean_ms_line(line):
+    line = line.replace("\u2009", " ").replace("\u00a0", " ")
+    line = INLINE_FOOTER_RE.sub("", line)
+    return line
 
 
 def parse(text):
+    text = (text or "").replace("\f", "\n")
     blocks = {}
     order = []
     cur = (None, None, None)
-    for line in text.splitlines():
+    for raw_line in text.splitlines():
+        line = _clean_ms_line(raw_line)
         if NOISE.match(line) or PAGE.match(line):
             continue
         s = line.rstrip()

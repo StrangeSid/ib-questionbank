@@ -449,3 +449,47 @@ History, ECON no-stem fallback, widths 1280/1000/900/390 no overflow,
 navigation cleanup); screenshots `/var/folders/.../qb-practice-split-shots/`.
 Deployed https://3ae9e789.ib-questionbook.pages.dev (live exams.sidevv.xyz
 verified with cache-buster: practice split markup present).
+
+## Run log 37 — 2026-12-17 smooth practice split + case-study extraction + R2 upload
+
+1. **Smooth side-by-side practice split** (committed `81b55dd`, `site/index.html`,
+   `docs/PRACTICE_SPLIT_LAYOUT.md`): replaced full `view.innerHTML` rebuilds on
+   markscheme reveal, self-mark, and bookmark with in-place DOM updates
+   (`toggleMarkschemeInPlace`, `updateSelfMarkInPlace`, `updateBookmarkInPlace`,
+   `toggleStimulusInPlace`); moved to `doom-ed`-style `.practice-toolbar`
+   (`Hide stimulus` / `Show stimulus` + `Formula booklet`), 65ch left reading
+   pane with smart sticky (`syncContextSticky()`, no cramped `-88px` inner
+   scroll trap), right `.practice-meta` replacing placeholder `Questions` label,
+   single-part duplicate text suppression, `.table-scroll` wrappers, bounded
+   `.qfig img` height (`420px`), and `.stmt-link` PDF fallback card.
+2. **Case-study & stimulus extraction across all affected lanes**:
+   - `eco-bm-psych`: `extract.py` skips cover/copyright/instructions/blank/watermark
+     pages; `segment.py` recovers full BM P1 case studies (93 records, `[5]`/`[10]`
+     line numbers preserved, prompts moved to `parts`), BM P2 case studies &
+     tables (104), BM P3 resources (7), Psych P3 research studies (6), and Eco
+     P2/P3 extracts/interstitial context (14); `build.py` drops raw `.pdf`
+     `statement` assets (`0` left), fixes Psych 2027 specimen P2 Q5 & P3
+     resource booklet, and crops 76 real figure exhibits to PNGs.
+   - `qb6`: `parse.py` collects all `div.t_qn_q_resource` / `div.q_resource`
+     blocks (233 mapped / 219 master records across Economics, Chem, Phys, Bio).
+   - `economics` & `economics-old`: strips `Blank page`/`Please do not write`/
+     watermarks/combined headers, preserves P3 interstitial context & multi-page
+     exhibits (`18` + `12` P3 records).
+   - `languages`, `predicted-economics`, `predicted-humlang`, `maths`,
+     `revisionhub`: extracts French P2R + English P1 passages, removes P2/BM
+     `3500`/`6000`/`700` char caps, fixes `MATHS-AA-SL-2023-11-TZ2-P1-Q07`
+     split across `"Please do not write"`, resolves RH markband rubrics and
+     recovers `sharedContextMap` / `content` image assets.
+3. **Master, R2, chunks, and live deploy**:
+   - `pipeline/case-study-fix/apply_case_studies.py` updated `966` master
+     records (`sha256` `d0ce1bb8…`); regenerated `site/data/` (`29,747` records
+     == master, `0` `.pdf`/`statement` assets across all `site/data/*.json`).
+   - `pipeline/case-study-fix/upload_r2.py`: uploaded `93` new `eco-bm-psych` /
+     `economics` PNGs to R2 `ibqb-images` (`280/280` live).
+   - Validated: `validate_site.py` `RESULT OK`; `headless_check.js` `RESULT OK`
+     (16/16); `verify_split.js` `RESULT OK` (20/20).
+   - Restaged `site/` + `functions/` → `deploy/staging/` and deployed
+     `https://e4e6ac0d.ib-questionbook.pages.dev` (`exams.sidevv.xyz` verified
+     live: `practice-toolbar` present, `BM-HLSL-2024-05-TZ1-P1-Q01` stem `6635`
+     chars with `0` PDF assets, `/img/eco-bm-psych/2024-11_bm_p1_hlsl_tz1_paper_p3_fig1.png`
+     HTTP 200).

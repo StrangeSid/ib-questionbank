@@ -310,15 +310,19 @@ def map_question(q, subject, prefix, meta, dedup):
     # stem (resolve BM shared context)
     stem = q.get("questionText") or ""
     shared = q.get("sharedContextMap") or {}
-    if shared:
-        flags.append("shared_context")
+    def resolve_shared_context(md):
+        if not md or not shared:
+            return md or ""
         def repl(m):
             key = m.group(1)
             ctx = shared.get(key)
             if ctx:
                 return f"[{ctx.get('title') or 'Shared context'}]\n\n{ctx.get('markdownContent') or ''}\n"
             return ""
-        stem = re.sub(r"!\[\[shared-context:([^\]]+)\]\]", repl, stem).strip()
+        return re.sub(r"!\[\[shared-context:([^\]]+)\]\]", repl, md)
+    if shared:
+        flags.append("shared_context")
+        stem = resolve_shared_context(stem).strip()
     stem = st.reflow_text(stem)
     stem = re.sub(r"\n{3,}", "\n\n", stem).strip()
     # parts
@@ -335,6 +339,9 @@ def map_question(q, subject, prefix, meta, dedup):
                 ctx = (text[max(0, m.start() - 100):m.start()]).lower()
                 kind = "diagram" if any(w in ctx for w in ("diagram", "figure", "graph", "shown", "shows")) else "image"
                 assets.append({"file": None, "url": url, "kind": kind, "for_part": for_part})
+    for ctx in shared.values():
+        if isinstance(ctx, dict):
+            collect_assets(ctx.get("markdownContent") or "", None)
     printed = q.get("printed") or []
     if subject == "Economics" and printed:
         for p in printed:
@@ -346,6 +353,8 @@ def map_question(q, subject, prefix, meta, dedup):
                 parts.append({"label": label, "text": text, "marks": p.get("marks"),
                               "command_term": guess_command_term(text)})
                 collect_assets(p.get("markdown") or "", label)
+            elif p.get("kind") == "content":
+                collect_assets(p.get("markdown") or "", None)
     else:
         qmd = SHARED_PH_RE.sub(" ", q.get("questionMarkdownText") or "")
         preamble, raw_parts = parse_parts(qmd)
@@ -360,9 +369,11 @@ def map_question(q, subject, prefix, meta, dedup):
             parts = [{"label": "", "text": whole, "marks": q.get("marks"),
                       "command_term": (terms[0] if terms else guess_command_term(whole))}]
             flags.append("single_part_no_subparts")
-    collect_assets(q.get("answerMarkdownText") or "", None)
+    ans_md = q.get("answerMarkdownText") or ""
+    ans_resolved = resolve_shared_context(ans_md)
+    collect_assets(ans_resolved, None)
     # total marks
-    ans_single = normalize_mcq_answer(q.get("answerMarkdownText") or "")
+    ans_single = normalize_mcq_answer(ans_md)
     is_mcq = q.get("questionType") == "mcq" or (
         q.get("questionType") == "calculation" and len(ans_single) == 1 and ans_single.isalpha())
     total = q.get("marks")
@@ -373,7 +384,6 @@ def map_question(q, subject, prefix, meta, dedup):
     if total is None:
         flags.append("marks_missing")
     # markscheme
-    ans_md = q.get("answerMarkdownText") or ""
     if not (q.get("answerText") or "").strip() and not ans_md.strip():
         ms_parts = {}
         flags.append("missing_markscheme")
@@ -383,13 +393,17 @@ def map_question(q, subject, prefix, meta, dedup):
         if a == "DELETED":
             flags.append("rh_deleted_answer")
     else:
-        _, araw_parts = parse_parts(SHARED_PH_RE.sub(" ", ans_md))
+        ans_has_shared = bool(SHARED_PH_RE.search(ans_md))
+        ans_clean = SHARED_PH_RE.sub(" ", ans_resolved)
+        ans_pre, araw_parts = parse_parts(ans_clean)
         if araw_parts:
             ms_parts = {}
+            if ans_has_shared and ans_pre.strip():
+                ms_parts["markbands"] = ans_pre.strip()
             for label, chunk in araw_parts:
                 ms_parts[label] = SHARED_PH_RE.sub(" ", chunk).strip()
         else:
-            ms_parts = {"all": SHARED_PH_RE.sub(" ", ans_md).strip()}
+            ms_parts = {"all": ans_clean.strip()}
     if subject == "Chemistry" and year == 2025 and paper == "1B" and is_mcq:
         flags.append("rh_paper_label_suspect")
     if not ao_vals:

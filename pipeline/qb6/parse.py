@@ -424,10 +424,10 @@ def parse_page(path, subject, subject_dir):
 
     # shared stem / data stimulus lives in t_qn_q_resource (P2/P3 especially)
     stem_parts, parts, ms_by_idx = [], [], {}
-    resource = container.select_one("div.t_qn_q_resource") or container.select_one("div.q_resource")
-    if resource:
-        rt = html_text(resource)
-        if rt:
+    resources = container.select("div.t_qn_q_resource") or container.select("div.q_resource")
+    for resource in resources:
+        rt = st.clean_structured(html_text(resource))
+        if rt and (not stem_parts or stem_parts[-1] != rt):
             stem_parts.append(rt)
     ms_iter = 0
     for idx, block in enumerate(contents):

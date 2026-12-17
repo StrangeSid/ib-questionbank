@@ -163,10 +163,19 @@ def pdf_pages_lines(path):
             open(txtp, "w").write(raw)
     return [(i + 1, pg.splitlines()) for i, pg in enumerate(raw.split("\f"))]
 
-NOISE = [re.compile(r"^\s*–\s*\d+\s*–\s*$"), re.compile(r"^\s*\d{4}\s*[–-]\s*\d{4}[A-Z]?\s*$"),
-         re.compile(r"^\s*Turn over\s*$"), re.compile(r"^\s*© International"),
+NOISE = [re.compile(r"^\s*[–-]\s*\d+\s*[–-](?:\s+[MN]\d{2}/.*)?\s*$"),
+         re.compile(r"^\s*[MN]\d{2}/\d+/.*$"),
+         re.compile(r"^\s*\d{4}\s*[–-]\s*\d{4}[A-Z]?\s*$"),
+         re.compile(r"^\s*Turn over\s*$"),
+         re.compile(r"^\s*(?:©|Copyright\s*©|All rights reserved\b).*$", re.I),
          re.compile(r"^\s*\(This question continues"), re.compile(r"^\s*\(Question \d+ continued"),
-         re.compile(r"^\s*\d+ pages\s+©"), re.compile(r"^\s*20\w{2}-\d{4}\s*$")]
+         re.compile(r"^\s*\d+ pages\s+©"), re.compile(r"^\s*20\w{2}-\d{4}\s*$"),
+         re.compile(r"^\s*Blank page\s*$", re.I),
+         re.compile(r"^\s*Please do not write on this page\.?\s*$", re.I),
+         re.compile(r"^\s*Answers written on this page(?:\s+will not be marked\.?)?\s*$", re.I),
+         re.compile(r"^\s*will not be marked\.?\s*$", re.I),
+         re.compile(r"^\s*\d{2}[A-Z]{2}\d{2}\s*$"),
+         re.compile(r"^\s*www\.brilliantlearning\.in\s*$", re.I)]
 FOOTER = re.compile(r"^\s*(Disclaimer:|References:|All other texts, graphics|Content used in IB assessments)")
 
 def clean(s):
@@ -270,17 +279,23 @@ def fitz_lines(path):
         n = len(heights)
         median_height = ((heights[(n - 1) // 2] + heights[n // 2]) / 2) if n else 12.0
         previous = None  # (block bottom, last emitted text)
+        stop = False
         for b in blocks:
             kept = []
             for l in b[4].splitlines():
                 l = re.sub(r"[\ufffd\u2500-\u257F]+", "", l).rstrip()
                 s = l.strip()
                 if not s: continue
-                if re.match(r"^(–\s*\d+\s*–|Turn over|\(This question continues|\(Question \d+ continued|"
-                           r"www\.brilliant|\d{4}\s*[–-]\s*\d{4}|\d{2}EP\d+|[MN]\d{2}/|Please do not write|"
-                           r"Answers written on this page)", s):
+                if FOOTER.match(s):
+                    stop = True
+                    break
+                if re.match(r"^(?:[–-]\s*\d+\s*[–-](?:\s+[MN]\d{2}/.*)?$|Turn over|\(This question continues|"
+                           r"\(Question \d+ continued|www\.brilliant|\d{4}\s*[–-]\s*\d{4}|\d{2}EP\d+|"
+                           r"[MN]\d{2}/|Please do not write|Answers written on this page|"
+                           r"will not be marked\.?$|Blank page\s*$|©|All rights reserved\b)", s, re.I):
                     continue
                 kept.append(l)
+            if stop: break
             if not kept: continue
             if previous is not None:
                 gap = b[1] - previous[0]
@@ -363,6 +378,16 @@ def _p3_subparts(text):
         chunks = chunks[1:]
     return chunks
 
+def _clean_tail_old(txt):
+    """Clean interstitial context after a P3 subpart's [marks] token; drop answer dots and blank axes."""
+    txt = re.sub(r"[\ufffd.…_·•]{3,}", " ", txt)
+    txt = st.clean_structured(txt).strip()
+    lines = [l for l in txt.splitlines() if re.sub(r"[\s….\-–—]+", "", l)]
+    txt = "\n".join(lines).strip()
+    if txt and re.fullmatch(r"[\d\s.,%-]+", txt):
+        return ""
+    return txt
+
 def seg_p3_old(path):
     """Old HL P3 (write-on): fitz reading order. THREE numbered data-response
     scenarios ('1.'/'2.'/'3.', answer TWO, 25 marks each). Part letters run
@@ -397,34 +422,35 @@ def seg_p3_old(path):
                 part_lines.append([idx, pm.group(1), pm.group(2)])
                 expected = P3_LETTERS[P3_LETTERS.index(expected) + 1]
         if not part_lines: continue
-        stem = _strip_marks(join_part([qrest] + [_clean_line(l) for _, l in flat[qi + 1:part_lines[0][0]]]))
+        intro = _strip_marks(join_part([qrest] + [_clean_line(l) for _, l in flat[qi + 1:part_lines[0][0]]]))
+        stem_chunks = [intro] if intro else []
         parts = []
         for j, (pi, letter, rest) in enumerate(part_lines):
             pend = part_lines[j + 1][0] if j + 1 < len(part_lines) else qend
             body = join_part([rest] + [_clean_line(l) for _, l in flat[pi + 1:pend]])
             chunks = _p3_subparts(body)
-            if len(chunks) == 1:
-                marks, text = _part_marks(chunks[0])
-                parts.append({"label": letter, "text": text, "marks": marks,
+            for r_i, ch in enumerate(chunks):
+                m0 = re.search(r"\[\d{1,2}\s*(?:marks?)?\]", ch)
+                if m0:
+                    prompt = ch[:m0.end()]
+                    tail = _clean_tail_old(ch[m0.end():])
+                    if tail: stem_chunks.append(tail)
+                else:
+                    prompt = ch
+                marks, text = _part_marks(prompt)
+                lbl = letter if len(chunks) == 1 else f"{letter}({ROMAN_SEQ[r_i]})"
+                parts.append({"label": lbl, "text": text, "marks": marks,
                               "command_term": command_term(text), "page": flat[pi][0]})
-            else:
-                first = True
-                for r_i, ch in enumerate(chunks):
-                    sub = ROMAN_SEQ[r_i]
-                    marks, text = _part_marks(ch)
-                    lbl = f"{letter}({sub})"
-                    parts.append({"label": lbl, "text": text, "marks": marks,
-                                  "command_term": command_term(text), "page": flat[pi][0]})
-                    first = False
+        stem = st.clean_structured("\n\n".join(c for c in stem_chunks if c)).strip()
         total = sum(p["marks"] or 0 for p in parts)
         if total != 25:
             parts.append({"label": "_warn", "text": f"sum of extracted marks = {total} (expected 25; "
                             "subpart marks may be embedded in diagram boxes)", "marks": None,
                           "command_term": None, "page": None})
         qs.append({"q_no": qno, "section": "data-response (HL extension, old syllabus)",
-                   "stem_text": stem[:4000], "parts": parts,
-                   "pages": sorted({p for p, _ in flat[qi:qend]}),
-                   "stem_pages": sorted({p for p, _ in flat[qi + 1:part_lines[0][0]]})})
+                   "stem_text": stem, "parts": parts,
+                   "pages": sorted({p for p, l in flat[qi:qend] if l.strip()}),
+                   "stem_pages": sorted({p for p, l in flat[qi + 1:part_lines[0][0]] if l.strip()})})
     return qs
 
 # ---------------------------------------------------------------- tag helpers
@@ -453,6 +479,16 @@ def auto_codes(q):
     """Keyword hints via taxonomy over stem+parts. HINT ONLY - human overrides decide."""
     blob = q.get("stem_text", "") + " " + " ".join(p.get("text", "") for p in q.get("parts", []))
     return taxonomy.tag_eco(blob)
+
+ms_parse.PAGE = re.compile(r"^\s*(?:[–-]\s*\d+\s*[–-](?:\s+[MN]\d{2}/.*)?|\d{4}\s*[–-]\s*\d{4}[A-Z]?\s*$|[MN]\d{2}/\d+/.*$|\d{2}[A-Z]{2}\d{2}\s*$|Turn over\s*$)")
+ms_parse.NOISE = re.compile(
+    r"^\s*(?:©|Copyright\s*©|All rights reserved\b|Disclaimer:|References:|All other texts|"
+    r"This markscheme is the property|candidate may be penalized|"
+    r"OFR|own-figure rule|question-specific markscheme|Blank page\s*$|"
+    r"Please do not write on this page|Answers written on this page|"
+    r"will not be marked|www\.brilliantlearning\.in|[–-]\s*\d+\s*[–-]|[MN]\d{2}/\d+/)",
+    re.I,
+)
 
 def strict_ms(parsed, q_no, label):
     m = re.match(r"^([a-m])(?:\(([ivx]+)\))?$", label or "")

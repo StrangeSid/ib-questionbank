@@ -25,6 +25,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import structured_text as st
 from common import (B_AB_THEMES, CORPUS_DIR, ERA_ENG2021, ERA_ENG2026,
                     ERA_LANG2020, MAPPING_DIR)
 
@@ -55,9 +57,51 @@ def read(p: Path) -> str:
     return p.read_text(encoding="utf-8", errors="replace")
 
 
+RE_BOILER_LINE = re.compile(
+    r"^\s*(?:"
+    r"[–-]\s*\d{1,3}\s*[–-](?:\s+\d{4}\s*[–-]\s*\d{4})?"
+    r"|\d{4}\s*[–-]\s*\d{4}"
+    r"|\d{2}[A-Z]{2}\d{2,3}"
+    r"|Please do not write on this page\.?"
+    r"|Answers written on this page(?:\s+will not be marked\.?)?"
+    r"|will not be marked\.?"
+    r"|Turn over(?:\s*/\s*Tournez la page(?:\s*/\s*Véase al dorso)?)?"
+    r"|Blank page|Page vierge|Página en blanco"
+    r")\s*$",
+    re.I,
+)
+
+
+def strip_ib_boilerplate(s: str, cut_disclaimer: bool = True) -> str:
+    """Strip IB cover/footer/page-code/disclaimer/control-char boilerplate."""
+    s = re.sub(r"[\x00-\x08\x0b\x0e-\x1f\x7f]", "", s)
+    if cut_disclaimer:
+        s = re.split(r"(?m)^\s*Disclaimer(?:/Avertissement/Advertencia)?\s*:", s, maxsplit=1)[0]
+        s = s.split("Disclaimer")[0]
+    out = []
+    for line in s.splitlines():
+        # Strip inline page-number / paper-code / page-code tokens sitting on content lines
+        line_clean = re.sub(r"\s{2,}[–-]\s*\d{1,3}\s*[–-](?:\s+\d{4}\s*[–-]\s*\d{4})?\s*$", "", line)
+        line_clean = re.sub(r"\s{2,}\d{4}\s*[–-]\s*\d{4}\s*$", "", line_clean)
+        line_clean = re.sub(r"\s*\b\d{2}EP\d{2,3}\b\s*", " ", line_clean)
+        line_clean = re.sub(r"\s*Please do not write on this page\.?\s*", " ", line_clean, flags=re.I)
+        line_clean = re.sub(r"\s*Answers written on this page(?:\s+will not be marked\.?)?\s*", " ", line_clean, flags=re.I)
+        if RE_BOILER_LINE.match(line_clean):
+            continue
+        out.append(line_clean)
+    return "\n".join(out)
+
+
 def clean(s: str) -> str:
+    s = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", s)
     s = re.sub(r"\s+", " ", s).strip()
     return s[:600]
+
+
+def clean_passage(s: str) -> str:
+    """Clean a full reading passage without 600-char truncation."""
+    s = strip_ib_boilerplate(s, cut_disclaimer=True)
+    return st.reflow_text(s)
 
 
 def clean_options(opts: list[str]) -> list[str]:
@@ -65,9 +109,13 @@ def clean_options(opts: list[str]) -> list[str]:
     extracted text-type option columns."""
     out = []
     for o in opts:
-        o = re.sub(r"[\x00-\x1f]", "", o).strip()
+        o = re.sub(r"[\x00-\x1f\x7f]", "", o).strip()
+        o = re.sub(r"\s*[–-]\s*\d{1,3}\s*[–-].*$", "", o).strip()
+        o = re.sub(r"\b\d{4}\s*[–-]\s*\d{4}\b", "", o).strip()
+        o = re.sub(r"\b\d{2}EP\d{2,3}\b", "", o).strip()
         if not o or re.match(r"^[–\d\s]+$", o) or "2226 –" in o or \
-                "2225 –" in o or "8825 –" in o or re.match(r"^\d+\s*pages", o, re.I):
+                "2225 –" in o or "8825 –" in o or re.match(r"^\d+\s*pages", o, re.I) or \
+                "Please do not write" in o or "Disclaimer" in o or "Avertissement" in o:
             continue
         out.append(o)
     return out
@@ -91,32 +139,44 @@ def parse_french_p1(txt: str, ab: bool) -> dict:
     for sname, sbody in secs:
         m_start = re.search(r"Réalisez une des tâches suivantes", sbody)
         body = sbody[m_start.end():] if m_start else sbody
-        body = body.split("Disclaimer")[0]
+        body = strip_ib_boilerplate(body, cut_disclaimer=True)
         tasks, cur = [], None
+        pending_opt_prefix = ""
         for line in body.splitlines():
             if RE_TASK_HDR.match(line) and not line.lstrip().startswith("©"):
                 if cur:
+                    cur["options"] = clean_options(cur["options"])
                     tasks.append(cur)
                 cur = {"n": int(RE_TASK_HDR.match(line).group(1)),
                        "prompt": RE_TASK_HDR.match(line).group(2).strip(),
                        "options": []}
+                pending_opt_prefix = ""
                 continue
             if cur is None or not line.strip():
                 continue
             s = line.rstrip()
-            tokens = [w.strip() for w in re.split(r"\s{3,}|\t", s.strip())
+            stripped = s.strip()
+            if re.match(r"^Message publié dans (?:les|un)$", stripped, re.I):
+                pending_opt_prefix = stripped
+                continue
+            tokens = [w.strip() for w in re.split(r"\s{3,}|\t", stripped)
                       if w.strip()]
             if len(tokens) >= 2 and all(_looks_like_type(w) for w in tokens):
                 cur["options"].extend(tokens)
                 continue
-            if cur["options"] and len(s.strip()) <= 60 and \
+            if pending_opt_prefix and re.match(r"^(?:médias sociaux|forum en ligne)$", stripped, re.I):
+                cur["options"].append(f"{pending_opt_prefix} {stripped}")
+                pending_opt_prefix = ""
+                continue
+            if cur["options"] and len(stripped) <= 60 and \
                     not RE_TASK_HDR.match(line):
                 # wrapped column continuation of the options row
-                cur["options"].append(s.strip())
+                cur["options"].append(stripped)
                 continue
             # otherwise: prompt continuation
-            cur["prompt"] += " " + clean(s.strip())
+            cur["prompt"] += " " + clean(stripped)
         if cur:
+            cur["options"] = clean_options(cur["options"])
             tasks.append(cur)
         out["sections"].append({"name": sname, "tasks": tasks})
     return out
@@ -136,6 +196,24 @@ def _looks_like_type(tok: str) -> bool:
 
 
 # ------------------------------------------------------- receptive booklets
+def extract_text_booklet_body(tbtxt: str) -> str:
+    """Extract only content pages from reading_text_booklet, skipping
+    cover/copyright, instructions, blank pages, and Disclaimer/References."""
+    kept = []
+    for pg in tbtxt.split("\f"):
+        s = pg.strip()
+        if not s:
+            continue
+        if "All rights reserved. No part of this product" in s:
+            continue
+        if "Text booklet – Instructions" in s or "Livret de textes – Instructions" in s:
+            continue
+        if "Blank page" in s and ("Page vierge" in s or "Página en blanco" in s):
+            continue
+        if re.search(r"(?m)^\s*Disclaimer(?:/Avertissement/Advertencia)?\s*:", s):
+            break
+        kept.append(pg)
+    return strip_ib_boilerplate("\n".join(kept), cut_disclaimer=True)
 def split_texts(txt: str) -> list[dict]:
     """Split a booklet into Texte A/B/C blocks (with titles if present)."""
     blocks = []
@@ -251,6 +329,7 @@ def parse_reading_ms(txt: str) -> dict[str, str]:
 
 # ---------------------------------------------------------------- English
 def parse_english_p1(txt: str) -> list[dict]:
+    txt = strip_ib_boilerplate(txt, cut_disclaimer=True)
     texts = []
     lines = txt.splitlines()
     cur = None
@@ -267,24 +346,41 @@ def parse_english_p1(txt: str) -> list[dict]:
                 r"^\s*((?:This|The following|The).*?)\s*$",
                 nonblank[0]) if nonblank else None
             if "Removed for copyright" in look:
+                if cur:
+                    texts.append(cur)
+                    cur = None
                 texts.append({"n": int(ms_alone.group(1)),
                               "source_intro": "Removed for copyright reasons",
                               "body": [], "guiding": "", "suppressed": True})
                 i += 13
                 continue
             if m_intro:
+                if cur:
+                    texts.append(cur)
+                intro_lines = []
+                j = i + 1
+                while j < len(lines) and not lines[j].strip():
+                    j += 1
+                while j < len(lines) and lines[j].strip():
+                    intro_lines.append(lines[j].strip())
+                    j += 1
                 cur = {"n": int(ms_alone.group(1)),
-                       "source_intro": clean(m_intro.group(1)),
+                       "source_intro": clean(" ".join(intro_lines)),
                        "body": [], "guiding": "", "suppressed": False}
-                i += 1
+                i = j
                 continue
         if ms:
             if cur:
                 texts.append(cur)
+            intro_lines = [ms.group(2).strip()]
+            j = i + 1
+            while j < len(lines) and lines[j].strip():
+                intro_lines.append(lines[j].strip())
+                j += 1
             cur = {"n": int(ms.group(1)),
-                   "source_intro": clean(ms.group(2)),
+                   "source_intro": clean(" ".join(intro_lines)),
                    "body": [], "guiding": "", "suppressed": False}
-            i += 1
+            i = j
             continue
         if cur is not None:
             mg = RE_EN_GUIDING.match(line)
@@ -292,13 +388,25 @@ def parse_english_p1(txt: str) -> list[dict]:
                 cur["guiding"] = clean(mg.group(0))
                 i += 1
                 continue
+            if re.match(r"^\s*Write a guided analysis of (?:the following text|one of the following texts)\.\s*$", line, re.I):
+                i += 1
+                continue
             cur["body"].append(line)
         i += 1
     if cur:
         texts.append(cur)
     for t in texts:
-        t["snippet"] = clean(" ".join(
-            [l for l in t["body"] if l.strip()][:6]))[:300]
+        raw_body = "\n".join(t["body"])
+        body_clean = clean_passage(raw_body)
+        if not t["suppressed"] and "Removed for copyright reasons" in body_clean and \
+                len(body_clean.replace("Removed for copyright reasons", "").strip()) < 40:
+            t["suppressed"] = True
+            t["full_text"] = ""
+            t["snippet"] = ""
+        else:
+            t["full_text"] = body_clean
+            t["snippet"] = clean(" ".join(
+                [l for l in t["body"] if l.strip()][:6]))[:300]
     return texts
 
 
@@ -473,8 +581,8 @@ def build_records(facets: dict, dump: dict) -> list[dict]:
         tb = parts.get("reading_text_booklet")
         rms = parts.get("reading_markscheme")
         if qb:
-            qtxt = read(file_for(qb, qb["name"]))
-            tbtxt = read(file_for(tb, tb["name"])) if tb else ""
+            qtxt = strip_ib_boilerplate(read(file_for(qb, qb["name"])), cut_disclaimer=True)
+            tbtxt = extract_text_booklet_body(read(file_for(tb, tb["name"]))) if tb else ""
             ms_answers = parse_reading_ms(read(file_for(rms, rms["name"]))) if rms else {}
             ms_blocks = split_texts(read(file_for(rms, rms["name"]))) if rms else []
             mm = RE_MAX_MARK.search(qtxt)
@@ -488,8 +596,19 @@ def build_records(facets: dict, dump: dict) -> list[dict]:
                                 tz, "p2r", f"text{label}")
                 f = facets.get(key, {})
                 theme = f.get("theme", "X")
-                suppressed = bool(RE_SUPPR.search(
-                    tblocks.get(label, {}).get("text", "") or ""))
+                raw_passage = tblocks.get(label, {}).get("text", "") or ""
+                suppressed = bool(RE_SUPPR.search(raw_passage))
+                passage = "" if suppressed else clean_passage(raw_passage)
+                title = b["title"] or f"Texte {label}"
+                if suppressed:
+                    stem_text = f"{title} [text suppressed in released booklet]"
+                elif passage:
+                    if passage.startswith(title):
+                        stem_text = f"Texte {label} — {passage}"
+                    else:
+                        stem_text = f"Texte {label} — {title}\n\n{passage}"
+                else:
+                    stem_text = title
                 png_tag = f"{slug}-{session}-{tz}-{level}-P2R-text{label}"
                 rec = {
                     "id": f"{slug.upper().replace('-', '')}-{level}-{session}"
@@ -497,7 +616,7 @@ def build_records(facets: dict, dump: dict) -> list[dict]:
                     "subject": course, "course": level,
                     "era": ERA_LANG2020, "session": session, "tz": tz,
                     "paper": "2R", "q_no": f"text{label}",
-                    "stem_text": b["title"] or f"Texte {label}",
+                    "stem_text": stem_text,
                     "parts": [{
                         "label": str(q["no"]), "text": q["stem"] or "(gap-fill)",
                         "marks": q["marks"],
@@ -529,7 +648,6 @@ def build_records(facets: dict, dump: dict) -> list[dict]:
                 }
                 if suppressed:
                     rec["review_flags"].append("text_missing_copyright")
-                    rec["stem_text"] += " [text suppressed in released booklet]"
                 if theme == "X":
                     rec["review_flags"].append("theme_unclassified")
                 if not rms:
@@ -577,7 +695,7 @@ def build_records(facets: dict, dump: dict) -> list[dict]:
         lb = parts.get("listening_booklet")
         lms = parts.get("listening_ms")
         if lb:
-            ltxt = read(file_for(lb, lb["name"]))
+            ltxt = strip_ib_boilerplate(read(file_for(lb, lb["name"])), cut_disclaimer=True)
             ms_answers = parse_reading_ms(read(file_for(lms, lms["name"]))) \
                 if lms else {}
             mm = RE_MAX_MARK.search(ltxt)
@@ -649,13 +767,21 @@ def build_records(facets: dict, dump: dict) -> list[dict]:
                                 f"text{t['n']}")
                 f = facets.get(key, {})
                 ttype = f.get("text_type", ms_types.get(t["n"], "unknown"))
+                if t.get("suppressed"):
+                    if t["source_intro"] and t["source_intro"] != "Removed for copyright reasons":
+                        en_stem = f"{t['source_intro']}\n\n[Removed for copyright reasons]\n\nGuiding question: {t['guiding'] or '(none stated)'}"
+                    else:
+                        en_stem = f"{t['source_intro']} Guiding question: {t['guiding'] or '(none stated)'}"
+                elif t.get("full_text"):
+                    en_stem = f"{t['source_intro']}\n\n{t['full_text']}\n\nGuiding question: {t['guiding'] or '(none stated)'}"
+                else:
+                    en_stem = f"{t['source_intro']} Guiding question: {t['guiding'] or '(none stated)'}"
                 rec = {
                     "id": f"ENLL-{level}-{session}-{tz}-P1-text{t['n']}",
                     "subject": "English A Lang & Lit", "course": level,
                     "era": era, "session": session, "tz": tz,
                     "paper": "1", "q_no": f"text{t['n']}",
-                    "stem_text": f"{t['source_intro']} Guiding question: "
-                                  f"{t['guiding'] or '(none stated)'}",
+                    "stem_text": en_stem,
                     "parts": [],
                     "total_marks": 20,
                     "topic_codes": [
@@ -681,9 +807,10 @@ def build_records(facets: dict, dump: dict) -> list[dict]:
                 }
                 if t.get("suppressed"):
                     rec["review_flags"].append("text_missing_copyright")
-                    rec["topic_confidence"] = "low"
-                    rec["topic_codes"] = [
-                        f"en.all.{level.lower()}.p1.unknown.{t['n']:02d}"]
+                    if ttype == "unknown":
+                        rec["topic_confidence"] = "low"
+                        rec["topic_codes"] = [
+                            f"en.all.{level.lower()}.p1.unknown.{t['n']:02d}"]
                 if not ms_t:
                     rec["review_flags"].append("missing_markscheme")
                 if not t["guiding"]:

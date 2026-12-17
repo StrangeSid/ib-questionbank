@@ -261,10 +261,13 @@ def segment_questions(text: str):
         end = heads[idx + 1].start() if idx + 1 < len(heads) else len(text)
         body = text[start:end]
         # Cut trailing boilerplate on last question (end-of-paper notices)
-        for boiler in ("\nEnd of paper", "\nEND OF PAPER", "\nPlease do not write on this page"):
+        for boiler in ("\nEnd of paper", "\nEND OF PAPER"):
             pos = body.find(boiler)
             if pos > 0:
                 body = body[:pos]
+        pos = body.find("\nPlease do not write on this page")
+        if pos > 0 and not PART.search(body[pos:]):
+            body = body[:pos]
         maxm = MAXMARK.search(body)
         body = MAXMARK.sub("", body, count=1)  # keep total, drop annotation from stem/part text
         stem, raw_parts = split_parts(body)
@@ -566,6 +569,17 @@ def main():
                 r = json.loads(line)
                 existing[r["id"]] = r
         for r in all_records:
+            prev = existing.get(r["id"])
+            if prev:
+                if prev.get("parts") == r.get("parts") and prev.get("stem_text") == r.get("stem_text"):
+                    r = prev
+                elif "retagged_llm" in prev.get("review_flags", []):
+                    r["topic_codes"] = prev["topic_codes"]
+                    r["topic_confidence"] = prev.get("topic_confidence", r["topic_confidence"])
+                    if "topic_history" in prev:
+                        r["topic_history"] = prev["topic_history"]
+                    if "retagged_llm" not in r["review_flags"]:
+                        r["review_flags"] = sorted(set(r["review_flags"] + ["retagged_llm"]))
             existing[r["id"]] = r
         records = sorted(existing.values(), key=lambda r: r["id"])
     else:

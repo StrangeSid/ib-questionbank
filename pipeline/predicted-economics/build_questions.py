@@ -51,6 +51,8 @@ def header_label(text):
 
 def strip_boiler(s):
     s = re.sub(r"(?im)^\s*(revisiondojo\.com|www\.revisiondojo\.com)\s*$", "", s)
+    s = re.sub(r"(?im)^\s*–\s*\d{1,3}\s*–\s*$", "", s)
+    s = re.sub(r"(?is)\n\s*All content on this website has been developed independently.*$", "", s)
     return s_join(s.splitlines())
 
 # ------------------------------------------------------------------ labelling
@@ -169,12 +171,17 @@ def parse_rv_p2(text):
     sol = marker.join(segs[2:]) if len(segs) > 2 else ""
     # stems per question from paper part
     qh = [m.start() for m in re.finditer(r"(?m)^[ \t]*Question [12][ \t]*$", paper_part)]
+    def _clean_rv_stem(raw):
+        raw = re.split(r"(?im)^\s*References\s*$", raw, maxsplit=1)[0]
+        raw = re.sub(r"(?im)^\s*Answer both questions below\.?\s*$", "", raw)
+        raw = re.sub(r"(?im)^\s*Extracts:\s*Question\s*[12]\s*$", "", raw)
+        return strip_boiler(raw)
     stems = {}
     if len(qh) >= 2:
-        stems["1"] = strip_boiler(paper_part[:qh[1]])[:3500]
-        stems["2"] = strip_boiler(paper_part[qh[1]:])[:3500]
+        stems["1"] = _clean_rv_stem(paper_part[:qh[1]])
+        stems["2"] = _clean_rv_stem(paper_part[qh[1]:])
     else:
-        stems["1"] = stems["2"] = strip_boiler(paper_part)[:3500]
+        stems["1"] = stems["2"] = _clean_rv_stem(paper_part)
     out = []
     sq = [m.start() for m in re.finditer(r"(?m)^[ \t]*Question [12][ \t]*$", sol)]
     code_re = re.compile(r"(?m)^[ \t]*([12])(a(i{1,3})|b(i{1,3})|[c-g])\b")
@@ -508,7 +515,7 @@ def main():
             rec = {
                 "id": rid, "subject": "Economics", "course": course, "era": "eco-2022",
                 "session": sess, "tz": None, "paper": paper, "q_no": q_no,
-                "stem_text": strip_boiler(stem)[:6000],
+                "stem_text": strip_boiler(stem),
                 "parts": out_parts, "total_marks": total,
                 "topic_codes": rec_codes,
                 "topic_confidence": "high" if all(p["topic_confidence"] == "high" for p in out_parts) else ("med" if any(p["topic_confidence"] == "med" for p in out_parts) else "low"),
