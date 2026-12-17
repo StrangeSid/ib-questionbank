@@ -447,3 +447,5 @@ inline script syntax OK; `headless_check.js` RESULT OK; DOM/CDP harness 52/52
 PASS (BM case study sticky/internal scroll, Maths diagram split, English-A,
 History, ECON no-stem fallback, widths 1280/1000/900/390 no overflow,
 navigation cleanup); screenshots `/var/folders/.../qb-practice-split-shots/`.
+Deployed https://3ae9e789.ib-questionbook.pages.dev (live exams.sidevv.xyz
+verified with cache-buster: practice split markup present).
