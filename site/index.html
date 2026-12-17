@@ -189,7 +189,9 @@
   kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--hair-2);border-bottom-width:2px;border-radius:3px;padding:0 5px;background:var(--paper-2);color:var(--ink-soft)}
 
   @keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+  @keyframes riseFade{from{opacity:0}to{opacity:1}}
   .view-enter{animation:rise .45s ease both}
+  .view-enter.practice-view{animation:riseFade .22s ease both}
   .rise{animation:rise .5s ease both}
 
   /* ---------- search ---------- */
@@ -273,7 +275,8 @@
   .stem .mdh,.part .mdh{font-family:var(--serif);font-style:italic;font-weight:500;font-size:1.08em;line-height:1.4;color:var(--ink);margin:0 0 12px}
   .stem .mdlist,.part .mdlist{margin:0 0 14px;padding-left:22px;font-size:.94em;line-height:1.62}
   .stem .mdlist li,.part .mdlist li{margin:0 0 5px}
-  .mdtable{width:100%;border-collapse:collapse;margin:4px 0 16px;font-size:.84em;line-height:1.45}
+  .table-scroll{overflow-x:auto;max-width:100%;margin:4px 0 16px}
+  .mdtable{width:100%;border-collapse:collapse;margin:0;font-size:.84em;line-height:1.45}
   .mdtable th,.mdtable td{border:1px solid var(--hair);padding:5px 9px;text-align:left;vertical-align:top}
   .mdtable th{font-family:var(--mono);font-size:.82em;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);font-weight:500;background:var(--paper-2)}
   .part{clear:left;display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;margin:22px 0 0}
@@ -284,7 +287,17 @@
   .keybtn{font-size:14px;font-style:italic;color:var(--accent);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--hair-2);margin-top:9px;padding:4px 0 4px}
   .keybtn:hover{text-decoration-color:var(--accent)}
   .qfig{margin:16px 0}
-  .qfig img{max-width:100%;height:auto;display:block;border:1px solid var(--hair);background:var(--paper-2)}
+  .qfig img{max-width:100%;max-height:420px;width:auto;height:auto;object-fit:contain;display:block;border:1px solid var(--hair);background:var(--paper-2)}
+  .stmt-link{
+    display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    margin:14px 0;padding:12px 14px;border:1px solid var(--hair-2);border-radius:8px;
+    background:var(--paper-2);text-decoration:none;color:var(--ink);
+    transition:border-color .18s,background-color .18s;
+  }
+  .stmt-link:hover{border-color:var(--accent);background:var(--ux-rust-tint)}
+  .stmt-link strong{display:block;font-size:15.5px;font-weight:500}
+  .stmt-link span{display:block;font-size:13px;font-style:italic;color:var(--dim);margin-top:2px}
+  .stmt-link .stmt-go{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);white-space:nowrap}
   .answerkey{margin-top:12px;border-top:3px double var(--line);border-bottom:1px solid var(--line);padding:14px 2px 8px;background:var(--paper-2);padding-left:16px;padding-right:16px}
   .answerkey h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);font-weight:400;margin:0 0 10px}
   .answerkey ol{margin:0;padding-left:20px;font-size:16px;line-height:1.6}
@@ -344,27 +357,47 @@
   .statusline{font-style:italic;font-size:14.5px;color:var(--dim);margin-top:12px;min-height:1.4em}
   .statusline .got{color:var(--accent)}
 
-  /* practice split: context pinned left, questions scroll right */
+  /* practice split: reading context left, work pane right (smooth unified flow + smart sticky) */
+  .practice-toolbar{
+    display:flex;align-items:center;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;
+    padding-bottom:14px;border-bottom:1px solid var(--hair);margin-bottom:24px;
+  }
+  .practice-toolbar .crumbs{margin:0}
+  .practice-toolbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
+  .ptool-btn{
+    display:inline-flex;align-items:center;min-height:34px;padding:5px 12px;
+    border:1px solid var(--hair-2);border-radius:6px;background:var(--paper-2);
+    color:var(--ink-soft);font-family:var(--mono);font-size:11px;letter-spacing:.1em;
+    text-transform:uppercase;transition:color .18s,border-color .18s,background-color .18s;
+  }
+  .ptool-btn:hover{color:var(--accent);border-color:var(--accent);background:var(--ux-rust-tint)}
+  .ptool-btn[aria-pressed="true"]{color:var(--accent);border-color:var(--accent);background:var(--ux-rust-tint)}
   .layout.practice-layout{grid-template-columns:minmax(0,1fr);gap:0}
   .layout.practice-layout .margin,.layout.single .margin{display:none}
   .practice-split{
     display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,0.95fr);
     align-items:start;column-gap:0;
   }
-  .practice-context{
-    position:sticky;top:calc(var(--head-h, 96px) + 20px);
-    /* extra bottom allowance keeps the pane above the page bottom/footer so
-       it never slides under the sticky header at maximum scroll */
-    max-height:calc(100vh - var(--head-h, 96px) - 88px);overflow-y:auto;
-    padding-right:34px;border-right:1px solid var(--hair);
-    scrollbar-width:thin;scrollbar-color:var(--hair-2) transparent;
+  .practice-split.stimulus-collapsed{
+    grid-template-columns:minmax(0,740px);justify-content:start;
   }
-  .practice-context::-webkit-scrollbar{width:6px}
-  .practice-context::-webkit-scrollbar-track{background:transparent}
-  .practice-context::-webkit-scrollbar-thumb{background:var(--hair-2);border-radius:3px}
+  .practice-split.stimulus-collapsed .practice-context{display:none}
+  .practice-split.stimulus-collapsed .practice-questions{padding-left:0}
+  .practice-context{
+    min-width:0;max-width:65ch;
+    padding-right:34px;border-right:1px solid var(--hair);
+  }
+  .practice-context.is-sticky{
+    position:sticky;top:calc(var(--head-h, 96px) + 20px);
+  }
+  .ctx-topic{margin:0 0 6px}
+  .ctx-title{font-size:24px;font-weight:500;line-height:1.25;margin:0 0 18px;color:var(--ink)}
   .practice-questions{min-width:0;padding-left:34px}
-  .qpane-label{margin:0 0 18px}
-  .qpane-label + .part{margin-top:0}
+  .practice-meta{border-bottom:1px solid var(--hair);padding-bottom:14px;margin-bottom:20px}
+  .practice-meta .eyebrow{margin:0 0 6px}
+  .practice-meta .eyebrow:last-child{margin-bottom:0}
+  .practice-meta .practice-ao{color:var(--dim);letter-spacing:.14em}
+  .practice-meta + .part{margin-top:0}
 
   /* ---------- progress in prose ---------- */
   .progress-prose{font-size:19px;line-height:1.72;color:var(--ink-soft);max-width:41em}
@@ -384,14 +417,14 @@
     .layout{grid-template-columns:minmax(0,var(--reading))}
     .margin{border-top:1px solid var(--hair);margin-top:8px}
     .margin .sticky{position:static}
-    .practice-split{display:block}
-    .practice-context{
-      position:static;max-height:none;overflow:visible;
+    .practice-split,.practice-split.stimulus-collapsed{display:block}
+    .practice-context,.practice-context.is-sticky{
+      position:static;max-width:none;
       padding-right:0;border-right:0;border-bottom:1px solid var(--hair);
       padding-bottom:20px;margin-bottom:22px;
     }
     .practice-questions{padding-left:0}
-    .qpane-label{display:none}
+    .practice-toolbar{margin-bottom:18px}
   }
   @media (max-width:640px){
     body{font-size:16.5px}
@@ -697,11 +730,11 @@
   }
 
   @media print{
-    .runhead,.margin,.searchhint,.qpane-label{display:none!important}
+    .runhead,.margin,.searchhint,.practice-toolbar-actions{display:none!important}
     body{background:#fff}
-    .practice-split{display:block}
-    .practice-context{
-      position:static;max-height:none;overflow:visible;
+    .practice-split,.practice-split.stimulus-collapsed{display:block}
+    .practice-context,.practice-context.is-sticky{
+      position:static;max-width:none;
       padding:0;border:0;margin:0 0 18px;
     }
     .practice-questions{padding-left:0}
@@ -1350,8 +1383,22 @@ function syncHeadHeight(){
   if (!rh) return;
   document.documentElement.style.setProperty("--head-h", Math.round(rh.getBoundingClientRect().height)+"px");
 }
+function syncContextSticky(){
+  const ctx = document.querySelector(".practice-context");
+  if (!ctx) return;
+  const splitEl = ctx.closest(".practice-split");
+  if (window.innerWidth <= 1000 || ctx.hidden || (splitEl && splitEl.classList.contains("stimulus-collapsed"))){
+    ctx.classList.remove("is-sticky");
+    return;
+  }
+  const rh = document.querySelector(".runhead");
+  const headH = rh ? Math.round(rh.getBoundingClientRect().height) : 96;
+  const avail = window.innerHeight - headH - 36;
+  /* Stick cleanly only when the stimulus fits without creating a cramped inner scrollbar */
+  ctx.classList.toggle("is-sticky", avail > 220 && ctx.scrollHeight <= avail);
+}
 syncHeadHeight();
-window.addEventListener("resize", syncHeadHeight);
+window.addEventListener("resize", ()=>{ syncHeadHeight(); syncContextSticky(); });
 
 function esc(s){
   return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -2169,6 +2216,11 @@ function assetBucket(a){
 function figureHTML(a, q){
   const url = assetUrl(a, q);
   if (!url) return "";
+  if (a.kind === "statement" || url.toLowerCase().split("?")[0].endsWith(".pdf")){
+    return '<a class="stmt-link" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'
+      + '<div><strong>Case Study Booklet (PDF)</strong><span>Opens stimulus document (skip page 1 cover to read the case study).</span></div>'
+      + '<em class="stmt-go">Open PDF →</em></a>';
+  }
   const alt = esc(((a.kind || "Figure") + (a.for_part ? " " + a.for_part : "")).trim());
   return '<figure class="qfig"><img loading="lazy" src="'+esc(url)+'" alt="'+alt+'" onerror="this.closest(\'figure\').remove()"></figure>';
 }
@@ -2185,7 +2237,7 @@ function renderPipeTable(lines, opts){
   const head = "<thead><tr>" + kept[0].map(c => cell("th", c)).join("") + "</tr></thead>";
   const body = kept.length > 1 ? "<tbody>" + kept.slice(1).map(r =>
     "<tr>" + r.map(c => cell("td", c)).join("") + "</tr>").join("") + "</tbody>" : "";
-  return '<table class="mdtable">' + head + body + "</table>";
+  return '<div class="table-scroll"><table class="mdtable">' + head + body + "</table></div>";
 }
 function renderBlockSpecial(block, opts){
   const lines = block.split("\n").map(l => l.trim()).filter(Boolean);
@@ -2225,9 +2277,99 @@ function renderStemHTML(text, opts){
 
 /* ---------- Screen 4: practice ---------- */
 let openKeys = {}; /* qid -> {partIndex:true} revealed answer keys, session-only */
+let stimulusHidden = false;
+let stimulusQid = null;
+
+function practiceStatusHTML(q){
+  const overall = qStatus(q);
+  const partsGot = q.parts.filter((_,pi)=>partMark(q.id,pi)==="got").length;
+  const partsMissed = q.parts.filter((_,pi)=>partMark(q.id,pi)==="missed").length;
+  if (overall==="got") return '<span class="got"><svg class="ux-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="2.5 8.5 6 12 13.5 3.5"/></svg></span> All parts: got it right';
+  if (overall==="missed") return '<svg class="ux-ic" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5"/></svg> '+partsGot+' right · '+partsMissed+' wrong';
+  if (overall==="partly") return '◐ '+partsGot+' right · '+partsMissed+' wrong';
+  return 'Not yet marked';
+}
+
+function practiceAnswerKeyHTML(q, pi, schemeAssets){
+  const part = q.parts[pi];
+  if (!part) return "";
+  const label = part[0], scheme = part[3] || [];
+  let html = '<div class="answerkey"><h3>Markscheme · '+esc(label)+'</h3><ol>';
+  for (const point of scheme) html += '<li>'+renderRich(point, {cs: q.subject === "cs"})+'</li>';
+  html += '</ol>' + figuresHTML(schemeAssets, q) + '</div>';
+  return html;
+}
+
+function practiceSchemeAssets(q){
+  return (q.assets || []).filter(a => assetBucket(a) === "scheme");
+}
+
+function toggleMarkschemeInPlace(qid, pi){
+  const q = findQuestion(qid);
+  if (!q) return;
+  openKeys[qid] = openKeys[qid] || {};
+  openKeys[qid][pi] = !openKeys[qid][pi];
+  const isOpen = !!openKeys[qid][pi];
+  const btn = view.querySelector('.keybtn[data-qid="'+qid+'"][data-key="'+pi+'"]');
+  const wrap = view.querySelector('[data-ms-wrap="'+pi+'"]');
+  if (!btn || !wrap){ renderPractice(qid); return; }
+  btn.setAttribute("aria-expanded", String(isOpen));
+  btn.textContent = isOpen ? "Hide markscheme ↑" : "View markscheme ↓";
+  const existing = wrap.querySelector(".answerkey");
+  if (isOpen && !existing){
+    wrap.insertAdjacentHTML("beforeend", practiceAnswerKeyHTML(q, Number(pi), practiceSchemeAssets(q)));
+  } else if (!isOpen && existing){
+    existing.remove();
+  }
+}
+
+function updateSelfMarkInPlace(qid, pi, val){
+  const q = findQuestion(qid);
+  if (!q) return;
+  const key = qid+"#"+pi;
+  state.marksPart[key] = (state.marksPart[key]===val) ? "" : val;
+  if (!state.marksPart[key]) delete state.marksPart[key];
+  saveState();
+  const pm = partMark(qid, Number(pi));
+  view.querySelectorAll('[data-selfmark][data-qid="'+qid+'"][data-part="'+pi+'"]').forEach(b=>{
+    b.setAttribute("aria-pressed", String(b.getAttribute("data-selfmark") === pm));
+  });
+  const sl = document.getElementById("statusLine");
+  if (sl) sl.innerHTML = practiceStatusHTML(q);
+}
+
+function updateBookmarkInPlace(qid){
+  const i = state.bookmarks.indexOf(qid);
+  if (i>=0) state.bookmarks.splice(i,1); else state.bookmarks.push(qid);
+  saveState();
+  const bm = state.bookmarks.includes(qid);
+  view.querySelectorAll('[data-bookmark="'+qid+'"]').forEach(b=>{
+    b.setAttribute("aria-pressed", String(bm));
+    b.textContent = bm ? "★ Bookmarked" : "☆ Bookmark";
+  });
+}
+
+function toggleStimulusInPlace(){
+  stimulusHidden = !stimulusHidden;
+  const splitEl = view.querySelector(".practice-split");
+  const ctx = view.querySelector(".practice-context");
+  const btn = view.querySelector("[data-toggle-stimulus]");
+  if (splitEl) splitEl.classList.toggle("stimulus-collapsed", stimulusHidden);
+  if (ctx) ctx.hidden = stimulusHidden;
+  if (btn){
+    btn.setAttribute("aria-pressed", String(stimulusHidden));
+    btn.textContent = stimulusHidden ? "Show stimulus" : "Hide stimulus";
+  }
+  syncContextSticky();
+}
+
 function renderPractice(qid){
   const q = findQuestion(qid);
   if (!q){ go("#/"); return; }
+  if (stimulusQid !== q.id){
+    stimulusHidden = false;
+    stimulusQid = q.id;
+  }
   const subject = subjectById(q.subject);
   const topic = topicOf(subject, q.topic);
   /* prev/next follow the matching list when arriving from it, else the finding strip in this topic */
@@ -2241,9 +2383,6 @@ function renderPractice(qid){
   const idx = list.findIndex(x=>x.id===q.id);
   const prev = idx>0 ? list[idx-1] : null;
   const next = idx>=0 && idx<list.length-1 ? list[idx+1] : null;
-  const overall = qStatus(q);
-  const partsGot = q.parts.filter((_,pi)=>partMark(q.id,pi)==="got").length;
-  const partsMissed = q.parts.filter((_,pi)=>partMark(q.id,pi)==="missed").length;
   const bm = state.bookmarks.includes(q.id);
   const revealed = openKeys[q.id] || {};
   const qAssets = q.assets || [];
@@ -2264,18 +2403,37 @@ function renderPractice(qid){
   const hasStem = String(q.stem || "").trim().length > 0;
   const hasContext = hasStem || stemAssets.length > 0;
   const split = hasContext && q.parts.length > 0;
+  const normCmp = s => String(s || "").replace(/\s+/g, " ").trim();
+  const suppressSinglePartText = split && q.parts.length === 1 && normCmp(q.parts[0][1]) === normCmp(q.stem);
 
   const crumbsHTML = '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">›</span> '
     + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">›</span> '
     + '<button type="button" data-goto="topic" data-subject="'+subject.id+'" data-topic="'+esc(q.topic)+'">'+esc(q.topic)+'</button> <span aria-hidden="true">›</span> <span class="here">Practice</span></p>';
 
+  const toolbarActions = (split ? '<button type="button" class="ptool-btn" data-toggle-stimulus aria-pressed="'+stimulusHidden+'">'+(stimulusHidden ? "Show stimulus" : "Hide stimulus")+'</button>' : '')
+    + (QB.booklets[subject.id] ? '<button type="button" class="ptool-btn" data-goto="booklet" data-subject="'+subject.id+'">Formula booklet →</button>' : '');
+  const toolbarHTML = '<div class="practice-toolbar">' + crumbsHTML
+    + (toolbarActions ? '<div class="practice-toolbar-actions">' + toolbarActions + '</div>' : '')
+    + '</div>';
+
+  const metaLine1 = esc(q.prov)+'<span class="sep">·</span>'+esc(q.total)+' marks'+(q.level?('<span class="sep">·</span>'+esc(q.level)):'')+'<span class="sep">·</span>'+esc(paperLabel(q))+'<span class="sep">·</span>'+esc(qtypeOf(q))+'<span class="sep">·</span>'+esc(diffLabel(diffOf(q)));
+  const metaLine2 = esc(aoOf(q).join(" · "));
+
   const headHTML = '<div class="practice-head">'
-    + '<p class="eyebrow">'+esc(q.prov)+'<span class="sep">·</span>'+esc(q.total)+' marks'+(q.level?('<span class="sep">·</span>'+esc(q.level)):'')+'<span class="sep">·</span>'+esc(paperLabel(q))+'<span class="sep">·</span>'+esc(qtypeOf(q))+'<span class="sep">·</span>'+esc(diffLabel(diffOf(q)))+'</p>'
-    + '<p class="eyebrow" style="margin-top:-8px">'+esc(aoOf(q).join(" · "))+'</p>'
+    + '<p class="eyebrow">'+metaLine1+'</p>'
+    + '<p class="eyebrow" style="margin-top:-8px">'+metaLine2+'</p>'
     + '<h2>'+esc(topic?topic.title:"")+'</h2>'
     + '<span class="sr">'+esc(qtypeOf(q))+'</span>'
-    + (QB.booklets[subject.id] ? '<p style="margin:2px 0 0"><button type="button" class="textbtn" data-goto="booklet" data-subject="'+subject.id+'">Formula booklet →</button></p>' : '')
     + '</div>';
+
+  const rightMetaHTML = '<div class="practice-meta">'
+    + '<p class="eyebrow">'+metaLine1+'</p>'
+    + '<p class="eyebrow practice-ao">'+metaLine2+'</p>'
+    + '<span class="sr">'+esc(qtypeOf(q))+'</span>'
+    + '</div>';
+
+  const leftTopicHTML = '<p class="eyebrow ctx-topic">'+esc(subject.name)+'<span class="sep">·</span>'+esc(q.topic)+'</p>'
+    + (topic && topic.title && topic.title !== q.topic ? '<h2 class="ctx-title">'+esc(topic.title)+'</h2>' : '');
 
   let stemHTML = '';
   if (hasStem || split){
@@ -2301,9 +2459,10 @@ function renderPractice(qid){
   let partsHTML = '';
   q.parts.forEach((part, pi)=>{
     const label = part[0], marks = part[2], scheme = part[3];
-    const partHTML = q.subject === "cs"
+    const showPartText = !(suppressSinglePartText && pi === 0);
+    const partHTML = showPartText ? (q.subject === "cs"
       ? '<p class="ptext">' + renderRich(part[1], {cs: true}) + "</p>"
-      : renderProseHTML(part[1], {}, "ptext");
+      : renderProseHTML(part[1], {}, "ptext")) : '';
     const pm = partMark(q.id, pi);
     const savedVal = state.workParts[q.id+"#"+pi] || "";
     const codeAns = q.subject === "cs" && (
@@ -2311,22 +2470,21 @@ function renderPractice(qid){
       || q.stem.split("\n").some(isCodeLine)
       || isCodeLine(((q.parts[pi-1] || ["",""])[1] || "").split("\n")[0])
       || isCodeLine(((q.parts[pi+1] || ["",""])[1] || "").split("\n")[0]));
-    partsHTML += '<div class="part"><div class="plabel">'+esc(label)+'</div>'
+    partsHTML += '<div class="part" data-part-idx="'+pi+'"><div class="plabel">'+esc(label)+'</div>'
       + '<div>'+partHTML
       + (marks ? '<span class="pmarks" style="margin-left:0;display:inline-block;margin-top:4px">['+marks+' mark'+(marks>1?"s":"")+']</span><br>' : '')
       + figuresHTML(partAssets[normPartKey(label)] || [], q)
       + '<label class="pworklabel" for="work-'+pi+'"><span>Working</span><span class="savednote">'+(savedVal?'Saved <svg class="ux-ic" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="2.5 8.5 6 12 13.5 3.5"/></svg>':"")+'</span></label>'
-      + '<textarea class="pwork'+(codeAns?" codeans":"")+'" id="work-'+pi+'" data-qid="'+q.id+'" data-part="'+pi+'" rows="3"'+(codeAns?' spellcheck="false" placeholder="Write your code…"':' placeholder="Answer for '+esc(label)+'"')+'>'+esc(savedVal)+'</textarea>';
+      + '<textarea class="pwork'+(codeAns?" codeans":"")+'" id="work-'+pi+'" data-qid="'+q.id+'" data-part="'+pi+'" rows="3"'+(codeAns?' spellcheck="false" placeholder="Write your code…"':' placeholder="Answer for '+esc(label)+'"')+'>'+esc(savedVal)+'</textarea>'
+      + '<div data-ms-wrap="'+pi+'">';
     if (scheme.length){
       partsHTML += '<button type="button" class="keybtn" data-key="'+pi+'" data-qid="'+q.id+'" aria-expanded="'+(!!revealed[pi])+'">'
         + (revealed[pi] ? "Hide markscheme ↑" : "View markscheme ↓") + '</button>';
     }
     if (revealed[pi]){
-      partsHTML += '<div class="answerkey"><h3>Markscheme · '+esc(label)+'</h3><ol>';
-      for (const point of scheme) partsHTML += '<li>'+renderRich(point, {cs: q.subject === "cs"})+'</li>';
-      partsHTML += '</ol>' + figuresHTML(schemeAssets, q) + '</div>';
+      partsHTML += practiceAnswerKeyHTML(q, pi, schemeAssets);
     }
-    partsHTML += '<div class="partmark" role="group" aria-label="Mark part '+esc(label)+'">'
+    partsHTML += '</div><div class="partmark" role="group" aria-label="Mark part '+esc(label)+'">'
       + '<button type="button" class="textbtn" data-selfmark="got" data-part="'+pi+'" data-qid="'+q.id+'" aria-pressed="'+(pm==="got")+'">Got it right<svg class="ux-ic" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="2.5 8.5 6 12 13.5 3.5"/></svg></button>'
       + '<button type="button" class="textbtn" data-selfmark="missed" data-part="'+pi+'" data-qid="'+q.id+'" aria-pressed="'+(pm==="missed")+'">Got it wrong<svg class="ux-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5"/></svg></button>'
       + '</div></div></div>';
@@ -2335,26 +2493,20 @@ function renderPractice(qid){
   const tailHTML = '<div class="selfmark" role="group" aria-label="Question">'
     + '<button type="button" class="textbtn bmbtn" style="margin-left:0" data-bookmark="'+q.id+'" aria-pressed="'+bm+'">'+(bm?"★ Bookmarked":"☆ Bookmark")+'</button>'
     + '</div>'
-    + '<p class="statusline" id="statusLine" aria-live="polite">'
-    + (overall==="got" ? '<span class="got"><svg class="ux-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="2.5 8.5 6 12 13.5 3.5"/></svg></span> All parts: got it right'
-      : overall==="missed" ? '<svg class="ux-ic" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5"/></svg> '+partsGot+' right · '+partsMissed+' wrong' 
-      : overall==="partly" ? '◐ '+partsGot+' right · '+partsMissed+' wrong'
-      : 'Not yet marked')
-    + '</p>'
+    + '<p class="statusline" id="statusLine" aria-live="polite">' + practiceStatusHTML(q) + '</p>'
     + '<nav class="pagenav" aria-label="More questions in this topic">'
     + '<button type="button" data-goto="practice" data-qid="'+(prev?prev.id:"")+'" '+(prev?"":"disabled")+'>← Previous question</button>'
     + '<button type="button" class="next" data-goto="practice" data-qid="'+(next?next.id:"")+'" '+(next?"":"disabled")+'>Next question →</button>'
     + '</nav>';
 
-  let html = '<div class="view-enter">' + crumbsHTML;
+  let html = '<div class="view-enter practice-view">' + toolbarHTML;
   if (split){
-    html += '<div class="practice-split">'
-      + '<section class="practice-context" aria-label="Question context">'
-      + headHTML + stemHTML + stemFiguresHTML
+    html += '<div class="practice-split'+(stimulusHidden ? " stimulus-collapsed" : "")+'">'
+      + '<section class="practice-context" aria-label="Question context"'+(stimulusHidden ? " hidden" : "")+'>'
+      + leftTopicHTML + stemHTML + stemFiguresHTML
       + '</section>'
       + '<section class="practice-questions" aria-label="Questions">'
-      + '<p class="eyebrow qpane-label">Questions</p>'
-      + partsHTML + tailHTML
+      + rightMetaHTML + partsHTML + tailHTML
       + '</section></div>';
   } else {
     html += headHTML + stemHTML + stemFiguresHTML + partsHTML + tailHTML;
@@ -2365,6 +2517,18 @@ function renderPractice(qid){
   marginEl.innerHTML = "";
   layoutEl.classList.toggle("practice-layout", split);
   layoutEl.classList.toggle("single", !split);
+  if (split){
+    syncContextSticky();
+    const ctx = view.querySelector(".practice-context");
+    if (ctx){
+      ctx.querySelectorAll("img").forEach(img=>{
+        if (!img.complete){
+          img.addEventListener("load", syncContextSticky, {once:true});
+          img.addEventListener("error", syncContextSticky, {once:true});
+        }
+      });
+    }
+  }
 }
 
 /* ---------- Screen 5: progress, in prose ---------- */
@@ -3007,7 +3171,7 @@ document.addEventListener("click", (e)=>{
   if (e.target.id === "utBackdrop"){ utClosePopup(); return; }
   if (e.target.closest("#themeBtn")){ toggleTheme(); return; }
   if (e.target.closest("#clearFilters")){ clearFinding("all"); render(); return; }
-  const t = e.target.closest("[data-goto],[data-nav],[data-level],[data-key],[data-selfmark],[data-bookmark],[data-settoggle],[data-setlevel],[data-clearset],[data-clear]");
+  const t = e.target.closest("[data-goto],[data-nav],[data-level],[data-key],[data-selfmark],[data-bookmark],[data-toggle-stimulus],[data-settoggle],[data-setlevel],[data-clearset],[data-clear]");
   if (!t) return;
 
   if (t.hasAttribute("data-nav")){
@@ -3042,23 +3206,16 @@ document.addEventListener("click", (e)=>{
     clearFinding(t.getAttribute("data-clear")); render(); return;
   }
   if (t.hasAttribute("data-key")){
-    const qid = t.getAttribute("data-qid"), pi = t.getAttribute("data-key");
-    openKeys[qid] = openKeys[qid] || {};
-    openKeys[qid][pi] = !openKeys[qid][pi];
-    renderPractice(qid); return;
+    toggleMarkschemeInPlace(t.getAttribute("data-qid"), t.getAttribute("data-key")); return;
   }
   if (t.hasAttribute("data-selfmark")){
-    const qid = t.getAttribute("data-qid"), val = t.getAttribute("data-selfmark"), pi = t.getAttribute("data-part");
-    const key = qid+"#"+pi;
-    state.marksPart[key] = (state.marksPart[key]===val) ? "" : val;
-    if (!state.marksPart[key]) delete state.marksPart[key];
-    saveState(); renderPractice(qid); return;
+    updateSelfMarkInPlace(t.getAttribute("data-qid"), t.getAttribute("data-part"), t.getAttribute("data-selfmark")); return;
   }
   if (t.hasAttribute("data-bookmark")){
-    const qid = t.getAttribute("data-bookmark");
-    const i = state.bookmarks.indexOf(qid);
-    if (i>=0) state.bookmarks.splice(i,1); else state.bookmarks.push(qid);
-    saveState(); renderPractice(qid); return;
+    updateBookmarkInPlace(t.getAttribute("data-bookmark")); return;
+  }
+  if (t.hasAttribute("data-toggle-stimulus")){
+    toggleStimulusInPlace(); return;
   }
   if (t.hasAttribute && t.hasAttribute("data-showmore")){
     renderSearch(route.q || "", (searchShownCount || 60) + 60);

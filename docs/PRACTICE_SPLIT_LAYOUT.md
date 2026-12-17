@@ -27,28 +27,32 @@ Let:
 - `split = hasContext && q.parts.length > 0`
 
 1. **Split mode** (`split === true`): render
-   - top: existing breadcrumb `<p class="crumbs">…</p>` full width;
-   - a `.practice-split` grid with:
+   - top `.practice-toolbar`: existing breadcrumb `<p class="crumbs">…</p>` on
+     the left, plus `.practice-toolbar-actions` on the right (`Hide stimulus` /
+     `Show stimulus` toggle + `Formula booklet →` button if present), separated
+     by a hairline bottom rule.
+   - a `.practice-split` grid (`.stimulus-collapsed` when hidden, collapsing to
+     a single `minmax(0, 740px)` work column):
      - left `<section class="practice-context" aria-label="Question context">`:
-       existing `.practice-head` (eyebrow lines, topic `<h2>`, formula-booklet
-       button if present) + `<article class="stem">` (all stem blocks, including
-       headings/lists/tables from the structured prose renderer, CS code path
-       preserved) + `figuresHTML(stemAssets, q)`.
+       compact subject · topic eyebrow + `.ctx-title` topic heading +
+       `<article class="stem">` (`max-width: 65ch`, headings/lists/tables
+       wrapped in `.table-scroll`, CS code path preserved) +
+       `figuresHTML(stemAssets, q)` (`max-height: 420px`, `object-fit: contain`).
      - right `<section class="practice-questions" aria-label="Questions">`:
-       a small eyebrow label `<p class="eyebrow qpane-label">Questions</p>`
-       (top-aligned with the left eyebrow), then all `.part` blocks (labels,
-       question text, marks, part figures, working textarea, markscheme
-       button/reveal, self-mark buttons) in existing order, then the existing
-       `.selfmark` bookmark block, `.statusline`, and `.pagenav`.
-   - All existing controls, data attributes, ARIA attributes, IDs and click
-     handlers stay attached to the same elements (`.pwork`, `[data-key]`,
-     `.answerkey`, `[data-selfmark]`, `[data-bookmark]`, `[data-goto]`, etc.).
+       `.practice-meta` (provenance, marks, level, paper, type, difficulty,
+       AO list), then all `.part` blocks (suppressing duplicate part text when a
+       single-part question matches the stem verbatim, keeping label, marks,
+       part figures, working textarea, markscheme button/reveal, self-mark
+       buttons), then `.selfmark`, `.statusline`, and `.pagenav`.
+   - **In-place updates**: toggling markscheme (`data-key`), self-mark
+     (`data-selfmark`), bookmark (`data-bookmark`), or stimulus visibility
+     (`data-toggle-stimulus`) updates only the target DOM nodes in place without
+     rebuilding `view.innerHTML` or replaying entrance animations.
 2. **Single-column practice** (`split === false`, e.g. RevisionHub Q&A records
-   with no shared stem, or whole-question records with no parts): keep today's
-   reading order in one column (`.practice-head`, stem if any, stem figures,
-   parts, selfmark, status, pagenav), but still remove/hide the right marginal
-   metadata block for practice. Use the existing `.layout.single` reading-width
-   column (no empty left pane, no split grid, no `Questions` pane label).
+   with no shared stem, or whole-question records with no parts): keep
+   `.practice-toolbar` (without `Hide stimulus`), `.practice-head`, stem if any,
+   stem figures, parts, selfmark, status, pagenav in `.layout.single` (no empty
+   left pane, no split grid).
 3. **Right marginal block** on practice: `marginEl.innerHTML = ""` (empty).
    `.layout.practice-layout` hides `.margin` (`display:none`). Other screens
    (home/subject/topic/progress/set/booklet/search) keep their marginalia
@@ -67,31 +71,29 @@ breakpoint):
 - `.layout.practice-layout{grid-template-columns:minmax(0,1fr);gap:0}` so the
   practice view can use the full page content width (`.page` stays max-width
   1240px with its existing 32px side padding); `.layout.practice-layout .margin{display:none}`.
-- `.practice-split`: CSS grid, two columns, `align-items:start`, no row gap,
-  e.g. `grid-template-columns:minmax(0,1.05fr) minmax(0,0.95fr); column-gap:0`.
+- `.practice-split`: CSS grid, two columns, `align-items:start`,
+  `grid-template-columns:minmax(0,1.05fr) minmax(0,0.95fr); column-gap:0`.
+  `.practice-split.stimulus-collapsed`: `grid-template-columns:minmax(0,740px); justify-content:start`
+  with `.practice-context{display:none}` and `.practice-questions{padding-left:0}`.
 - `.practice-context`:
-  - `position:sticky; top:calc(var(--head-h, 96px) + 20px);`
-  - `max-height:calc(100vh - var(--head-h, 96px) - 40px); overflow-y:auto;`
-  - `padding-right:34px; border-right:1px solid var(--hair);`
-  - `scrollbar-width:thin; scrollbar-color:var(--hair-2) transparent;` plus
-    small `::-webkit-scrollbar` styling (6px, hair-2 thumb) to keep the internal
-    scroll discreet.
-  - The pane stays pinned while the page/right pane scrolls; long case studies
-    scroll inside the left pane without moving the right pane.
-- `.practice-questions`: `min-width:0; padding-left:34px;` normal document flow
-  (the page scrolls the questions while the left pane stays put).
-- `.qpane-label`: `margin:0 0 18px;` and hide it when stacked on narrow screens.
-  First `.part` immediately after it gets `margin-top:0` so the right column top
-  aligns with the left pane top; subsequent `.part` spacing unchanged (`margin:22px 0 0`).
-- `--head-h`: measure the sticky `.runhead` height in JS
-  (`syncHeadHeight()` sets `document.documentElement.style.setProperty("--head-h", Math.round(rh.getBoundingClientRect().height)+"px")`),
-  call once at startup and on `window.resize`; keep `96px` as CSS fallback.
-- Responsive `@media (max-width:1000px)`: `.practice-split{display:block}`;
-  `.practice-context{position:static;max-height:none;overflow:visible;padding-right:0;border-right:0;border-bottom:1px solid var(--hair);padding-bottom:20px;margin-bottom:22px}`;
-  `.practice-questions{padding-left:0}`; `.qpane-label{display:none}`.
-  Mobile (`<=640px`) keeps existing `.part` 48px-label rules and page padding.
-- `@media print`: reset practice split to static single flow (no sticky/max-height/
-  overflow/border/pane padding), hide `.margin`/`.qpane-label` as appropriate.
+  - `min-width:0; max-width:65ch; padding-right:34px; border-right:1px solid var(--hair);`
+  - **Smart sticky without an inner scroll trap**: `syncContextSticky()` adds
+    `.is-sticky` (`position:sticky; top:calc(var(--head-h, 96px) + 20px)`) when
+    the stimulus fits in the available viewport height
+    (`ctx.scrollHeight <= window.innerHeight - headH - 36` on desktop), and
+    leaves taller case studies in natural page flow (`position:static`, no
+    nested `overflow-y:auto` scroll trap) with `Hide stimulus` available in the
+    toolbar. Re-evaluated on resize, stimulus toggle, and lazy image load.
+- `.practice-questions`: `min-width:0; padding-left:34px;` normal document flow.
+- `.view-enter.practice-view` animates `opacity` only (`riseFade`) so CSS
+  `transform` never creates a containing block that breaks `position:sticky`.
+- `--head-h`: measure the sticky `.runhead` height in JS (`syncHeadHeight()`),
+  called at startup and on `window.resize`; `96px` CSS fallback.
+- Responsive `@media (max-width:1000px)`: `.practice-split,.practice-split.stimulus-collapsed{display:block}`;
+  `.practice-context,.practice-context.is-sticky{position:static;max-width:none;padding-right:0;border-right:0;border-bottom:1px solid var(--hair);padding-bottom:20px;margin-bottom:22px}`;
+  `.practice-questions{padding-left:0}`.
+- `@media print`: reset practice split to static single flow (no sticky/border/
+  pane padding), hide `.margin` and `.practice-toolbar-actions`.
 
 Visual direction: minimal editorial two-column spread on the existing warm
 paper palette; hairline vertical rule; no cards/shadows/new colours; left-aligned
