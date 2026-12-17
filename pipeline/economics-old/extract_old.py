@@ -37,7 +37,9 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "pipeline", "eco-bm-psych"))
+sys.path.insert(0, os.path.join(ROOT, "pipeline"))
 import taxonomy, ms_parse  # noqa: E402  (read-only reuse)
+import structured_text as st  # noqa: E402
 
 INV = os.path.join(ROOT, "data", "inventory", "papers.jsonl")
 CORPUS = os.path.join(ROOT, "data", "corpus", "economics-old")
@@ -169,8 +171,8 @@ FOOTER = re.compile(r"^\s*(Disclaimer:|References:|All other texts, graphics|Con
 
 def clean(s):
     s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x07]", " ", s.replace("\u00a0", " "))
-    return re.sub(r"\s+", " ", s).strip()
-def join(lines): return clean(" ".join(l.strip() for l in lines if l.strip()))
+    return st.clean_structured(s)
+def join(lines): return st.join_structured_lines(lines)
 
 def flatten(pages):
     out = []; stop = False
@@ -183,9 +185,9 @@ def flatten(pages):
     return out
 
 def find_mark(t):
-    m = re.search(r"\[(\d{1,2})\s*(?:marks?)?\]\s*(?:\(\d+\))?\s*$", t.strip())
+    m = re.search(r"\[(\d{1,2})[ \t]*(?:marks?)?\][ \t]*(?:\(\d+\))?[ \t]*$", t.strip())
     return int(m.group(1)) if m else None
-def strip_mark(t): return re.sub(r"\s*\[\d{1,2}\s*(?:marks?)?\]\s*(?:\(\d+\))?\s*$", "", t.strip())
+def strip_mark(t): return re.sub(r"[ \t]*\[\d{1,2}[ \t]*(?:marks?)?\][ \t]*(?:\(\d+\))?[ \t]*$", "", t.strip())
 
 CMD = ["To what extent","Compare and contrast","Distinguish between","Calculate","Comment","Define","Describe",
        "Discuss","Draw","Evaluate","Examine","Explain","Identify","Justify","Label","Outline","Recommend",
@@ -196,11 +198,19 @@ def command_term(t):
     m = re.search(r"\b(" + "|".join(CMD) + r")\b", t[:200], re.I)
     return m.group(1) if m else None
 
+def join_part(lines):
+    """Keep aligned trailing marks out of table detection; retain all other layout lines."""
+    if isinstance(lines, str): lines = lines.split("\n")
+    lines = [st.clean_structured(l) if re.search(r"\[\d{1,2}[ \t]*(?:marks?)?\][ \t]*(?:\(\d+\))?[ \t]*$", l)
+             else l for l in lines]
+    return join(lines)
+
 def mkpart(label, text, page=None):
-    text = join([text]) if isinstance(text, str) else join(text)
+    text = join_part(text)
     m0 = re.search(r"\[\d{1,2}\]", text)
     if m0: text = text[:m0.end()]
     marks = find_mark(text); text = strip_mark(text)
+    text = st.clean_structured(text).strip()
     return {"label": label, "text": text, "marks": marks, "command_term": command_term(text), "page": page}
 
 def spans(flat, marker_re):
@@ -216,10 +226,10 @@ def sub_split(label, lines_pg):
     out = []
     pre = lines_pg[:idx[0][1]]
     if join([l for _, l in pre]).strip(" ."):
-        out.append(mkpart(label, join([l for _, l in pre]), pre[0][0] if pre else None))
+        out.append(mkpart(label, [l for _, l in pre], pre[0][0] if pre else None))
     for k, (m, j) in enumerate(idx):
         end = idx[k+1][1] if k+1 < len(idx) else len(lines_pg)
-        out.append(mkpart(f"{label}({m.group(1)})", join([m.group(2)] + [l for _, l in lines_pg[j+1:end]]), lines_pg[j][0]))
+        out.append(mkpart(f"{label}({m.group(1)})", [m.group(2)] + [l for _, l in lines_pg[j+1:end]], lines_pg[j][0]))
     return out
 
 def split_parts(block, letters="abcdefgh"):
@@ -237,7 +247,7 @@ def split_parts(block, letters="abcdefgh"):
             parts.extend(subs)
         else:
             subs = sub_split(letter, first)
-            parts.extend(subs if subs else [mkpart(letter, join([l for _, l in first]), seg[0][0])])
+            parts.extend(subs if subs else [mkpart(letter, [l for _, l in first], seg[0][0])])
     return parts, idx
 
 SECTION_BARE = re.compile(r"^\s*Section\s+([A-D])\s*$", re.I)
@@ -245,20 +255,40 @@ P1_SECTION_NAMES = {"A": "Microeconomics (old Section 1)", "B": "Macroeconomics 
 P2_SECTION_NAMES = {"A": "International economics (old Section 3)", "B": "Development economics (old Section 4)"}
 
 def fitz_lines(path):
-    """PyMuPDF 'text' mode: clean reading order for write-on P3 papers. -> [(page, line)]"""
+    """PyMuPDF blocks in reading order, retaining paragraph gaps. -> [(page, line)]"""
     import fitz
     doc = fitz.open(path)
     out = []
     for i, page in enumerate(doc):
-        for l in page.get_text("text").splitlines():
-            l = re.sub(r"[\ufffd\u2500-\u257F]+", "", l).rstrip()
-            s = l.strip()
-            if not s: continue
-            if re.match(r"^(–\s*\d+\s*–|Turn over|\(This question continues|\(Question \d+ continued|"
-                       r"www\.brilliant|\d{4}\s*[–-]\s*\d{4}|\d{2}EP\d+|[MN]\d{2}/|Please do not write|"
-                       r"Answers written on this page)", s):
-                continue
-            out.append((i + 1, l))
+        blocks = sorted((b for b in page.get_text("blocks") if len(b) < 7 or b[6] == 0),
+                        key=lambda b: (b[1], b[0]))
+        heights = []
+        for b in blocks:
+            n = sum(bool(l.strip()) for l in b[4].splitlines())
+            if n: heights.append(max(1.0, (b[3] - b[1]) / n))
+        heights.sort()
+        n = len(heights)
+        median_height = ((heights[(n - 1) // 2] + heights[n // 2]) / 2) if n else 12.0
+        previous = None  # (block bottom, last emitted text)
+        for b in blocks:
+            kept = []
+            for l in b[4].splitlines():
+                l = re.sub(r"[\ufffd\u2500-\u257F]+", "", l).rstrip()
+                s = l.strip()
+                if not s: continue
+                if re.match(r"^(–\s*\d+\s*–|Turn over|\(This question continues|\(Question \d+ continued|"
+                           r"www\.brilliant|\d{4}\s*[–-]\s*\d{4}|\d{2}EP\d+|[MN]\d{2}/|Please do not write|"
+                           r"Answers written on this page)", s):
+                    continue
+                kept.append(l)
+            if not kept: continue
+            if previous is not None:
+                gap = b[1] - previous[0]
+                ends_paragraph = bool(re.search(r"[.!?:][)\]}\"'’”]*$", previous[1].strip()))
+                if gap > 0.45 * median_height or ends_paragraph:
+                    out.append((i + 1, ""))
+            out.extend((i + 1, l) for l in kept)
+            previous = (b[3], kept[-1])
     return out
 
 def last_section(flat, i, names):
@@ -292,8 +322,8 @@ def seg_p2_old(flat):
         sec = last_section(flat, i, P2_SECTION_NAMES) or f"Section {letter}: {P2_SECTION_NAMES[letter]}"
         aidx = next((j for j, (pg, l) in enumerate(block) if re.match(r"^\s*\(a\)\s*", l)), len(block))
         stem = join([l for _, l in block[:aidx]])
-        stem = re.sub(r"^\d\.\s+(?:Read|Study|Examine)\s+(?:the\s+)?(?:following\s+)?extract[s]?\s+and\s+"
-                      r"(?:the\s+)?data\s+(?:below[,.]?)?\s*and\s+answer\s+the\s+questions\s+that\s+follow\.?\s*", "", stem)
+        stem = re.sub(r"^\d\.[ \t]+(?:Read|Study|Examine)[ \t]+(?:the[ \t]+)?(?:following[ \t]+)?extract[s]?[ \t]+and[ \t]+"
+                      r"(?:the[ \t]+)?data[ \t]+(?:below[,.]?)?[ \t]*and[ \t]+answer[ \t]+the[ \t]+questions[ \t]+that[ \t]+follow\.?[ \t]*", "", stem).strip()
         parts, _ = split_parts(block[aidx:])
         qs.append({"q_no": m.group(1), "section": sec, "stem_text": stem[:7000], "parts": parts,
                    "pages": sorted({p for p, _ in block}), "stem_pages": sorted({p for p, _ in block[:aidx]})})
@@ -309,7 +339,7 @@ def _clean_line(l):
     return l.strip()
 
 def _strip_marks(text):
-    return re.sub(r"\s*\[\d{1,2}\s*(?:marks?)?\]\s*(?:\(\d+\))?\s*$", "", text).strip()
+    return re.sub(r"[ \t]*\[\d{1,2}[ \t]*(?:marks?)?\][ \t]*(?:\(\d+\))?[ \t]*$", "", text).strip()
 
 def _part_marks(text):
     mm = re.search(r"\[(\d{1,2})\s*(?:marks?)?\]", text)
@@ -329,7 +359,7 @@ def _p3_subparts(text):
     if len(chunks) > 1:
         pre = chunks[0].strip(" .,")
         if pre:
-            chunks[1] = (pre + " " + chunks[1]).strip()
+            chunks[1] = (pre + "\n\n" + chunks[1]).strip()
         chunks = chunks[1:]
     return chunks
 
@@ -367,11 +397,11 @@ def seg_p3_old(path):
                 part_lines.append([idx, pm.group(1), pm.group(2)])
                 expected = P3_LETTERS[P3_LETTERS.index(expected) + 1]
         if not part_lines: continue
-        stem = _strip_marks(clean(" ".join([qrest] + [_clean_line(l) for _, l in flat[qi + 1:part_lines[0][0]]])))
+        stem = _strip_marks(join_part([qrest] + [_clean_line(l) for _, l in flat[qi + 1:part_lines[0][0]]]))
         parts = []
         for j, (pi, letter, rest) in enumerate(part_lines):
             pend = part_lines[j + 1][0] if j + 1 < len(part_lines) else qend
-            body = clean(" ".join([rest] + [_clean_line(l) for _, l in flat[pi + 1:pend]]))
+            body = join_part([rest] + [_clean_line(l) for _, l in flat[pi + 1:pend]])
             chunks = _p3_subparts(body)
             if len(chunks) == 1:
                 marks, text = _part_marks(chunks[0])

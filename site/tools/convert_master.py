@@ -286,7 +286,7 @@ def tier_of(rec):
 def scheme_lines(raw):
     lines = []
     for line in str(raw).split("\n"):
-        line = strip_data_uris(cs.clean(line))
+        line = strip_data_uris(cs.clean_structured(line))
         if line:
             lines.append(line)
     return lines[:12]

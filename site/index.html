@@ -269,9 +269,16 @@
   .stem .dropcap::first-letter{
     float:left;font-size:3.35em;line-height:.82;padding:5px 6px 0 0;color:var(--accent);font-weight:500;
   }
+  .stem .mdh,.part .mdh{font-family:var(--serif);font-style:italic;font-weight:500;font-size:1.08em;line-height:1.4;color:var(--ink);margin:0 0 12px}
+  .stem .mdlist,.part .mdlist{margin:0 0 14px;padding-left:22px;font-size:.94em;line-height:1.62}
+  .stem .mdlist li,.part .mdlist li{margin:0 0 5px}
+  .mdtable{width:100%;border-collapse:collapse;margin:4px 0 16px;font-size:.84em;line-height:1.45}
+  .mdtable th,.mdtable td{border:1px solid var(--hair);padding:5px 9px;text-align:left;vertical-align:top}
+  .mdtable th{font-family:var(--mono);font-size:.82em;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);font-weight:500;background:var(--paper-2)}
   .part{clear:left;display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;margin:22px 0 0}
   .part .plabel{font-style:italic;font-size:18px;color:var(--accent);padding-top:1px}
   .part .ptext{font-size:18.5px;line-height:1.62;margin:0}
+  .part .ptext + .ptext,.part .ptext + .mdlist,.part .mdlist + .ptext,.part .ptext + .mdtable,.part .mdtable + .ptext,.part .mdlist + .mdlist,.part .ptext + .mdh,.part .mdh + .ptext,.part .mdtable + .mdlist,.part .mdlist + .mdtable,.part .mdh + .mdlist,.part .mdh + .mdtable{margin-top:12px}
   .part .pmarks{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;margin-left:10px;white-space:nowrap}
   .keybtn{font-size:14px;font-style:italic;color:var(--accent);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--hair-2);margin-top:9px;padding:4px 0 4px}
   .keybtn:hover{text-decoration-color:var(--accent)}
@@ -2086,8 +2093,10 @@ function renderRich(text, opts){
 }
 function previewRich(text, maxLen, cs){
   /* List/search/home previews: render maths (cached) but never display-mode,
-     and never slice through a \(...\) segment — drop a trailing partial. */
-  let t = String(text || "").replace(/\\\[/g, "\\(").replace(/\\]/g, "\\)");
+     and never slice through a \(...\) segment — drop a trailing partial.
+     Stems now keep paragraph newlines + markdown markers: flatten to one line. */
+  let t = String(text || "").replace(/\\\[/g, "\\(").replace(/\\]/g, "\\)")
+    .replace(/^#{1,4}\s+/gm, "").replace(/^[-*•]\s+/gm, "").replace(/\s+/g, " ");
   const max = maxLen || 180;
   if (t.length > max){
     t = t.slice(0, max);
@@ -2131,6 +2140,55 @@ function figureHTML(a, q){
   return '<figure class="qfig"><img loading="lazy" src="'+esc(url)+'" alt="'+alt+'" onerror="this.closest(\'figure\').remove()"></figure>';
 }
 function figuresHTML(list, q){ return (list||[]).map(a=>figureHTML(a,q)).join(""); }
+
+/* ---------- structured prose blocks (paragraphs, headings, lists, tables) ---------- */
+function renderPipeTable(lines, opts){
+  const sep = /^:?-{2,}:?$/;
+  const rows = lines.map(l => l.trim().replace(/^\|/, "").replace(/\|$/, "")
+    .split(/(?<!\\)\|/).map(c => c.replace(/\\\|/g, "|").trim()));
+  const kept = rows.filter(r => !r.every(c => sep.test(c)));
+  if (!kept.length) return "";
+  const cell = (tag, c) => "<" + tag + ">" + renderRich(c, opts) + "</" + tag + ">";
+  const head = "<thead><tr>" + kept[0].map(c => cell("th", c)).join("") + "</tr></thead>";
+  const body = kept.length > 1 ? "<tbody>" + kept.slice(1).map(r =>
+    "<tr>" + r.map(c => cell("td", c)).join("") + "</tr>").join("") + "</tbody>" : "";
+  return '<table class="mdtable">' + head + body + "</table>";
+}
+function renderBlockSpecial(block, opts){
+  const lines = block.split("\n").map(l => l.trim()).filter(Boolean);
+  if (!lines.length) return null;
+  if (lines.length === 1){
+    const hm = /^#{1,4}\s+(.*)$/.exec(lines[0]);
+    if (hm) return '<h4 class="mdh">' + renderRich(hm[1], opts) + "</h4>";
+  }
+  if (lines.length >= 2 && lines.every(l => /^\|.*\|$/.test(l))) return renderPipeTable(lines, opts);
+  if (lines.every(l => /^[-*•]\s+/.test(l))){
+    return '<ul class="mdlist">' + lines.map(l => "<li>" +
+      renderRich(l.replace(/^[-*•]\s+/, ""), opts) + "</li>").join("") + "</ul>";
+  }
+  if (lines.length >= 2 && lines.every(l => /^\d+[.)]\s+/.test(l))){
+    return '<ol class="mdlist">' + lines.map(l => "<li>" +
+      renderRich(l.replace(/^\d+[.)]\s+/, ""), opts) + "</li>").join("") + "</ol>";
+  }
+  return null;
+}
+function renderProseHTML(text, opts, plainClass){
+  const cls = plainClass || "ptext";
+  return String(text || "").split(/\n{2,}/).map(b => b.trim()).filter(Boolean).map(block => {
+    const special = renderBlockSpecial(block, opts);
+    if (special !== null) return special;
+    return '<p class="' + cls + '">' + renderRich(block, opts) + "</p>";
+  }).join("");
+}
+function renderStemHTML(text, opts){
+  const blocks = String(text || "").split(/\n{2,}/).map(b => b.trim()).filter(Boolean);
+  return blocks.map((block, bi) => {
+    const special = renderBlockSpecial(block, opts);
+    if (special !== null) return special;
+    const useDrop = bi === 0 && /^[A-Za-zÀ-ÖØ-öø-ÿ“‘'"]/.test(block);
+    return '<p class="' + (useDrop ? "dropcap" : "") + '">' + renderRich(block, opts) + "</p>";
+  }).join("");
+}
 
 /* ---------- Screen 4: practice ---------- */
 let openKeys = {}; /* qid -> {partIndex:true} revealed answer keys, session-only */
@@ -2183,17 +2241,25 @@ function renderPractice(qid){
     + '</div>'
     + '<article class="stem" aria-label="Question stem">';
 
-  /* stem paragraphs (blank line = new paragraph); single line breaks stay as breaks */
-  const paras = q.stem.split("\n\n");
-  paras.forEach((p, pi)=>{
-    const text = renderRich(p, {cs: q.subject === "cs"});
-    const useDrop = pi===0 && /^[A-Za-zÀ-ÖØ-öø-ÿ“‘'"]/.test(p); /* never split a numeral like “25.0” */
-    html += '<p class="'+(useDrop?'dropcap':'')+'">'+text+'</p>';
-  });
+  /* stem paragraphs (blank line = new paragraph); single line breaks stay as breaks.
+     Headings (`## `), bullet/numbered lists and pipe tables render as blocks. */
+  if (q.subject === "cs"){
+    const paras = q.stem.split("\n\n");
+    paras.forEach((p, pi)=>{
+      const text = renderRich(p, {cs: true});
+      const useDrop = pi===0 && /^[A-Za-zÀ-ÖØ-öø-ÿ“‘'"]/.test(p); /* never split a numeral like “25.0” */
+      html += '<p class="'+(useDrop?'dropcap':'')+'">'+text+'</p>';
+    });
+  } else {
+    html += renderStemHTML(q.stem, {});
+  }
   html += '</article>' + figuresHTML(stemAssets, q);
 
   q.parts.forEach((part, pi)=>{
-    const label = part[0], text = renderRich(part[1], {cs: q.subject === "cs"}), marks = part[2], scheme = part[3];
+    const label = part[0], marks = part[2], scheme = part[3];
+    const partHTML = q.subject === "cs"
+      ? '<p class="ptext">' + renderRich(part[1], {cs: true}) + "</p>"
+      : renderProseHTML(part[1], {}, "ptext");
     const pm = partMark(q.id, pi);
     const savedVal = state.workParts[q.id+"#"+pi] || "";
     const codeAns = q.subject === "cs" && (
@@ -2202,7 +2268,7 @@ function renderPractice(qid){
       || isCodeLine(((q.parts[pi-1] || ["",""])[1] || "").split("\n")[0])
       || isCodeLine(((q.parts[pi+1] || ["",""])[1] || "").split("\n")[0]));
     html += '<div class="part"><div class="plabel">'+esc(label)+'</div>'
-      + '<div><p class="ptext">'+text+'</p>'
+      + '<div>'+partHTML
       + (marks ? '<span class="pmarks" style="margin-left:0;display:inline-block;margin-top:4px">['+marks+' mark'+(marks>1?"s":"")+']</span><br>' : '')
       + figuresHTML(partAssets[normPartKey(label)] || [], q)
       + '<label class="pworklabel" for="work-'+pi+'"><span>Working</span><span class="savednote">'+(savedVal?'Saved <svg class="ux-ic" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="2.5 8.5 6 12 13.5 3.5"/></svg>':"")+'</span></label>'

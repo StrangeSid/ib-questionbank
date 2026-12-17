@@ -9,6 +9,7 @@ import json
 import os
 import subprocess
 import sys
+import statistics
 
 try:
     import pymupdf
@@ -25,11 +26,66 @@ def bad_text(t):
     return long_space > 10
 
 
+def _heading_like(block, line_height):
+    """Conservatively identify a short, standalone heading block."""
+    x0, y0, x1, y1, lines = block
+    if len(lines) != 1:
+        return False
+    text = lines[0].strip()
+    if not text or len(text) > 120:
+        return False
+    if text.startswith("#") or (text.isupper() and any(c.isalpha() for c in text)):
+        return True
+    if text.lower().startswith(("section ", "paper ", "part ")):
+        return True
+    height = (y1 - y0) / max(1, len(lines))
+    return height > 1.25 * line_height
+
+
+def _block_page_text(page):
+    """Extract one page while retaining vertical paragraph boundaries."""
+    try:
+        raw_blocks = page.get_text("blocks")
+    except Exception:
+        return page.get_text("text")
+
+    blocks = []
+    for item in raw_blocks or []:
+        # PyMuPDF blocks: x0, y0, x1, y1, text, block number, block type.
+        if len(item) < 7 or item[6] != 0 or not item[4]:
+            continue
+        x0, y0, x1, y1 = (float(v) for v in item[:4])
+        lines = [line.rstrip() for line in str(item[4]).splitlines() if line.strip()]
+        if lines:
+            blocks.append((x0, y0, x1, y1, lines))
+    if not blocks:
+        return page.get_text("text")
+
+    # Visual order is deterministic even for side-by-side blocks.  Overlapping
+    # blocks in separate columns are kept as separate paragraphs below rather
+    # than being mistaken for vertically adjacent soft wraps.
+    blocks.sort(key=lambda b: (b[1], b[0]))
+    heights = [(b[3] - b[1]) / max(1, len(b[4])) for b in blocks]
+    heights = [h for h in heights if h > 0]
+    line_height = statistics.median(heights) if heights else 1.0
+
+    page_text = "\n".join(blocks[0][4])
+    previous = blocks[0]
+    for current in blocks[1:]:
+        gap = current[1] - previous[3]
+        separated = gap > 0.45 * line_height or gap < -0.5 * line_height
+        heading = (_heading_like(previous, line_height)
+                   or _heading_like(current, line_height))
+        page_text += ("\n\n" if separated or heading else "\n") + "\n".join(current[4])
+        previous = current
+    return page_text
+
+
 def pymupdf_text(pdf):
     if pymupdf is None:
         return ""
     doc = pymupdf.open(pdf)
-    return "\n".join(page.get_text("text") for page in doc)
+    return "\n\n".join(text for text in (_block_page_text(page) for page in doc) if text)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MANIFEST = os.path.join(ROOT, "data", "mapping", "eco-bm-psych", "papers.json")

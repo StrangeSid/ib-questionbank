@@ -25,7 +25,9 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "pipeline", "eco-bm-psych"))
+sys.path.insert(0, os.path.join(ROOT, "pipeline"))
 import taxonomy, ms_parse  # noqa: E402  (read-only reuse)
+import structured_text as st  # noqa: E402  (read-only reuse)
 
 INV = os.path.join(ROOT, "data", "inventory", "papers.jsonl")
 CORPUS = os.path.join(ROOT, "data", "corpus", "economics")
@@ -177,14 +179,14 @@ NOISE = [re.compile(r"^\s*–\s*\d+\s*–\s*$"), re.compile(r"^\s*\d{4}\s*[–-]
 FOOTER = re.compile(r"^\s*(Disclaimer:|References:|All other texts, graphics|Content used in IB assessments)")
 
 def clean(s):
-    s = "".join(" " if ord(c) < 32 else c for c in s)  # pdftotext \x07/\x08 marker chars glued to [n]
-    return re.sub(r"\s+", " ", s.replace("\u00a0", " ")).strip()
+    s = "".join(" " if ord(c) < 32 and c not in "\n\t" else c for c in s)  # keep structure; strip PDF marker chars
+    return st.clean_structured(s)
 EXCLUDE_PAPERS = {  # partial donated excerpts duplicating another row's paper; no records emitted
     "2025-11_eco_p1_hl_na_paper.pdf": "2-page partial scan excerpt (donated, no TZ/MS in inventory); questions covered by TZ1/TZ3 rows",
     "2023-11_eco_p1_hlsl_na_paper.pdf": "1-page excerpt = p.2 of SL TZ2 P1 (identical Q1-Q3); donated HLSL row, no MS URL",
     "2023-11_eco_p2_hlsl_na_paper.pdf": "5-page scanned excerpt of SL P2 (Poland extracts); OCR unreliable, duplicate of SL NA P2 row",
 }
-def join(lines): return clean(" ".join(l.strip() for l in lines if l.strip()))
+def join(lines): return st.join_structured_lines(lines)
 
 def flatten(pages):
     out = []  # (page,line)
@@ -219,11 +221,12 @@ def diagram_kind(t):
     return "none"
 
 def mkpart(label, text, page=None):
-    text = join([text]) if isinstance(text, str) else join(text)
+    text = join(text)
     text = re.sub(r"\b\d{2}[A-Z]{1,2}\d{2}\b|\b\d{4}\s*[–-]\s*\d{4}[A-Z]?\b", " ", text)
+    text = st.clean_structured(text)
     m0 = re.search(r"\[\d{1,2}\]", text)
     if m0: text = text[:m0.end()]
-    marks = find_mark(text); text = strip_mark(text)
+    marks = find_mark(text); text = strip_mark(text).strip()
     return {"label": label, "text": text, "marks": marks, "command_term": command_term(text),
             "diagram": diagram_kind(text), "page": page}
 
@@ -244,7 +247,7 @@ def sub_split(label, lines_pg):
     for k, (m, j) in enumerate(idx):
         end = idx[k+1][1] if k+1 < len(idx) else len(lines_pg)
         txt = join([m.group(2)] + [l for _, l in lines_pg[j+1:end]])
-        if k == 0 and pre_text: txt = (pre_text + " " + txt).strip()
+        if k == 0 and pre_text: txt = (pre_text + "\n\n" + txt).strip()
         out.append(mkpart(f"{label}({m.group(1)})", txt, lines_pg[j][0]))
     return out
 
@@ -283,7 +286,7 @@ def seg_p2(flat):
         aidx = next((j for j, (pg, l) in enumerate(block) if re.match(r"^\s*\(a\)\s*", l)), len(block))
         stem_lines = block[:aidx]
         stem = join([l for _, l in stem_lines])
-        stem = re.sub(r"^\d\.\s+Read the extracts and answer the questions that follow\.\s*", "", stem)
+        stem = re.sub(r"^\d\.\s+Read the extracts and answer the questions that follow\.[ \t]*\n*", "", stem).strip()
         title = ""
         mm = re.search(r"Text [A-Z]\s*[—–-]\s*([^.]{3,80})", stem)
         if mm: title = mm.group(1).strip()

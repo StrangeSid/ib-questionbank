@@ -14,6 +14,9 @@ Rules (see SUMMARY.md for rationale):
 import json, re, collections, hashlib, os, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "pipeline"))
+import structured_text as st
+
 RAW = os.path.join(ROOT, "data/corpus/revisionhub/raw")
 OUT = os.path.join(ROOT, "data/mapping/revisionhub")
 
@@ -203,11 +206,15 @@ def part_marks(chunk):
     m = re.search(r"\[(\d+)\]\s*$", chunk.strip())
     return int(m.group(1)) if m else None
 
+SHARED_PH_RE = re.compile(r"!\[\[shared-context:[^\]]+\]\]")
+
 def clean_part_text(chunk):
-    t = re.sub(r"\[(\d+)\]\s*$", "", chunk.strip()).strip()
+    t = SHARED_PH_RE.sub(" ", chunk).strip()
+    t = re.sub(r"\[(\d+)\]\s*$", "", t).strip()
     t = t.lstrip("-* ").strip()
     t = t.replace("**", "").strip()
-    return re.sub(r"\s+", " ", t)
+    t = st.reflow_text(t)
+    return t.strip()
 
 def command_term_for(text, terms):
     low = text.lower().lstrip()
@@ -309,9 +316,11 @@ def map_question(q, subject, prefix, meta, dedup):
             key = m.group(1)
             ctx = shared.get(key)
             if ctx:
-                return f"[{ctx.get('title') or 'Shared context'}]\n{ctx.get('markdownContent') or ''}\n"
+                return f"[{ctx.get('title') or 'Shared context'}]\n\n{ctx.get('markdownContent') or ''}\n"
             return ""
         stem = re.sub(r"!\[\[shared-context:([^\]]+)\]\]", repl, stem).strip()
+    stem = st.reflow_text(stem)
+    stem = re.sub(r"\n{3,}", "\n\n", stem).strip()
     # parts
     terms = [c.get("term") for c in (q.get("commandTerms") or []) if c.get("term")]
     ao_vals = sorted({c.get("ao") for c in (q.get("commandTerms") or []) if c.get("ao")})
@@ -338,7 +347,8 @@ def map_question(q, subject, prefix, meta, dedup):
                               "command_term": guess_command_term(text)})
                 collect_assets(p.get("markdown") or "", label)
     else:
-        preamble, raw_parts = parse_parts(q.get("questionMarkdownText") or "")
+        qmd = SHARED_PH_RE.sub(" ", q.get("questionMarkdownText") or "")
+        preamble, raw_parts = parse_parts(qmd)
         collect_assets(preamble, None)
         for label, chunk in raw_parts:
             text = clean_part_text(chunk)
@@ -346,7 +356,7 @@ def map_question(q, subject, prefix, meta, dedup):
                           "command_term": command_term_for(text, terms) or guess_command_term(text)})
             collect_assets(chunk, label)
         if q.get("questionType") in ("structured", "extended_response", "data_response") and not parts:
-            whole = clean_part_text(q.get("questionMarkdownText") or "")
+            whole = clean_part_text(qmd)
             parts = [{"label": "", "text": whole, "marks": q.get("marks"),
                       "command_term": (terms[0] if terms else guess_command_term(whole))}]
             flags.append("single_part_no_subparts")
@@ -373,13 +383,13 @@ def map_question(q, subject, prefix, meta, dedup):
         if a == "DELETED":
             flags.append("rh_deleted_answer")
     else:
-        _, araw_parts = parse_parts(ans_md)
+        _, araw_parts = parse_parts(SHARED_PH_RE.sub(" ", ans_md))
         if araw_parts:
             ms_parts = {}
             for label, chunk in araw_parts:
-                ms_parts[label] = chunk.strip()
+                ms_parts[label] = SHARED_PH_RE.sub(" ", chunk).strip()
         else:
-            ms_parts = {"all": ans_md.strip()}
+            ms_parts = {"all": SHARED_PH_RE.sub(" ", ans_md).strip()}
     if subject == "Chemistry" and year == 2025 and paper == "1B" and is_mcq:
         flags.append("rh_paper_label_suspect")
     if not ao_vals:

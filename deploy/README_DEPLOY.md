@@ -393,3 +393,37 @@ reveal; code-answer parts (CS + write/code/algorithm wording or code in
 stem/neighbouring part) get monospace boxes with Tab=4 spaces/Shift+Tab
 dedent, persistence unchanged. Verified Java/pseudocode/MS rendering,
 Tab+persist, maths unchanged, phone internal scroll; deployed `292fa345`.
+
+## Run log 35 — 2026-12-17 case-study / stimulus paragraph reflow + deployed
+
+Fixed "wall of text" long BM/Economics stems (root causes: lane extractors
+collapsing whitespace, converter `clean()` flattening every non-CS subject).
+New shared helper `pipeline/structured_text.py` (blank-line/vertical-gap
+paragraphs, `## `/`Text A:`/marker blocks, numbered stimulus paragraphs,
+bullets, markdown pipe tables incl. PDF aligned-row conversion, page-furniture
+strip). Updated lanes: `eco-bm-psych/{extract,segment,build}.py`,
+`economics/extract_segment.py`, `economics-old/extract_old.py`,
+`predicted-economics/build_questions.py`, `revisionhub/map.py`,
+`qb6/parse.py`, `pestle/extract_pestle.py`. `revisionhub/map.py` also strips
+`![[shared-context:...]]` placeholders from parts/markschemes (118 records).
+All lanes regenerated (exit 0; counts unchanged except qb6 5115→5114 from
+stale EXEX keys); lane backups in
+`data/backup-prefixed/pre-format-fix/<lane>/`. Master text fields refreshed
+through new downstream lane `pipeline/format-fix/apply_text_reflow.py`
+(master backup `data/backup-prefixed/pre-format-fix-master/questions.jsonl`,
+sha256 `3f7b618d…`; changed 20,771 records; texified master fields left
+untouched, 2 long Econ stems tex-merged; pre-existing texify fields preserved;
+final master sha256 `4c86fe82…`). Converter: `site/tools/convert_slice.py`
+uses `clean_structured` for non-CS (CS keeps `clean_preserve`);
+`convert_master.py:scheme_lines` uses it; renderer in `site/index.html` adds
+`mdh` headings, `mdlist` bullets/numbers and `mdtable` pipe tables for
+practice stems/parts (CS path untouched; `previewRich` flattens newlines).
+Regenerated chunks (29,747 == master, 111 files, 53.8 MiB) + search indexes;
+`validate_site.py` `RESULT OK`; report verification PASS (all 11
+`bm__*.json`/`economics__*.json` stems > 1000 chars have `\n\n`, zero_para=0);
+`headless_check.js` `RESULT OK`; BM/Economics tables and headings/bullets
+DOM-checked + screenshots read back; restaged and deployed
+https://bba74504.ib-questionbook.pages.dev; live exams.sidevv.xyz verified
+with cache-buster (bm__bm-2024__2.json 46 long stems, 0 without `\n\n`).
+Docs/evidence: `pipeline/format-fix/{README,SUMMARY,APPLY_LOG}.md`,
+`screenshots` under `/private/var/.../opencode/shot_*2.png`.

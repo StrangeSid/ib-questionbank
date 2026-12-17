@@ -44,6 +44,12 @@ stats printed as JSON to stdout for SUMMARY.md authoring.
 """
 import base64, collections, hashlib, html as htmllib, json, os, re, sys
 
+from bs4 import BeautifulSoup, NavigableString
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+import structured_text as st
+
 ROOT = "/Users/sid/Documents/proj/ib-questionbank"
 REPO = os.path.join(ROOT, "data", "corpus", "pestle", "repo")
 QB = os.path.join(REPO, "assets", "jsonqb")
@@ -91,13 +97,74 @@ def norm_text(t):
     t = re.sub(r'<img[^>]*>', ' [img] ', t)
     t = B64_RE.sub('[image]', t)
     t = htmllib.unescape(t)
-    t = re.sub(r'<br\s*/?>', '\n', t)
-    t = re.sub(r'<[^>]+>', ' ', t)
-    t = htmllib.unescape(t)
     t = t.replace('\xa0', ' ').replace('«', '"').replace('»', '"')
-    t = re.sub(r'[ \t]+', ' ', t)
-    t = re.sub(r'\n\s*\n+', '\n', t)
-    return t.strip()
+
+    # Plain examiner excerpts already have meaningful line breaks; do not parse
+    # or reflow them as HTML.
+    if not re.search(r'<[^>]+>', t):
+        return st.clean_structured(htmllib.unescape(t)).strip()
+
+    soup = BeautifulSoup(t, "html.parser")
+    paragraph_tags = {"p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"}
+
+    def render_children(node):
+        return "".join(render(child) for child in node.children)
+
+    def render_list(node):
+        items = []
+        for li in node.find_all("li", recursive=False):
+            item = st.clean_structured(render_children(li)).strip()
+            if item:
+                items.append(("- " if node.name == "ul" else "") + item)
+        separator = "\n" if node.name == "ul" else "\n\n"
+        return "\n\n" + separator.join(items) + "\n\n"
+
+    def render_table(node):
+        caption = node.find("caption", recursive=False)
+        caption_text = st.clean_structured(render_children(caption)).strip() if caption else ""
+        rendered_rows = []
+        first_row_has_header = False
+        for row_index, row in enumerate(node.find_all("tr")):
+            cells = row.find_all(["th", "td"], recursive=False)
+            if not cells:
+                cells = row.find_all(["th", "td"])
+            if row_index == 0:
+                first_row_has_header = any(cell.name == "th" for cell in cells)
+            values = []
+            for cell in cells:
+                value = st.clean_structured(render_children(cell)).strip()
+                value = re.sub(r"\s*\n\s*", " ", value)
+                values.append(value.replace("|", r"\|"))
+            rendered_rows.append(values)
+
+        bits = []
+        if caption_text:
+            bits.append(caption_text)
+        if rendered_rows:
+            width = len(rendered_rows[0])
+            lines = ["| " + " | ".join(rendered_rows[0]) + " |"]
+            if first_row_has_header or len(rendered_rows) >= 2:
+                lines.append("| " + " | ".join(["---"] * width) + " |")
+            lines.extend("| " + " | ".join(row) + " |" for row in rendered_rows[1:])
+            bits.append("\n".join(lines))
+        return "\n\n" + "\n\n".join(bits) + "\n\n"
+
+    def render(node):
+        if isinstance(node, NavigableString):
+            return re.sub(r'[ \t\r\f\v\n]+', ' ', str(node))
+        name = (node.name or "").lower()
+        if name == "img":
+            return '\n[image]\n' if "data:image" in str(node) else ' [img] '
+        if name == "br": return "\n"
+        if name == "hr": return "\n\n"
+        if name in ("ul", "ol"): return render_list(node)
+        if name == "table": return render_table(node)
+        if name in paragraph_tags:
+            return "\n\n" + render_children(node) + "\n\n"
+        return render_children(node)
+
+    t = htmllib.unescape(render(soup))
+    return st.clean_structured(t).strip()
 
 def stem_key(t):
     s = (t or '').lower().replace('[image]', '').replace('[img]', '')
@@ -338,7 +405,7 @@ def parse_merged_ms(html):
             lbl = part_label_text(lbl_m[-1].group(1))
             out[lbl if lbl else "whole"] = txt
         else:
-            out["whole"] = (out.get("whole", "") + "\n" + txt).strip()
+            out["whole"] = (out.get("whole", "") + "\n\n" + txt).strip()
     if not out and (html or "").strip():
         t = norm_text(html)
         if t: out["whole"] = t

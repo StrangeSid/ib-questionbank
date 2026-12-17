@@ -20,8 +20,10 @@ from collections import Counter, defaultdict
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
 
 import ms_parse          # noqa: E402
+import structured_text as st  # noqa: E402
 import taxonomy          # noqa: E402
 
 MANIFEST = os.path.join(ROOT, "data", "mapping", "eco-bm-psych", "papers.json")
@@ -106,7 +108,7 @@ def parse_specimen(text):
                 spans.append((m, j))
         for k, (m, j) in enumerate(spans):
             end = spans[k + 1][1] if k + 1 < len(spans) else len(lines)
-            txt = norm(" ".join([re.sub(r"^\s*\d\.\s+", "", lines[j])] + lines[j + 1:end]))
+            txt = st.join_structured_lines([re.sub(r"^\s*\d\.\s+", "", lines[j])] + lines[j + 1:end])
             mk = re.search(r"\[(\d{1,2})\]", txt)
             marks = int(mk.group(1)) if mk else None
             if mk:
@@ -355,7 +357,7 @@ def main():
                 "tz": paper["tz"],
                 "paper": paper["paper_no"],
                 "q_no": q_no,
-                "stem_text": norm(q.get("stem_text", "")),
+                "stem_text": st.clean_structured(q.get("stem_text", "")),
                 "parts": [{"label": p["label"], "text": p["text"], "marks": p["marks"],
                            "command_term": p["command_term"],
                            "diagram": p.get("diagram", "none"),

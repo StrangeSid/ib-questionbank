@@ -1,0 +1,335 @@
+#!/usr/bin/env python3
+"""Shared paragraph-aware text cleaning / line joining.
+
+Used by the PDF extraction lanes (`eco-bm-psych`, `economics`, `economics-old`,
+`predicted-economics`), the structured-source mappers (`revisionhub`, `qb6`,
+`pestle`) and the site exporter (`site/tools/convert_slice.py`).
+
+Design contract (see the case-study formatting report / docs):
+  * blank lines and PDF vertical gaps become paragraph breaks (``\\n\\n``);
+    three or more consecutive newlines collapse to ``\\n\\n``;
+  * soft-wrapped prose lines inside one block are joined with a single space;
+  * markdown headings (``## ``/``### ``) and extract/resource markers
+    (``Text A:``, ``Text A — ...``, ``Resource 1:``, ``Extract 1:``,
+    ``Source 1:``, ``Figure 1:``, ``Table 1:``, ``[Case Study]``,
+    ``Case study:``) stay on their own line with ``\\n\\n`` around them;
+  * numbered stimulus paragraphs (``1. ...`` long items, raw ``1   ...``
+    extract numbering) become their own paragraphs (``\\n\\n``); short numbered
+    list items and bullet items stay on separate lines (``\\n`` adjacent);
+  * markdown pipe tables and aligned PDF table rows stay on separate lines,
+    PDF table rows are normalised to markdown pipe rows;
+  * PDF private-use glyphs (U+F000..U+F8FF), control chars and dotted leaders
+    are stripped; horizontal space runs collapse to single spaces.
+
+Public API
+----------
+clean_structured(text, preserve_indent=False)
+    Artifact-strip + per-line horizontal normalisation that keeps the existing
+    line/paragraph structure. Used by the site exporter and mappers on text
+    that is already structured.
+join_structured_lines(lines)
+    Paragraph-aware join over raw layout lines (PDF / scraped lines).
+reflow_text(text)
+    Same join over a text blob split on newlines.
+"""
+import re
+
+PUA_RE = re.compile(r"[\uf000-\uf8ff]")
+# control chars except \n (0x0a) and \t (0x09)
+CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+LEADER_RE = re.compile(r"(?:\.\s*){4,}")
+HSPACE_RE = re.compile(r"[ \t]+")
+
+MD_HEADING_RE = re.compile(r"^\s{0,3}#{1,4}\s+\S")
+MARKER_RES = (
+    re.compile(r"^\s*Text\s+[A-Z0-9]\s*(?:[—–\-:]|\s*$)", re.I),
+    re.compile(r"^\s*Resource\s+(?:\d+|[A-Z])\s*(?:[—–\-:]|\s*$)", re.I),
+    re.compile(r"^\s*Extract\s+\d+\s*(?:[—–\-:]|\s*$)", re.I),
+    re.compile(r"^\s*Source\s+\d+\s*(?:[—–\-:]|\s*$)", re.I),
+    re.compile(r"^\s*Figure\s+\d+\s*(?:[—–\-:]|\s*$)", re.I),
+    re.compile(r"^\s*Table\s+\d+\s*(?:[—–\-:]|\s*$)", re.I),
+    re.compile(r"^\s*\[(?:Case\s+Study|Shared\s+context|Shared\s+Context|Stimulus)\]\s*$", re.I),
+    re.compile(r"^\s*Case\s+study\s*:", re.I),
+)
+BULLET_RE = re.compile(r"^\s*[-*•▪◦–]\s+(\S.*)$")
+NUM_PARA_RE = re.compile(r"^\s*(\d{1,2})\s{2,}(\S.*)$")
+NUM_DOT_RE = re.compile(r"^\s*(\d{1,2})[.)]\s+(\S.*)$")
+PIPE_ROW_RE = re.compile(r"^\s*\|.*\|\s*$")
+QUOTE_RE = re.compile(r"^\s*>\s?")
+CELL_NUM_RE = re.compile(r"^[\d$+\-–—][\d\.,%$()+\-–—*]*$")
+PAGE_NOISE_RES = (
+    re.compile(r"^[–-]\s*\d{1,2}\s*[–-]\s+\d{4}\s*[–-]\s*\d{4}$"),
+    re.compile(r"^\d{4}\s*[–-]\s*\d{4}[A-Z]?$"),
+    re.compile(r"^www\.\S+$", re.I),
+    re.compile(r"^\d+\s+pages\s+©"),
+    re.compile(r"^©\s*International Baccalaureate"),
+    re.compile(r"^Turn over$"),
+    re.compile(r"^\(This question continues on the following page\)$"),
+    re.compile(r"^\(Question \d+ continued\)$"),
+)
+
+
+def _sanitize(text):
+    if text is None:
+        return ""
+    if not isinstance(text, str):
+        text = str(text)
+    s = text.replace("\r\n", "\n").replace("\r", "\n").replace("\xa0", " ")
+    s = PUA_RE.sub("", s)
+    s = CTRL_RE.sub("", s)
+    return s
+
+
+def _collapse_line(s):
+    """Collapse horizontal whitespace and strip dotted leaders inside a line."""
+    s = LEADER_RE.sub("… ", s)
+    s = HSPACE_RE.sub(" ", s)
+    return s.strip()
+
+
+def clean_structured(text, preserve_indent=False):
+    """Structure-preserving cleaner: collapse horizontal space runs per line,
+    keep line breaks / paragraph breaks, collapse 3+ newlines to two.
+    Artifacts removed: PDF PUA glyphs, control chars, dotted leaders.
+    With preserve_indent=True leading indentation is kept (CS code blocks)."""
+    s = _sanitize(text)
+    if not s:
+        return ""
+    out = []
+    for raw in s.split("\n"):
+        if preserve_indent:
+            stripped = raw.strip()
+            if not stripped:
+                out.append("")
+                continue
+            indent = len(raw) - len(raw.lstrip(" \t"))
+            lead = raw[:indent].replace("\t", "    ")
+            body = _collapse_line(stripped)
+            out.append(lead + body)
+        else:
+            out.append(_collapse_line(raw))
+    res = "\n".join(out)
+    res = re.sub(r"\n{3,}", "\n\n", res)
+    res = res.strip("\n")
+    return res.rstrip()
+
+
+def _is_marker(s):
+    return any(rx.match(s) for rx in MARKER_RES)
+
+
+def _tabular_cells(raw):
+    """Return cell list if `raw` looks like an aligned multi-column PDF row."""
+    s = raw.strip()
+    if not s:
+        return None
+    if PIPE_ROW_RE.match(s):
+        return None
+    # a line ending in a marks bracket is a question/part line, never a table row
+    if re.search(r"\[\d{1,2}(?:\s*marks?)?\]\s*$", s):
+        return None
+    parts = re.split(r"[ \t]{2,}", s)
+    if len(parts) < 2:
+        return None
+    parts = [p.strip() for p in parts]
+    if any(not p for p in parts):
+        return None
+    if len(parts) >= 3:
+        return parts
+    # two cells: accept when the right cell is numeric/short (key value row or
+    # table header year pair) and the line does not read like a wrapped prose
+    # sentence ending with terminal punctuation.
+    right = parts[1]
+    if s.endswith((".", "?", "!")):
+        return None
+    if CELL_NUM_RE.match(right) or len(right) <= 24:
+        return parts
+    return None
+
+
+def _classify(raw):
+    """Return (kind, payload) for one raw line."""
+    if "\t" in raw:
+        tab = raw.replace("\t", "    ")
+    else:
+        tab = raw
+    s = tab.strip()
+    if not s:
+        return ("blank", "")
+    if any(rx.match(_collapse_line(s)) for rx in PAGE_NOISE_RES):
+        return ("blank", "")
+    if MD_HEADING_RE.match(tab):
+        return ("head", s)
+    if _is_marker(s):
+        return ("marker", _collapse_line(s))
+    if PIPE_ROW_RE.match(s):
+        return ("pipe", _collapse_line(s))
+    if QUOTE_RE.match(s):
+        return ("quote", _collapse_line(s))
+    m = BULLET_RE.match(tab)
+    if m:
+        content = _collapse_line(m.group(1))
+        return ("bullet", "- " + content)
+    m = NUM_PARA_RE.match(tab)
+    if m:
+        # raw layout numbered paragraph ("     1   Economic reforms ...")
+        return ("numpara", _collapse_line(m.group(0)))
+    m = NUM_DOT_RE.match(tab)
+    if m:
+        return ("numdot", (m.group(1), _collapse_line(m.group(2))))
+    cells = _tabular_cells(raw)
+    if cells:
+        return ("row", cells)
+    return ("cont", _collapse_line(s))
+
+
+def _prepare(lines):
+    """Classify lines and resolve contextual ambiguities:
+    * numbered `N.` runs: long items are stimulus paragraphs (numpara),
+      short items are list entries (li_ordered);
+    * blank lines between two consecutive table/pipe rows are dropped so the
+      table stays one block.
+    """
+    kinds = []
+    for raw in lines:
+        raw = raw if isinstance(raw, str) else str(raw)
+        kinds.append(_classify(raw))
+    n = len(kinds)
+    # numbered-dot runs
+    i = 0
+    while i < n:
+        if kinds[i][0] == "numdot":
+            j = i
+            while j < n and kinds[j][0] == "numdot":
+                j += 1
+            run = kinds[i:j]
+            avg = sum(len(x[1][1]) for x in run) / max(1, len(run))
+            mode = "numpara" if avg >= 60 else "li_ordered"
+            for k in range(i, j):
+                num, txt = kinds[k][1]
+                if mode == "numpara":
+                    kinds[k] = ("numpara", f"{num}. {txt}")
+                else:
+                    kinds[k] = ("li", f"{num}. {txt}")
+            i = j
+        else:
+            i += 1
+    # merge short wrapped label fragments that sit directly between/after PDF
+    # table rows into the previous row's first cell (e.g. "GDP growth" /
+    # "rate (%)", "Exports of" / "goods and" / "services" / "(US$ billions)").
+    last_row = None
+    for i in range(n):
+        if kinds[i][0] == "row":
+            last_row = i
+            continue
+        if kinds[i][0] == "cont" and last_row is not None:
+            text = kinds[i][1]
+            if text and len(text) <= 40 and not text.endswith((".", "?", "!")):
+                rk, cells = kinds[last_row]
+                cells = list(cells)
+                cells[0] = (cells[0] + " " + text).strip()
+                kinds[last_row] = (rk, cells)
+                kinds[i] = ("ignore", "")
+                continue
+        last_row = None
+
+    # drop blank lines inside table blocks (look at nearest non-blank before/after)
+    def is_tbl(k):
+        return k in ("row", "pipe")
+    i = 0
+    while i < n:
+        if kinds[i][0] == "blank":
+            j = i
+            while j < n and kinds[j][0] == "blank":
+                j += 1
+            prev = kinds[i - 1] if i > 0 else ("blank", "")
+            nxt = kinds[j] if j < n else ("blank", "")
+            if is_tbl(prev[0]) and is_tbl(nxt[0]):
+                for k in range(i, j):
+                    kinds[k] = ("ignore", "")
+            i = j
+        else:
+            i += 1
+    return kinds
+
+
+def join_structured_lines(lines):
+    """Paragraph-aware join. Returns text with \\n\\n between blocks and
+    \\n between adjacent list items / table rows."""
+    if isinstance(lines, str):
+        lines = lines.split("\n")
+    lines = [_sanitize(x if isinstance(x, str) else str(x)) for x in lines]
+    kinds = _prepare(lines)
+    items = []          # [kind, text]  kind in para|marker|li|row|pipe|quote
+    open_idx = None
+
+    def push(kind, text, continuable=False):
+        nonlocal open_idx
+        items.append([kind, text])
+        open_idx = len(items) - 1 if continuable else None
+
+    for kind, payload in kinds:
+        if kind in ("blank", "ignore", ""):
+            open_idx = None
+            continue
+        if kind == "head":
+            push("para", payload)
+        elif kind == "marker":
+            push("marker", payload, continuable=True)
+        elif kind == "quote":
+            items.append(["quote", payload])
+            open_idx = len(items) - 1
+        elif kind in ("row", "pipe"):
+            if kind == "row":
+                cells = payload
+                txt = "| " + " | ".join(c.replace("|", "\\|") for c in cells) + " |"
+            else:
+                txt = payload
+            # adjacent row/pipe items are rendered with a single \n
+            items.append([kind, txt])
+            open_idx = None
+        elif kind in ("bullet", "li"):
+            items.append(["li", payload])
+            open_idx = len(items) - 1
+        elif kind == "numpara":
+            push("para", payload, continuable=True)
+        else:  # cont
+            if open_idx is not None and items[open_idx][0] in ("para", "li", "quote", "marker"):
+                prev = items[open_idx]
+                if prev[0] == "marker":
+                    # wrapped heading line: join only when the continuation
+                    # reads like a wrapped title (lowercase start, no terminal
+                    # punctuation on the marker line)
+                    if prev[1].endswith((".", "?", "!", ":")) or payload[:1].isupper():
+                        push("para", payload, continuable=True)
+                    else:
+                        prev[1] = prev[1] + " " + payload
+                else:
+                    prev[1] = prev[1] + " " + payload
+            else:
+                push("para", payload, continuable=True)
+
+    out = []
+    for idx, (kind, text) in enumerate(items):
+        if idx:
+            prev_kind = items[idx - 1][0]
+            if kind in ("li",) and prev_kind == "li":
+                out.append("\n")
+            elif kind in ("row", "pipe") and prev_kind in ("row", "pipe"):
+                out.append("\n")
+            elif kind == "quote" and prev_kind == "quote":
+                out.append("\n")
+            else:
+                out.append("\n\n")
+        out.append(text)
+    res = "".join(out)
+    res = re.sub(r"\n{3,}", "\n\n", res).strip("\n")
+    return res
+
+
+def reflow_text(text):
+    """Join a text blob as structured lines (blank lines = paragraph breaks)."""
+    s = _sanitize(text)
+    if not s:
+        return ""
+    return join_structured_lines(s.split("\n"))

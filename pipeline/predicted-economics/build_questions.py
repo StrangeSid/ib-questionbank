@@ -14,6 +14,9 @@ import hashlib, json, os, re, sys
 from collections import Counter
 
 REPO = "/Users/sid/Documents/proj/ib-questionbank"
+sys.path.insert(0, os.path.join(REPO, "pipeline"))
+import structured_text as st
+
 CORPUS = os.path.join(REPO, "data/corpus/predicted-economics")
 TEXTDIR = os.path.join(CORPUS, "text")
 OUTDIR = os.path.join(REPO, "data/mapping/predicted-economics")
@@ -33,14 +36,22 @@ def norm(s):
 def read_txt(name):
     return clean(open(os.path.join(TEXTDIR, name), encoding="utf-8", errors="replace").read())
 
+def s_clean(s):
+    return st.clean_structured(s)
+
+def s_join(lines):
+    # Some corpus PDFs use one space after raw extract paragraph numbers. Give
+    # the shared classifier its two-space cue; output whitespace is normalised.
+    lines = [re.sub(r"^(\s*\d{1,2}) (?=\S)", r"\1  ", line) for line in lines]
+    return st.join_structured_lines(lines)
+
 def header_label(text):
     lines = [norm(l) for l in text.splitlines() if norm(l)]
     return lines[0] if lines else ""
 
 def strip_boiler(s):
     s = re.sub(r"(?im)^\s*(revisiondojo\.com|www\.revisiondojo\.com)\s*$", "", s)
-    s = re.sub(r"\s+", " ", s)
-    return s.strip()
+    return s_join(s.splitlines())
 
 # ------------------------------------------------------------------ labelling
 LABEL_RE = re.compile(
@@ -56,7 +67,7 @@ MARKS_RE = re.compile(r"\[(\d+)\s*(?:marks?)?\]")
 def scan_parts(block, style="dojo"):
     """Return (stem, [(label, text, marks)], interstitials)."""
     hits = list(LABEL_RE.finditer(block))
-    if not hits: return norm(block), [], []
+    if not hits: return strip_boiler(block), [], []
     stem = strip_boiler(block[:hits[0].start()])
     parts, inter = [], []
     last_sub = {}   # letter -> sub index counter for bare (ii)/(iii)
@@ -90,7 +101,7 @@ def scan_parts(block, style="dojo"):
             rest_segs = segs[1:] if len(segs) > 1 else []
             if first and (first[0].islower() or len(first) < 90):
                 ptext = before + " " + first
-                rest = " ".join(strip_boiler(x) for x in rest_segs)
+                rest = "\n\n".join(strip_boiler(x) for x in rest_segs if x.strip())
             else:
                 ptext = before
                 rest = strip_boiler(after)
@@ -284,14 +295,31 @@ def diagram_of(t):
     return "none"
 
 # ------------------------------------------------------------------ markscheme
+def _norm_with_map(s):
+    """Return norm(s)-style text plus each character's source offset."""
+    chars, source_pos = [], []
+    for i, ch in enumerate(s):
+        if ch.isspace():
+            if chars and chars[-1] != " ":
+                chars.append(" ")
+                source_pos.append(i)
+        else:
+            chars.append(ch)
+            source_pos.append(i)
+    if chars and chars[-1] == " ":
+        chars.pop()
+        source_pos.pop()
+    return "".join(chars), source_pos
+
 def ms_excerpt(ms_text, q_no, label, part_text):
     if not ms_text: return ""
-    flat_ms = norm(ms_text)
+    structured_ms = clean(s_join(ms_text.splitlines()))
+    flat_ms, source_pos = _norm_with_map(structured_ms)
     flat_part = norm(part_text)
     probe = flat_part[:48]
     i = flat_ms.lower().find(probe.lower()[:40]) if len(probe) >= 20 else -1
     if i >= 0:
-        ex = flat_ms[i:i+750]
+        start_flat = i
     else:
         # locate "Question N" then label token "(a)" / "Part (a)"
         qm = re.search(r"Question\s+" + re.escape(q_no) + r"\b", flat_ms)
@@ -300,10 +328,14 @@ def ms_excerpt(ms_text, q_no, label, part_text):
         esc = re.escape(label)
         mm = re.search(r"(?:Part\s*)?\(?\s*" + esc + r"\s*\)?", seg)
         if not mm: return ""
-        ex = seg[mm.start():mm.start()+750]
+        start_flat = qm.start() + mm.start()
+    start = source_pos[start_flat]
+    end_flat = start_flat + 750
+    end = source_pos[end_flat] if end_flat < len(source_pos) else len(structured_ms)
+    ex = structured_ms[start:end]
     ex = re.sub(r"\b(om|\.c|do|jo|on|si|vi|re)\b\s*$", "", ex)
     ex = re.sub(r"revisiondojo\.com", "", ex, flags=re.I)
-    return re.sub(r"\s+", " ", ex).strip()[:750]
+    return s_clean(ex).strip()[:750]
 
 # ------------------------------------------------------------------ sets meta
 SETS = [
@@ -416,7 +448,8 @@ def main():
             if is_rv: flags.append("rv_printed_from_account")
             if any("rv_labels" in str(x) for x in inter): flags.append("labels_inferred_from_solutions_sequence")
             if inter and not is_rv:
-                stem = (stem + " [stimulus continuation: " + " ".join(inter) + "]").strip()
+                continuation = "\n\n".join(x for x in inter if x.strip())
+                stem = (stem + "\n\n[stimulus continuation: " + continuation + "]").strip()
             # verdict
             total = sum(p["marks"] or 0 for p in parts)
             verdict, reason = "aligned", "fits eco-2022 tree and paper format"

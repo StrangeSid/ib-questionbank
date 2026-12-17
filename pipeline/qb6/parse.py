@@ -23,9 +23,12 @@ import json
 import os
 import re
 import sys
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Comment, NavigableString, Tag
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+import structured_text as st
+
 PROJ = "/Users/sid/Documents/proj/ib-questionbank"
 CORPUS = os.path.join(PROJ, "data", "corpus", "qb6")
 MAPPING = os.path.join(PROJ, "data", "mapping", "qb6")
@@ -55,10 +58,87 @@ def norm_text(s):
 
 
 def html_text(node):
+    """Serialize question HTML without losing its block/list/table structure."""
+    if node is None:
+        return ""
     for img in node.select("img.answer-space"):
         img.decompose()
-    txt = node.get_text("\n")
-    return norm_text(txt)
+
+    text_ws = re.compile(r"[ \t\r\f\v\n]+")
+    paragraph_tags = {
+        "address", "article", "aside", "blockquote", "caption", "dd", "div",
+        "dl", "dt", "figcaption", "figure", "footer", "h1", "h2", "h3",
+        "h4", "h5", "h6", "header", "main", "nav", "p", "pre", "section",
+    }
+
+    def inline_cell(cell):
+        value = re.sub(r"\s+", " ", walk_children(cell)).strip()
+        return value.replace("|", r"\|")
+
+    def serialize_table(table):
+        caption_node = table.find("caption", recursive=False)
+        caption = walk_children(caption_node).strip() if caption_node else ""
+        rows = [row for row in table.find_all("tr")
+                if row.find_parent("table") is table]
+        row_data = []
+        for row in rows:
+            cells = row.find_all(["th", "td"], recursive=False)
+            values = [inline_cell(cell) for cell in cells]
+            if not values:
+                value = re.sub(r"\s+", " ", walk_children(row)).strip()
+                values = [value.replace("|", r"\|")] if value else []
+            if values:
+                row_data.append((row, values))
+
+        lines = []
+        for idx, (row, values) in enumerate(row_data):
+            lines.append("| " + " | ".join(values) + " |")
+            if idx == 0 and (row.find("th") is not None or len(row_data) >= 2):
+                lines.append("| " + " | ".join("---" for _ in values) + " |")
+        blocks = [block for block in (caption, "\n".join(lines)) if block]
+        return "\n\n" + "\n\n".join(blocks) + "\n\n" if blocks else ""
+
+    def serialize_list(list_node):
+        ordered = list_node.name.lower() == "ol"
+        items = []
+        for child in list_node.children:
+            if isinstance(child, Tag) and child.name.lower() == "li":
+                content = walk_children(child).strip()
+                if content:
+                    items.append(content if ordered else "- " + content)
+            else:
+                content = walk(child).strip()
+                if content:
+                    items.append(content)
+        return ("\n\n" if ordered else "\n").join(items)
+
+    def walk(child):
+        if isinstance(child, Comment):
+            return ""
+        if isinstance(child, NavigableString):
+            return text_ws.sub(" ", str(child).replace("\xa0", " "))
+        if not isinstance(child, Tag):
+            return ""
+        name = child.name.lower()
+        if name == "img":
+            return ""
+        if name == "br":
+            return "\n"
+        if name == "hr":
+            return "\n\n"
+        if name in ("ol", "ul"):
+            return "\n\n" + serialize_list(child) + "\n\n"
+        if name == "table":
+            return serialize_table(child)
+        if name in paragraph_tags:
+            return "\n\n" + walk_children(child) + "\n\n"
+        # Inline formatting and MathML descendants add no structural breaks.
+        return walk_children(child)
+
+    def walk_children(parent):
+        return "".join(walk(child) for child in parent.children)
+
+    return st.clean_structured(walk_children(node))
 
 
 def stem_hash(text):
@@ -388,7 +468,7 @@ def parse_page(path, subject, subject_dir):
                               "options": options, "markscheme": ms_text})
                 ms_by_idx[0] = ms_text
 
-    stem_text = norm_text("\n".join(stem_parts))
+    stem_text = st.clean_structured("\n\n".join(p for p in stem_parts if p.strip()))
     max_marks = None
     mm = re.search(r"Maximum\s*mark:\s*(\d+)",
                    meta.get("Marks available", ""), re.I)
@@ -407,7 +487,7 @@ def parse_page(path, subject, subject_dir):
 
     if len(parts) == 1 and parts[0]["label"] == "whole":
         # single-node page: the question IS the stem; no sub-parts
-        stem_text = norm_text((stem_text + "\n" + parts[0]["text"]).strip())
+        stem_text = st.clean_structured((stem_text + "\n\n" + parts[0]["text"]).strip())
         parts = []
 
     # assets (real figures only; answer-space placeholders excluded).

@@ -23,7 +23,10 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+
+import structured_text as st  # noqa: E402
 TEXTDIR = os.path.join(ROOT, "data", "corpus", "eco-bm-psych", "text")
 MANIFEST = os.path.join(ROOT, "data", "mapping", "eco-bm-psych", "papers.json")
 OUT = os.path.join(HERE, "segments.json")
@@ -121,18 +124,18 @@ def diagram_kind(text):
 
 
 def mkpart(label, text, marks=None):
-    raw = " ".join(text.split())
+    raw = st.join_structured_lines(text) if isinstance(text, list) else st.reflow_text(text)
     raw = re.sub(r"\b\d{2}[A-Z]{1,2}\d{2}\b", " ", raw)
-    raw = re.sub(r"\b\d{4}\s*[–-]\s*\d{4}[A-Z]?\b", " ", raw)
-    raw = re.sub(r"\s*[–-]\s*\d{1,3}\s*[–-]\s*", " ", raw)
-    raw = re.sub(r"\s*[–-]\s*\d{1,3}\s*$", " ", raw)
-    raw = re.sub(r"\s+", " ", raw).strip()
+    raw = re.sub(r"\b\d{4}[ \t]*[–-][ \t]*\d{4}[A-Z]?\b", " ", raw)
+    raw = re.sub(r"[ \t]*[–-][ \t]*\d{1,3}[ \t]*[–-][ \t]*", " ", raw)
+    raw = re.sub(r"[ \t]*[–-][ \t]*\d{1,3}[ \t]*$", " ", raw)
+    raw = st.clean_structured(raw)
     raw = re.sub(r"^\([a-h]\)\s*", "", raw)
     m0 = re.search(r"\[\d{1,2}\]", raw)
     if m0:
         raw = raw[:m0.end()]
     found = find_mark(raw)
-    text = strip_mark(raw)
+    text = st.clean_structured(strip_mark(raw)).strip()
     return {
         "label": label,
         "text": text,
@@ -143,7 +146,7 @@ def mkpart(label, text, marks=None):
 
 
 def join_lines(lines):
-    return " ".join(l.strip() for l in lines if l.strip())
+    return st.join_structured_lines(lines)
 
 
 def slice_by_markers(lines, marker_re, start=0, stop_re=None):

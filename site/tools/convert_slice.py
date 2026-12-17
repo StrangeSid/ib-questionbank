@@ -19,11 +19,18 @@ below is the contract.
 """
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent          # site/
 MAPPING = ROOT.parent / "data" / "mapping"              # ib-questionbank/data/mapping
 OUT = ROOT / "data"
+
+# shared paragraph-aware cleaner (pipeline/structured_text.py; build-time only)
+_PIPELINE = Path(__file__).resolve().parent.parent.parent / "pipeline"
+if str(_PIPELINE) not in sys.path:
+    sys.path.insert(0, str(_PIPELINE))
+import structured_text as st  # noqa: E402
 
 MONTHS = {1: "January", 2: "February", 3: "March", 4: "April", 5: "May", 6: "June",
           7: "July", 8: "August", 9: "September", 10: "October", 11: "November", 12: "December"}
@@ -76,26 +83,16 @@ def clean(text):
 
 
 def clean_preserve(text):
-    """CS-only: collapse horizontal whitespace per line but keep line breaks
-    and leading indentation (code/pseudocode in master is already structured;
-    clean() flattened it to one-line prose)."""
-    if not text:
-        return ""
-    text = re.sub(r"[\uf000-\uf8ff]", "", str(text))
-    text = re.sub(r"(\.\s*){4,}", "… ", text)
-    lines = []
-    for raw in str(text).split("\n"):
-        stripped = raw.strip()
-        if not stripped:
-            lines.append("")
-            continue
-        indent = len(raw) - len(raw.lstrip(" \t"))
-        lead = raw[:indent].replace("\t", "    ")
-        body = re.sub(r"[ \t]+", " ", stripped)
-        lines.append(lead + body)
-    out = "\n".join(lines)
-    out = re.sub(r"\n{3,}", "\n\n", out).strip("\n")
-    return out.rstrip()
+    """CS: keep line breaks and leading indentation (code/pseudocode in master
+    is already structured; clean() flattened it to one-line prose)."""
+    return st.clean_structured(text, preserve_indent=True) if text else ""
+
+
+def clean_structured(text):
+    """Prose/case-study cleaner: collapse horizontal whitespace per line but
+    keep paragraph breaks (\\n\\n), headings, lists, tables and single line
+    breaks; still strips PDF PUA glyphs, control chars and dotted leaders."""
+    return st.clean_structured(text) if text else ""
 
 
 def remap_diff(v, total_marks):
@@ -151,7 +148,7 @@ def convert(rec, subject_id, family):
         ms_by_norm[str(k).strip().lower()] = v
 
     is_cs = (subject_id == "cs")
-    txt_clean = clean_preserve if is_cs else clean
+    txt_clean = clean_preserve if is_cs else clean_structured
     parts = []
     ao_codes = []
     for i, p in enumerate(rec.get("parts") or []):
