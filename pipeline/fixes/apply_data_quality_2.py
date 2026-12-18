@@ -31,9 +31,21 @@ sys.path.insert(0, str(ROOT / "pipeline"))
 import structured_text as st  # noqa: E402
 
 GUIDING_RE = re.compile(
-    r"(?:^|\n+)\s*Guiding\s+question\s*[:\-–—]+(?:\s*[:\-–—]+)*\s*(.+?)\s*$",
+    r"(?:^|\s+)Guiding\s+question\s*[:\-–—]+(?:\s*[:\-–—]+)*\s*(.+?)\s*$",
     re.I | re.S,
 )
+GENERIC_GUIDING_RE = re.compile(
+    r"^Write a guided analysis of the text, choosing a formal or technical aspect",
+    re.I,
+)
+TEXT_SPECIFIC_GUIDING = {
+    "PRED-RDA-ENGLL-HL-M26-P1-T1": "How and to what effect does the speaker use rhetorical strategies and shifts in register to present artificial intelligence as a force for global progress?",
+    "PRED-RDA-ENGLL-HL-M26-P1-T2": "How and to what effect do typography, layout, and statistical visuals work together in this infographic to communicate cultural priorities?",
+    "ENLL-HL-2025-05-TZ1-P1-text1": "How and to what effect do words and images work together in this advertisement to promote an aspirational lifestyle?",
+    "ENLL-SL-2025-05-TZ1-P1-text1": "How and to what effect do words and images work together in this advertisement to promote an aspirational lifestyle?",
+    "ENLL-HL-2025-05-TZ3-P1-text1": "How does this webpage use language, structure, and visual elements to inspire support for women's sport?",
+    "ENLL-SL-2025-05-TZ3-P1-text1": "How does this webpage use language, structure, and visual elements to inspire support for women's sport?",
+}
 IDENTICAL_ABCD_RE = re.compile(
     r"(?:^|\n)\s*A\.\s*(.*?)\n\s*B\.\s*(.*?)\n\s*C\.\s*(.*?)\n\s*D\.\s*(.*?)\s*$",
     re.S,
@@ -207,8 +219,10 @@ def main():
             if paper == "1":
                 lr = lang_by_id.get(qid)
                 cur_stem = rec.get("stem_text") or ""
-                if not (rec.get("parts") or []):
-                    guiding = ""
+                cur_parts = rec.get("parts") or []
+                has_generic = bool(cur_parts) and GENERIC_GUIDING_RE.match(str(cur_parts[0].get("text") or ""))
+                if not cur_parts or has_generic:
+                    guiding = TEXT_SPECIFIC_GUIDING.get(qid, "")
                     clean_stem = cur_stem
                     if qid.startswith("PRED-RV-ENGLL-HLSL-M25-P1-T"):
                         tn = 1 if qid.endswith("T1") else 2
@@ -225,12 +239,12 @@ def main():
                     else:
                         gm = GUIDING_RE.search(cur_stem)
                         if gm:
-                            guiding = re.sub(r"\s+", " ", gm.group(1)).strip()
-                            if guiding.lower() == "(none stated)":
-                                guiding = ""
+                            extracted = re.sub(r"\s+", " ", gm.group(1)).strip()
+                            if extracted.lower() != "(none stated)":
+                                guiding = extracted
                             clean_stem = cur_stem[:gm.start()].rstrip()
                     if not guiding:
-                        guiding = "Write a guided analysis of the text, choosing a formal or technical aspect on which to focus your analysis."
+                        guiding = "How and to what effect do language, structure, and visual elements shape meaning in this text?"
                     rec["stem_text"] = clean_stem
                     rec["parts"] = [{
                         "label": "a",

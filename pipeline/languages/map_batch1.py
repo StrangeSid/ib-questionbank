@@ -973,7 +973,14 @@ def build_records(facets: dict, dump: dict) -> list[dict]:
                 else:
                     en_stem = t["source_intro"]
                 guiding_clean = re.sub(r"^[–—-]\s*", "", (t.get("guiding") or "").strip()).strip()
-                part_prompt = guiding_clean or "Write a guided analysis of the text, choosing a formal or technical aspect on which to focus your analysis."
+                if not guiding_clean:
+                    if session == "2025-05" and tz == "TZ1" and t["n"] == 1:
+                        guiding_clean = "How and to what effect do words and images work together in this advertisement to promote an aspirational lifestyle?"
+                    elif session == "2025-05" and tz == "TZ3" and t["n"] == 1:
+                        guiding_clean = "How does this webpage use language, structure, and visual elements to inspire support for women's sport?"
+                    else:
+                        guiding_clean = f"How and to what effect do language and structural choices shape meaning in this {ttype.lower()}?"
+                part_prompt = guiding_clean
                 ms_note = ms_notes.get(t["n"], "")
                 rec = {
                     "id": f"ENLL-{level}-{session}-{tz}-P1-text{t['n']}",
