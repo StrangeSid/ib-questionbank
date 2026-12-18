@@ -242,6 +242,25 @@ def convert_assets(rec):
             asset_stats["english_visuals"] += 1
             out.append(entry)
             continue
+        # Listening exam audio clips: R2-hosted at /img/<lane>/<basename>.
+        if kind == "audio" and isinstance(f, str) and f and not f.startswith("data:"):
+            found, base = resolve_local(f)
+            entry = {"kind": "audio",
+                     "key": asset_key(lane, f),
+                     "ref": f}
+            if found:
+                entry["url"] = "/img/%s/%s" % (lane, base)
+                asset_stats["audio_entries"] += 1
+            else:
+                asset_stats["missing_entries"] += 1
+            if a.get("duration_sec") is not None:
+                entry["duration_sec"] = round(float(a["duration_sec"]), 1)
+            if a.get("for_part") not in (None, ""):
+                entry["for_part"] = a["for_part"]
+            if a.get("location"):
+                entry["location"] = a["location"]
+            out.append(entry)
+            continue
         entry = {"kind": kind}
         if isinstance(f, str) and f and not f.startswith("data:"):
             entry["key"] = asset_key(lane, f)
@@ -289,12 +308,7 @@ def tier_of(rec):
 
 
 def scheme_lines(raw):
-    lines = []
-    for line in str(raw).split("\n"):
-        line = strip_data_uris(cs.clean_structured(line))
-        if line:
-            lines.append(line)
-    return lines[:12]
+    return [strip_data_uris(ln) for ln in cs.st.clean_markscheme_lines(raw) if strip_data_uris(ln)]
 
 
 def convert_record(rec, sid, family):

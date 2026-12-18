@@ -27,6 +27,9 @@ clean_structured(text, preserve_indent=False)
     Artifact-strip + per-line horizontal normalisation that keeps the existing
     line/paragraph structure. Used by the site exporter and mappers on text
     that is already structured.
+clean_markscheme_lines(raw, preserve_indent=False)
+    Reflows raw markscheme text into clean logical lines (merging soft PDF line
+    wraps, preserving bullets, tables, display math, and award rubrics).
 join_structured_lines(lines)
     Paragraph-aware join over raw layout lines (PDF / scraped lines).
 reflow_text(text)
@@ -55,6 +58,7 @@ CURRENCY_FOLLOW_RE = re.compile(
     r"^(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:[\u2009\u202f\u00a0 ]\d{3})*(?:\.\d+)?(?:\s*(?:million|billion|trillion|thousand|mn|bn|m|b|k)\b)?(?![A-Za-z])|\(?\s*000s?\s*\)|\(\s*(?:m|bn|millions?)\s*\))",
     re.I,
 )
+CURRENCY_UNIT_RE = re.compile(r"^\s*(?:m|bn|mn|b|k|000s?|millions?|billions?)\b", re.I)
 CURRENCY_PROSE_RE = re.compile(
     r"\b(?:million|billion|trillion|thousand|fee|fees|cost|costs|revenue|profit|profits|ticket|tickets|each|income|sales|budget|offered|estimates|running|setup|invest|salary|price|worth|total|pay|pays|earned|saving|save|per)\b",
     re.I,
@@ -62,7 +66,7 @@ CURRENCY_PROSE_RE = re.compile(
 
 
 def escape_currency_dollars(text):
-    """Escape unescaped currency $ signs (e.g. $5 million, $50, US$20) without
+    """Escape unescaped currency $ signs (e.g. $5 million, $50, US$20, $m $m) without
     disturbing $$...$$, \\(...\\), \\[...\\], or valid inline $...$ math spans."""
     if not text or "$" not in text:
         return text
@@ -119,6 +123,8 @@ def escape_currency_dollars(text):
                         and (
                             bool(re.match(r"^\s*\d", after_close))
                             or (bool(CURRENCY_FOLLOW_RE.match(after)) and bool(CURRENCY_PROSE_RE.search(inner)))
+                            or (bool(CURRENCY_UNIT_RE.match(after)) and bool(CURRENCY_UNIT_RE.match(after_close)))
+                            or (bool(CURRENCY_UNIT_RE.match(inner.strip())) and bool(CURRENCY_UNIT_RE.match(after_close)))
                         )
                     )
                     or (
@@ -132,13 +138,66 @@ def escape_currency_dollars(text):
                     i = close + 1
                     continue
             prev2 = text[max(0, i - 2):i].upper()
-            if CURRENCY_FOLLOW_RE.match(after) or re.match(r"^[mMbB]\b", after) or prev2 in ("US", "NZ", "AU", "CA", "HK", "SG"):
+            if CURRENCY_FOLLOW_RE.match(after) or CURRENCY_UNIT_RE.match(after) or prev2 in ("US", "NZ", "AU", "CA", "HK", "SG"):
                 out.append("\\$")
                 i += 1
                 continue
         out.append(text[i])
         i += 1
     return "".join(out)
+
+
+MARGIN_LINE_NUM_RE = re.compile(r"(?:^|(?<=\s))\[(\d{1,3})\](?=\s|$)")
+
+
+def strip_margin_line_numbers(text):
+    """Remove IB PDF margin line numbers ([5], [10], [15], ...) interleaved into
+    case-study/extract prose, only when sequential multiples of 5 are present so
+    mark allocations like '[10]' at the end of a prompt are untouched."""
+    if not text or "[" not in text:
+        return text
+    nums = [
+        int(m.group(1))
+        for m in MARGIN_LINE_NUM_RE.finditer(text)
+        if 5 <= int(m.group(1)) <= 150 and int(m.group(1)) % 5 == 0
+    ]
+    if len(nums) < 2:
+        return text
+    num_set = set(nums)
+    if not any((n + 5) in num_set for n in num_set):
+        return text
+
+    def _repl(m):
+        val = int(m.group(1))
+        if 5 <= val <= 150 and val % 5 == 0:
+            return ""
+        return m.group(0)
+
+    cleaned = MARGIN_LINE_NUM_RE.sub(_repl, text)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"\n[ \t]+", "\n", cleaned)
+    cleaned = re.sub(r"[ \t]+\n", "\n", cleaned)
+    return cleaned.strip()
+
+
+def split_swallowed_bullet_paragraphs(text):
+    """If a case-study bullet line swallowed the following body paragraph because
+    the PDF lacked a vertical gap, split the trailing paragraph out cleanly."""
+    if not text or ("- " not in text and "• " not in text and "* " not in text):
+        return text
+    out_lines = []
+    for line in text.split("\n"):
+        if re.match(r"^[-*•]\s+", line) and len(line) > 180:
+            m = re.search(r"^([-*•]\s+.{25,}?[.!?])\s+([A-Z\"“'(\[].{70,})$", line)
+            if m:
+                out_lines.append(m.group(1).strip())
+                out_lines.append("")
+                out_lines.append(m.group(2).strip())
+                continue
+        out_lines.append(line)
+    res = "\n".join(out_lines)
+    return re.sub(r"\n{3,}", "\n\n", res).strip()
+
 
 MD_HEADING_RE = re.compile(r"^\s{0,3}#{1,4}\s+\S")
 MARKER_RES = (
@@ -151,7 +210,7 @@ MARKER_RES = (
     re.compile(r"^\s*\[(?:Case\s+Study|Shared\s+context|Shared\s+Context|Stimulus)\]\s*$", re.I),
     re.compile(r"^\s*Case\s+study\s*:", re.I),
 )
-BULLET_RE = re.compile(r"^\s*[-*•▪◦–]\s+(\S.*)$")
+BULLET_RE = re.compile(r"^\s*[-*•·▪◦●○–]\s+(\S.*)$")
 NUM_PARA_RE = re.compile(r"^\s*(\d{1,2})\s{2,}(\S.*)$")
 NUM_DOT_RE = re.compile(r"^\s*(\d{1,2})[.)]\s+(\S.*)$")
 PIPE_ROW_RE = re.compile(r"^\s*\|.*\|\s*$")
@@ -168,6 +227,27 @@ PAGE_NOISE_RES = (
     re.compile(r"^\(Question \d+ continued\)$"),
     NOTES_NOTAS_RE,
 )
+
+MS_BULLET_RE = re.compile(r"^\s*[•·▪◦●○*-]\s+(\S.*)$")
+MS_STRUCTURAL_START_RE = re.compile(
+    r"^(?:"
+    r"Award\s+\[|N\.?B\.?\b|Notes?:|Note\b|Accept\b|Do\s+not\b|Alternative\b|"
+    r"Method\s+\d+|EITHER\b|OR\b|AND\b|Maximum\b|Max\b|Total\b|Level\s+\d+|Markband\b|"
+    r"Marks?\s+Level|Part\s*\(|Section\s+[A-Z]\b|Statement\s+of\b|"
+    r"\*\*|##|\$\$|\\\(|\\\[|[=⇒→∴]|"
+    r"(?:\([a-z0-9ivx]+\)|\d+[.)])\s+|"
+    r"(?:M|A|R|N|AG|FT|ECF)\d\b|"
+    r"\|.*\|$"
+    r")",
+    re.I,
+)
+MS_FINANCIAL_ROW_RE = re.compile(
+    r"^(?:\\?\$[mMbBkK]\b(?:\s+\\?\$[mMbBkK]\b)*|"
+    r"[A-Za-z][A-Za-z0-9 /\-–—()&']{1,48}\s+(?:\(?[\d.,]+\)?|X)\s*$|"
+    r"(?:Non-current|Current)\s+(?:assets|liabilities)|Equity|Assets|Liabilities|Financed\s+by|Represented\s+by)$",
+    re.I,
+)
+MS_TRAILING_NOISE_RE = re.compile(r"^Section\s+[A-Z]\s*$", re.I)
 
 
 def _sanitize(text):
@@ -218,8 +298,87 @@ def clean_structured(text, preserve_indent=False):
     res = re.sub(r"\n{3,}", "\n\n", res)
     res = res.strip("\n")
     if not preserve_indent:
+        res = strip_margin_line_numbers(res)
+        res = split_swallowed_bullet_paragraphs(res)
         res = escape_currency_dollars(res)
     return res.rstrip()
+
+
+def clean_markscheme_lines(raw, preserve_indent=False):
+    """Reflow raw markscheme text into clean logical lines.
+
+    - Preserves CS code indentation when preserve_indent=True.
+    - Preserves display math blocks ($$...$$), Markdown pipe tables (|...|),
+      financial statement rows, and explicit rubric/award/bullet starts.
+    - Normalizes bullet prefixes (•, ·, ▪, ◦, ●, *, -) to `- `.
+    - Rejoins soft PDF line wraps onto the preceding prose/bullet/rubric line.
+    - Escapes currency $ signs (including `$m $m`).
+    """
+    if not raw:
+        return []
+    s = _sanitize(raw)
+    if not s:
+        return []
+    if preserve_indent:
+        cleaned = clean_structured(s, preserve_indent=True)
+        return [ln for ln in cleaned.split("\n") if ln.strip()]
+
+    raw_lines = [_collapse_line(ln) for ln in s.split("\n")]
+    out = []
+    in_math_block = False
+
+    for line in raw_lines:
+        if not line:
+            continue
+        if any(rx.match(line) for rx in PAGE_NOISE_RES):
+            continue
+
+        if line == "$$":
+            in_math_block = not in_math_block
+            out.append(line)
+            continue
+        if in_math_block:
+            out.append(line)
+            continue
+
+        line = escape_currency_dollars(line)
+
+        bm = MS_BULLET_RE.match(line)
+        if bm:
+            out.append("- " + bm.group(1).strip())
+            continue
+
+        if PIPE_ROW_RE.match(line):
+            out.append(line)
+            continue
+
+        if out:
+            prev = out[-1]
+            prev_is_pipe = PIPE_ROW_RE.match(prev) is not None
+            prev_is_fin = MS_FINANCIAL_ROW_RE.match(prev) is not None
+            cur_is_fin = MS_FINANCIAL_ROW_RE.match(line) is not None
+            cur_is_struct = MS_STRUCTURAL_START_RE.match(line) is not None
+
+            if not prev_is_pipe and not prev_is_fin and not cur_is_fin and not cur_is_struct:
+                starts_lower = bool(re.match(r"^[a-z]", line)) and not re.match(
+                    r"^(?:or|and|e\.g\.|i\.e\.|etc\.|[a-z]\)|[ivx]+\))\b", line
+                )
+                prev_unfinished = (
+                    len(prev) >= 35
+                    and not prev.endswith((".", "!", "?", ":", ";", "]", "$$", "\\)", "\\]"))
+                    and not prev.startswith("$$")
+                )
+                # Also join when previous line was a bullet or Award/Note line that wrapped mid-sentence
+                if starts_lower or prev_unfinished:
+                    out[-1] = prev + " " + line
+                    continue
+
+        out.append(line)
+
+    while out and MS_TRAILING_NOISE_RE.match(out[-1]):
+        out.pop()
+
+    return out
 
 
 def _is_marker(s):
@@ -405,13 +564,13 @@ def join_structured_lines(lines):
             if open_idx is not None and items[open_idx][0] in ("para", "li", "quote", "marker"):
                 prev = items[open_idx]
                 if prev[0] == "marker":
-                    # wrapped heading line: join only when the continuation
-                    # reads like a wrapped title (lowercase start, no terminal
-                    # punctuation on the marker line)
                     if prev[1].endswith((".", "?", "!", ":")) or payload[:1].isupper():
                         push("para", payload, continuable=True)
                     else:
                         prev[1] = prev[1] + " " + payload
+                elif prev[0] == "li" and prev[1].endswith((".", "!", "?")) and payload[:1].isupper():
+                    # Do not let a completed bullet swallow the following body paragraph
+                    push("para", payload, continuable=True)
                 else:
                     prev[1] = prev[1] + " " + payload
             else:

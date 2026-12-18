@@ -298,6 +298,33 @@
   .stmt-link strong{display:block;font-size:15.5px;font-weight:500}
   .stmt-link span{display:block;font-size:13px;font-style:italic;color:var(--dim);margin-top:2px}
   .stmt-link .stmt-go{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);white-space:nowrap}
+  .qaudio{
+    margin:0 0 18px;padding:13px 15px 14px;border:1px solid var(--hair-2);border-radius:8px;
+    background:var(--paper-2);
+  }
+  .qaudio-head{
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    margin-bottom:9px;
+  }
+  .qaudio-label{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--accent);
+  }
+  .qaudio-dur{font-family:var(--mono);font-size:11px;color:var(--dim)}
+  .qaudio audio{width:100%;height:38px;display:block}
+  .qaudio-err{margin:8px 0 0;font-size:13px;font-style:italic;color:var(--dim)}
+  .transcript-toggle{margin-top:4px;border-top:1px solid var(--hair);padding-top:10px}
+  .transcript-toggle>summary{
+    cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;
+    font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-soft);padding:6px 12px;border:1px solid var(--hair-2);border-radius:6px;
+    background:var(--paper-2);transition:color .18s,border-color .18s,background-color .18s;
+  }
+  .transcript-toggle>summary::-webkit-details-marker{display:none}
+  .transcript-toggle>summary::after{content:"↓";color:var(--accent)}
+  .transcript-toggle[open]>summary::after{content:"↑"}
+  .transcript-toggle>summary:hover{color:var(--accent);border-color:var(--accent);background:var(--ux-rust-tint)}
+  .transcript-toggle .stem{margin-top:14px}
   .answerkey{margin-top:12px;border-top:3px double var(--line);border-bottom:1px solid var(--line);padding:14px 2px 8px;background:var(--paper-2);padding-left:16px;padding-right:16px}
   .answerkey h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);font-weight:400;margin:0 0 10px}
   .answerkey ol{margin:0;padding-left:20px;font-size:16px;line-height:1.6}
@@ -2232,9 +2259,31 @@ function assetBucket(a){
   if (fp === "" || fp === "stem" || fp === "all") return "stem";
   return "part:" + normPartKey(fp);
 }
+function isAudioAsset(a, q){
+  if (!a) return false;
+  if (a.kind === "audio") return true;
+  const url = (assetUrl(a, q) || "").toLowerCase().split("?")[0];
+  return /\.(mp3|m4a|wav|ogg)$/.test(url);
+}
+function fmtDuration(sec){
+  const s = Math.round(Number(sec));
+  if (!isFinite(s) || s <= 0) return "";
+  const m = Math.floor(s / 60), r = s % 60;
+  return m + ":" + (r < 10 ? "0" : "") + r;
+}
 function figureHTML(a, q){
   const url = assetUrl(a, q);
   if (!url) return "";
+  if (isAudioAsset(a, q)){
+    const dur = fmtDuration(a.duration_sec);
+    const qno = q && q.qNo ? String(q.qNo).replace(/^text/i, "Text ") : "";
+    const lbl = "Listening audio" + (qno ? " · " + qno : "");
+    return '<div class="qaudio" role="region" aria-label="'+esc(lbl)+'">'
+      + '<div class="qaudio-head"><span class="qaudio-label">'+esc(lbl)+'</span>'
+      + (dur ? '<span class="qaudio-dur">'+esc(dur)+'</span>' : '') + '</div>'
+      + '<audio controls preload="metadata" src="'+esc(url)+'" onerror="this.nextElementSibling.hidden=false"></audio>'
+      + '<p class="qaudio-err" hidden>Audio clip unavailable on this host.</p></div>';
+  }
   if (a.kind === "statement" || url.toLowerCase().split("?")[0].endsWith(".pdf")){
     return '<a class="stmt-link" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'
       + '<div><strong>Case Study Booklet (PDF)</strong><span>Opens stimulus document (skip page 1 cover to read the case study).</span></div>'
@@ -2455,26 +2504,35 @@ function renderPractice(qid){
   const leftTopicHTML = '<p class="eyebrow ctx-topic">'+esc(subject.name)+'<span class="sep">·</span>'+esc(tdisp)+'</p>'
     + (topic && topic.title && topic.title !== q.topic ? '<h2 class="ctx-title">'+esc(topic.title)+'</h2>' : '');
 
+  const stemAudioAssets = stemAssets.filter(a => isAudioAsset(a, q));
+  const stemOtherAssets = stemAssets.filter(a => !isAudioAsset(a, q));
+  const hasAudioTranscript = stemAudioAssets.length > 0 && /^\[Audio Transcript\]\s*/i.test(String(q.stem || "").trim());
+  const stemText = hasAudioTranscript ? String(q.stem || "").trim().replace(/^\[Audio Transcript\]\s*/i, "") : q.stem;
+
   let stemHTML = '';
   if (hasStem || split){
-    stemHTML = '<article class="stem" aria-label="Question stem">';
+    let innerStem = '<article class="stem" aria-label="'+(hasAudioTranscript ? 'Audio transcript' : 'Question stem')+'">';
     /* stem paragraphs (blank line = new paragraph); single line breaks stay as breaks.
        Headings (`## `), bullet/numbered lists and pipe tables render as blocks. */
     if (hasStem){
       if (q.subject === "cs"){
-        const paras = q.stem.split("\n\n");
+        const paras = stemText.split("\n\n");
         paras.forEach((p, pi)=>{
           const text = renderRich(p, {cs: true});
           const useDrop = pi===0 && /^[A-Za-zÀ-ÖØ-öø-ÿ“‘'"]/.test(p); /* never split a numeral like “25.0” */
-          stemHTML += '<p class="'+(useDrop?'dropcap':'')+'">'+text+'</p>';
+          innerStem += '<p class="'+(useDrop?'dropcap':'')+'">'+text+'</p>';
         });
       } else {
-        stemHTML += renderStemHTML(q.stem, {});
+        innerStem += renderStemHTML(stemText, {});
       }
     }
-    stemHTML += '</article>';
+    innerStem += '</article>';
+    stemHTML = hasAudioTranscript
+      ? '<details class="transcript-toggle"><summary>Audio transcript</summary>' + innerStem + '</details>'
+      : innerStem;
   }
-  const stemFiguresHTML = figuresHTML(stemAssets, q);
+  const stemAudioHTML = figuresHTML(stemAudioAssets, q);
+  const stemFiguresHTML = figuresHTML(stemOtherAssets, q);
 
   let partsHTML = '';
   q.parts.forEach((part, pi)=>{
@@ -2523,13 +2581,13 @@ function renderPractice(qid){
   if (split){
     html += '<div class="practice-split'+(stimulusHidden ? " stimulus-collapsed" : "")+'">'
       + '<section class="practice-context" aria-label="Question context"'+(stimulusHidden ? " hidden" : "")+'>'
-      + leftTopicHTML + stemHTML + stemFiguresHTML
+      + leftTopicHTML + stemAudioHTML + stemHTML + stemFiguresHTML
       + '</section>'
       + '<section class="practice-questions" aria-label="Questions">'
       + rightMetaHTML + partsHTML + tailHTML
       + '</section></div>';
   } else {
-    html += headHTML + stemHTML + stemFiguresHTML + partsHTML + tailHTML;
+    html += headHTML + stemAudioHTML + stemHTML + stemFiguresHTML + partsHTML + tailHTML;
   }
   html += '</div>';
 
@@ -2546,6 +2604,9 @@ function renderPractice(qid){
           img.addEventListener("load", syncContextSticky, {once:true});
           img.addEventListener("error", syncContextSticky, {once:true});
         }
+      });
+      ctx.querySelectorAll("details.transcript-toggle").forEach(d=>{
+        d.addEventListener("toggle", syncContextSticky);
       });
     }
   }

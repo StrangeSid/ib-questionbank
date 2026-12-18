@@ -165,13 +165,7 @@ def convert(rec, subject_id, family):
             scheme_raw = ms.get("parts", {}).get(keys[i]) if i < len(keys) and len(keys) == len(rec.get("parts") or []) else None
         elif scheme_raw is None and len(rec.get("parts") or []) == 1 and len(ms_parts) == 1:
             scheme_raw = next(iter(ms_parts.values()))
-        scheme = []
-        if scheme_raw:
-            for line in str(scheme_raw).split("\n"):
-                line = clean(line)
-                if line:
-                    scheme.append(line)
-            scheme = scheme[:12]
+        scheme = st.clean_markscheme_lines(scheme_raw, preserve_indent=is_cs) if scheme_raw else []
         marks = p.get("marks")
         parts.append([label, text, marks if isinstance(marks, int) else None, scheme])
         ag = p.get("ao_guess")

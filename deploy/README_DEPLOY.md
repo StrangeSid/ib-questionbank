@@ -493,3 +493,33 @@ verified with cache-buster: practice split markup present).
      live: `practice-toolbar` present, `BM-HLSL-2024-05-TZ1-P1-Q01` stem `6635`
      chars with `0` PDF assets, `/img/eco-bm-psych/2024-11_bm_p1_hlsl_tz1_paper_p3_fig1.png`
      HTTP 200).
+
+## Run log 38 — 2026-12-18 French listening audio clips + markscheme reflow + deployed
+
+1. **Latest diff audited:** uncommitted changes add listening-audio export
+   (`site/tools/convert_master.py`: `kind=audio` -> R2 `/img/<lane>/<file>`,
+   duration carried; `site/index.html`: `<audio controls>` player, optional
+   collapsible `[Audio Transcript]` stem, toggle sticky sync), markscheme/currency
+   reflow (`pipeline/structured_text.py`: `clean_markscheme_lines`,
+   `strip_margin_line_numbers`, `split_swallowed_bullet_paragraphs`, `$m/$bn`
+   escaping; `convert_slice.py`/`convert_master.py:scheme_lines` use it), and
+   untracked `pipeline/languages/match_listening_audio.py` (index -> ffmpeg
+   probes -> faster-whisper -> clip matching -> mapping/master audio assets,
+   27 clips in `data/corpus/languages/audio/clips/`). `site/data/` already
+   regenerated (29,747 records, 27 audio assets; validate_site `RESULT OK`,
+   `headless_check.js` `RESULT OK`; fallback 4.02 MiB < 5 MiB). Note: full
+   markscheme lines are no longer capped at 12 (total chunk payloads 63.6 MiB).
+2. **R2 upload:** all 27 MP3 clips (56,092,797 bytes total) PUT to
+   `ibqb-images` at `languages/<filename>.mp3` with `Content-Type: audio/mpeg`;
+   27/27 HEAD live 200 with matching Content-Length, Range request returns 206.
+3. **Functions + staging:** `deploy/staging/functions/img/[[path]].ts` had newer
+   audio MIME types + HTTP Range/206 support (not yet in source); copied back to
+   `deploy/functions/img/[[path]].ts`. Synced `site/` into `deploy/staging/`
+   (preserving `functions/` and `_routes.json`).
+4. **Deploy + live verify:** deployed
+   `https://42898f5c.ib-questionbook.pages.dev`; cache-busted live
+   `exams.sidevv.xyz` index has audio/transcript markup; Chrome CDP live
+   practice (FRENCHB-SL-2025-05-TZ0-P2L-textA) shows 5 parts, audio duration
+   146.39 s, playback advanced and seek to 30 s worked over 206 range
+   responses; transcript toggle opens. Known pre-existing data caveat: 5
+   French listening records still have placeholder part text (`1. [–1–]`).
