@@ -35,10 +35,110 @@ reflow_text(text)
 import re
 
 PUA_RE = re.compile(r"[\uf000-\uf8ff]")
+UFFFD_RUN_RE = re.compile(r"[ \t]*\ufffd{2,}[ \t]*")
 # control chars except \n (0x0a) and \t (0x09)
 CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 LEADER_RE = re.compile(r"(?:\.\s*){4,}")
 HSPACE_RE = re.compile(r"[ \t]+")
+NOTES_NOTAS_RE = re.compile(r"^\s*Notes\s*/\s*Notas\s*:?\s*$", re.I)
+NESTED_DISPLAY_TEX_RE = re.compile(r"\$\$\\+\(([^$\n]+?)\\+\)\$\$")
+NESTED_TEX_RE = re.compile(r"\$(\\\([^$\n]+?\\\))\$?")
+MATHPIX_MARKED_RE = re.compile(
+    r"(?:\\\(|\\)?\[(\d+)\]\s*!\[\](?:\\\)|\\)?\((https://cdn\.mathpix\.com/[^\n)]+(?:\([^\n)]*\)[^\n)]*)*)\)"
+)
+MATHPIX_IMG_RE = re.compile(
+    r"(?:\\\(|\\)?\[[^\]]*\]\s*!\[\](?:\\\)|\\)?\((https://cdn\.mathpix\.com/[^\n)]+(?:\([^\n)]*\)[^\n)]*)*)\)"
+    r"|!\[[^\]]*\]\((https://cdn\.mathpix\.com/[^\n)]+(?:\([^\n)]*\)[^\n)]*)*)\)"
+)
+MATH_HINT_RE = re.compile(r"\\[%A-Za-z]+|[\^_{}<>=×÷±]")
+CURRENCY_FOLLOW_RE = re.compile(
+    r"^(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:[\u2009\u202f\u00a0 ]\d{3})*(?:\.\d+)?(?:\s*(?:million|billion|trillion|thousand|mn|bn|m|b|k)\b)?(?![A-Za-z])|\(?\s*000s?\s*\)|\(\s*(?:m|bn|millions?)\s*\))",
+    re.I,
+)
+CURRENCY_PROSE_RE = re.compile(
+    r"\b(?:million|billion|trillion|thousand|fee|fees|cost|costs|revenue|profit|profits|ticket|tickets|each|income|sales|budget|offered|estimates|running|setup|invest|salary|price|worth|total|pay|pays|earned|saving|save|per)\b",
+    re.I,
+)
+
+
+def escape_currency_dollars(text):
+    """Escape unescaped currency $ signs (e.g. $5 million, $50, US$20) without
+    disturbing $$...$$, \\(...\\), \\[...\\], or valid inline $...$ math spans."""
+    if not text or "$" not in text:
+        return text
+    out = []
+    i = 0
+    n = len(text)
+    while i < n:
+        if text.startswith("$$", i):
+            j = text.find("$$", i + 2)
+            if j != -1:
+                out.append(text[i:j + 2])
+                i = j + 2
+                continue
+        if text.startswith("\\(", i):
+            j = text.find("\\)", i + 2)
+            if j != -1:
+                out.append(text[i:j + 2])
+                i = j + 2
+                continue
+        if text.startswith("\\[", i):
+            j = text.find("\\]", i + 2)
+            if j != -1:
+                out.append(text[i:j + 2])
+                i = j + 2
+                continue
+        if text[i] == "\\" and i + 1 < n:
+            out.append(text[i:i + 2])
+            i += 2
+            continue
+        if text[i] == "$":
+            if i > 0 and text[i - 1] == "(" and i + 1 < n and text[i + 1] == ")":
+                out.append("\\$")
+                i += 1
+                continue
+            after = text[i + 1:i + 45]
+            line_end = text.find("\n", i + 1)
+            limit = n if line_end == -1 else line_end
+            close = -1
+            k = i + 1
+            while k < limit:
+                if text[k] == "\\" and k + 1 < limit:
+                    k += 2
+                    continue
+                if text[k] == "$":
+                    close = k
+                    break
+                k += 1
+            if close != -1:
+                inner = text[i + 1:close]
+                after_close = text[close + 1:close + 25]
+                is_currency_span = (
+                    (
+                        not MATH_HINT_RE.search(inner)
+                        and (
+                            bool(re.match(r"^\s*\d", after_close))
+                            or (bool(CURRENCY_FOLLOW_RE.match(after)) and bool(CURRENCY_PROSE_RE.search(inner)))
+                        )
+                    )
+                    or (
+                        not re.search(r"\\[A-Za-z]+|[\^_{}<>]", inner)
+                        and bool(CURRENCY_FOLLOW_RE.match(after))
+                        and bool(re.match(r"^\s*\d", after_close))
+                    )
+                )
+                if not is_currency_span:
+                    out.append(text[i:close + 1])
+                    i = close + 1
+                    continue
+            prev2 = text[max(0, i - 2):i].upper()
+            if CURRENCY_FOLLOW_RE.match(after) or re.match(r"^[mMbB]\b", after) or prev2 in ("US", "NZ", "AU", "CA", "HK", "SG"):
+                out.append("\\$")
+                i += 1
+                continue
+        out.append(text[i])
+        i += 1
+    return "".join(out)
 
 MD_HEADING_RE = re.compile(r"^\s{0,3}#{1,4}\s+\S")
 MARKER_RES = (
@@ -66,6 +166,7 @@ PAGE_NOISE_RES = (
     re.compile(r"^Turn over$"),
     re.compile(r"^\(This question continues on the following page\)$"),
     re.compile(r"^\(Question \d+ continued\)$"),
+    NOTES_NOTAS_RE,
 )
 
 
@@ -76,7 +177,12 @@ def _sanitize(text):
         text = str(text)
     s = text.replace("\r\n", "\n").replace("\r", "\n").replace("\xa0", " ")
     s = PUA_RE.sub("", s)
+    s = UFFFD_RUN_RE.sub(" ", s)
     s = CTRL_RE.sub("", s)
+    s = NESTED_DISPLAY_TEX_RE.sub(r"$$\1$$", s)
+    s = NESTED_TEX_RE.sub(r"\1", s)
+    s = MATHPIX_MARKED_RE.sub(r"[\1]", s)
+    s = MATHPIX_IMG_RE.sub("", s)
     return s
 
 
@@ -111,6 +217,8 @@ def clean_structured(text, preserve_indent=False):
     res = "\n".join(out)
     res = re.sub(r"\n{3,}", "\n\n", res)
     res = res.strip("\n")
+    if not preserve_indent:
+        res = escape_currency_dollars(res)
     return res.rstrip()
 
 

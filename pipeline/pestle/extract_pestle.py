@@ -394,6 +394,39 @@ def command_of(txt):
     m = re.match(r'\((?:[ivx]+)\)?\s*([A-Za-z ]+?)(?:\s+the|\s+a\b|\s+an\b)', low)
     return None
 
+def infer_marks_from_ms(ms_parts):
+    """Extract explicit mark allocation from markscheme text when the question HTML omitted [marks]."""
+    txt = "\n".join(str(v) for v in (ms_parts or {}).values() if v).strip()
+    if not txt:
+        return None
+    m = re.search(r"\[(\d{1,2})\s*max\.?\]", txt, re.I)
+    if m:
+        return int(m.group(1))
+    m = re.search(r"Award\s+up\s+to\s*\[(\d{1,2})\]", txt, re.I)
+    if m:
+        return int(m.group(1))
+    m = re.search(r"Mark\s+as\s+((?:\[\d{1,2}\]\s*(?:and|\+|,)\s*)+\[\d{1,2}\])", txt, re.I)
+    if m:
+        return sum(int(x) for x in re.findall(r"\[(\d{1,2})\]", m.group(1)))
+    m = re.search(r"Award\s*\[(\d{1,2})\]\s+for\s+completely\s+correct", txt, re.I)
+    if m:
+        return int(m.group(1))
+    m = re.search(r"(?:^|\n|\.)\s*(Award\s+\[1\]\s+for\b[^.\n]+)", txt, re.I)
+    if m:
+        ones = re.findall(r"\[1\]", m.group(1))
+        if ones:
+            return len(ones)
+    m = re.search(r"^\s*([^\n]+?)\s+Award\s+\[1\]\s+per\s+output", txt, re.I)
+    if m:
+        items = [x.strip() for x in m.group(1).split(",") if x.strip()]
+        if items:
+            return len(items)
+    m = re.search(r"^\s*(?:Award|Allow)\s*\[(\d{1,2})\](?!\s*for\b)", txt, re.I)
+    if m:
+        return int(m.group(1))
+    return None
+
+
 def parse_merged_ms(html):
     out = {}
     blocks = re.split(r'(?=<div class="question")', html or "")
@@ -523,6 +556,12 @@ def main():
             if parts:
                 mk = [p["marks"] for p in parts if p.get("marks")]
                 total = sum(mk) if mk else None
+            if total is None and (not parts or len(parts) == 1):
+                inferred = infer_marks_from_ms(ms_parts)
+                if inferred:
+                    total = inferred
+                    if len(parts) == 1 and parts[0].get("marks") is None:
+                        parts[0]["marks"] = inferred
             t_ = q_type(pap, stem, parts, total)
             if t_ == "mcq": total = total or 1
             # era + topics

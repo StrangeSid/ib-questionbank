@@ -30,10 +30,20 @@ OVERLAY = {
     # English split records (apply_english_texts.py): SL variants and the
     # n25 BBC "Online article" texts were not in the languages lane titles.
     "English A Lang & Lit": {
-        "en.all.hl.p1.tt-advertisement.01": "HL · Paper 1 · Advertisement — Text 1",
-        "en.all.sl.p1.tt-advertisement.01": "SL · Paper 1 · Advertisement — Text 1",
-        "en.all.hl.p1.tt-online-article.01": "HL · Paper 1 · Online article — Text 1",
-        "en.all.sl.p1.tt-online-article.01": "SL · Paper 1 · Online article — Text 1",
+        "en.all.hl.p1.tt-advertisement.01": "Paper 1 · Advertisement — Text 1",
+        "en.all.sl.p1.tt-advertisement.01": "Paper 1 · Advertisement — Text 1",
+        "en.all.sl.p1.tt-advertorial.02": "Paper 1 · Advertorial — Text 2",
+        "en.all.sl.p1.tt-article.01": "Paper 1 · Article — Text 1",
+        "en.all.sl.p1.tt-blog-entry-/-concert-review.02": "Paper 1 · Blog entry / concert review — Text 2",
+        "en.all.sl.p1.tt-cartoon-/-comic-strip.01": "Paper 1 · Cartoon / comic strip — Text 1",
+        "en.all.sl.p1.tt-fact-sheet.02": "Paper 1 · Fact sheet — Text 2",
+        "en.all.sl.p1.tt-infographic.02": "Paper 1 · Infographic — Text 2",
+        "en.all.sl.p1.tt-interview.01": "Paper 1 · Interview — Text 1",
+        "en.all.sl.p1.tt-manifesto.02": "Paper 1 · Manifesto — Text 2",
+        "en.all.hl.p1.tt-online-article.01": "Paper 1 · Online article — Text 1",
+        "en.all.sl.p1.tt-online-article.01": "Paper 1 · Online article — Text 1",
+        "en.all.sl.p1.tt-opinion-piece.02": "Paper 1 · Opinion piece — Text 2",
+        "en.all.sl.p1.tt-website.01": "Paper 1 · Website — Text 1",
     },
 }
 

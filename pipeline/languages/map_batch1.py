@@ -67,6 +67,7 @@ RE_BOILER_LINE = re.compile(
     r"|will not be marked\.?"
     r"|Turn over(?:\s*/\s*Tournez la page(?:\s*/\s*Véase al dorso)?)?"
     r"|Blank page|Page vierge|Página en blanco"
+    r"|Notes\s*/\s*Notas\s*:?"
     r")\s*$",
     re.I,
 )
@@ -75,6 +76,8 @@ RE_BOILER_LINE = re.compile(
 def strip_ib_boilerplate(s: str, cut_disclaimer: bool = True) -> str:
     """Strip IB cover/footer/page-code/disclaimer/control-char boilerplate."""
     s = re.sub(r"[\x00-\x08\x0b\x0e-\x1f\x7f]", "", s)
+    s = s.replace("Bake \ufffdff", "Bake Off").replace("\ufffdn the Junior Bake", "On the Junior Bake")
+    s = re.sub(r"[ \t]*\ufffd+[ \t]*", " ", s)
     if cut_disclaimer:
         s = re.split(r"(?m)^\s*Disclaimer(?:/Avertissement/Advertencia)?\s*:", s, maxsplit=1)[0]
         s = s.split("Disclaimer")[0]
@@ -94,6 +97,8 @@ def strip_ib_boilerplate(s: str, cut_disclaimer: bool = True) -> str:
 
 def clean(s: str) -> str:
     s = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", s)
+    s = re.sub(r"[ \t]*\ufffd+[ \t]*", " ", s)
+    s = re.sub(r"\bNotes\s*/\s*Notas\s*:?\s*$", "", s, flags=re.I)
     s = re.sub(r"\s+", " ", s).strip()
     return s[:600]
 
@@ -311,19 +316,177 @@ def parse_listening_block(block: dict) -> tuple[str, list[dict]]:
     return context, qs
 
 
+def _clean_ms_cell(lines: list[str]) -> str:
+    joined = " ".join(x.strip() for x in lines if x.strip())
+    return clean(joined)
+
+
 def parse_reading_ms(txt: str) -> dict[str, str]:
-    """Per-question answers from reading/listening markscheme text."""
-    out = {}
-    for line in txt.splitlines():
-        if re.search(r"\bTotal\b", line, re.I):
-            continue  # per-text total rows; would clobber real answers
-        m = re.match(r"^\s*(\d{1,2})\.\s{1,}(.+?)\s{2,}(\d{1,2})\s*$", line)
-        if m and len(m.group(2)) < 300 and m.group(1) not in out:
-            out[m.group(1)] = clean(m.group(2))
+    """Per-question answers from reading/listening markscheme text.
+
+    Supports both single-line rows and multi-line 5-column IB markscheme tables
+    (`Question | Réponse cible | Accepter | Ne pas accepter | Points`).
+    """
+    out: dict[str, str] = {}
+    prev_cfg: tuple[int, int | None] | None = None
+    for pg in txt.split("\f"):
+        lines = pg.splitlines()
+        hdr_idx = None
+        hdr_line = ""
+        for idx, line in enumerate(lines):
+            if re.search(r"\bQuestion\b", line) and re.search(r"Réponse cible|Answer", line):
+                hdr_idx = idx
+                hdr_line = line
+                break
+        cfg: tuple[int, int | None] | None = None
+        start_row = 0
+        if hdr_idx is not None:
+            centers = []
+            for cname, pat in (
+                ("q", r"\bQuestion\b"),
+                ("target", r"Réponse cible|Answer"),
+                ("accept", r"\bAccepter\b|\bAccept\b"),
+                ("reject", r"Ne pas accepter|Do not accept"),
+                ("points", r"\bPoints\b|\bMarks\b"),
+            ):
+                m = re.search(pat, hdr_line)
+                if m:
+                    centers.append((cname, (m.start() + m.end()) / 2.0))
+            centers.sort(key=lambda x: x[1])
+            cdict = {c[0]: c[1] for c in centers}
+            if "target" in cdict:
+                body = [
+                    l for l in lines[hdr_idx + 1:]
+                    if not re.search(r"^\s*(?:Total\b|Remarques\b|Texte\s+[ABC]\b)", l, re.I)
+                ]
+                q_starts = [
+                    mq.start(2)
+                    for l in body
+                    for mq in [re.match(r"^\s*(\d{1,2})\.\s+(\S)", l)]
+                    if mq
+                ]
+                t_s = min(q_starts) if q_starts else 8
+
+                def find_gutter(approx_x):
+                    best_x, best_score = int(approx_x), (10**9, 10**9)
+                    lo = max(t_s + 5, int(approx_x) - 20)
+                    hi = int(approx_x) + 20
+                    for x in range(lo, hi):
+                        cnt = sum(1 for l in body if x < len(l) and l[x] != " ")
+                        score = (cnt, abs(x - approx_x))
+                        if score < best_score:
+                            best_score, best_x = score, x
+                    return best_x
+
+                if "accept" in cdict:
+                    t_e = find_gutter((cdict["target"] + cdict["accept"]) / 2.0)
+                elif "reject" in cdict:
+                    t_e = find_gutter((cdict["target"] + cdict["reject"]) / 2.0)
+                elif "points" in cdict:
+                    t_e = find_gutter((cdict["target"] + cdict["points"]) / 2.0)
+                else:
+                    t_e = None
+                cfg = (t_s, t_e)
+                start_row = hdr_idx + 1
+        elif prev_cfg is not None and any(re.match(r"^\s*\d{1,2}\.\s+\S", l) for l in lines) and not any(
+            re.search(r"^\s*Texte\s+[ABC]\b", l, re.I) for l in lines
+        ):
+            cfg = prev_cfg
+            start_row = 0
+
+        if cfg is not None:
+            t_s, t_e = cfg
+            prev_cfg = cfg
+            cur_q = None
+            t_lines: list[str] = []
+
+            def flush():
+                if cur_q and cur_q not in out:
+                    ans = _clean_ms_cell(t_lines)
+                    if ans:
+                        out[cur_q] = ans
+
+            for l in lines[start_row:]:
+                if re.search(r"^\s*(?:Total\b|Remarques\b|Texte\s+[ABC]\b)", l, re.I):
+                    flush()
+                    cur_q, t_lines = None, []
+                    prev_cfg = None
+                    continue
+                mq = re.match(r"^\s*(\d{1,2})\.\s*", l[:t_s + 3])
+                if mq and (len(l) > t_s or re.match(r"^\s*\d{1,2}\.\s+\S", l)):
+                    flush()
+                    cur_q = mq.group(1)
+                    t_lines = []
+                    seg_start = mq.end() if len(l) > mq.end() and mq.end() >= t_s - 2 else t_s
+                    seg = l[seg_start:t_e] if t_e is not None else l[seg_start:]
+                    if seg.strip():
+                        t_lines.append(seg)
+                elif cur_q:
+                    seg = l[t_s:t_e] if t_e is not None else l[t_s:]
+                    if seg.strip():
+                        t_lines.append(seg)
+            flush()
             continue
-        m = re.match(r"^\s*(\d{1,2})\.\s{1,}([A-H])\s{2,}(\d)\s*$", line)
-        if m and m.group(1) not in out:
-            out[m.group(1)] = m.group(2)
+
+        prev_cfg = None
+        for line in lines:
+            if re.search(r"\bTotal\b", line, re.I):
+                continue  # per-text total rows; would clobber real answers
+            m = re.match(r"^\s*(\d{1,2})\.\s{1,}(.+?)\s{2,}(\d{1,2})\s*$", line)
+            if m and len(m.group(2)) < 300 and m.group(1) not in out:
+                out[m.group(1)] = clean(m.group(2))
+                continue
+            m = re.match(r"^\s*(\d{1,2})\.\s{1,}([A-H])\s{2,}(\d)\s*$", line)
+            if m and m.group(1) not in out:
+                out[m.group(1)] = m.group(2)
+    return out
+
+
+def parse_listening_transcripts(txt: str) -> dict[str, str]:
+    """Extract official Texte A/B/C audio transcripts from listening markscheme text."""
+    pages = txt.split("\f")
+    t_pages = []
+    started = False
+    for pg in pages:
+        if "Vous allez entendre" in pg or (started and pg.strip()):
+            started = True
+            lines = []
+            for l in pg.splitlines():
+                if re.match(r"^\s*[–-]\s*\d{1,2}\s*[–-](?:\s+\d{4}\s*[–-]\s*\d{4}[A-Z]?)?\s*$", l):
+                    continue
+                if re.match(r"^\s*\d{4}\s*[–-]\s*\d{4}[A-Z]?\s*$", l):
+                    continue
+                lines.append(l)
+            t_pages.append("\n".join(lines))
+    joined = "\n".join(t_pages)
+    secs = re.split(r"(?m)^\s*Texte\s+([ABC])\s*$", joined)
+    out = {}
+    for i in range(1, len(secs) - 1, 2):
+        lbl = secs[i]
+        body = secs[i + 1]
+        turns = []
+        for raw in body.splitlines():
+            s = raw.rstrip()
+            if not s.strip():
+                if turns and turns[-1] != "":
+                    turns.append("")
+                continue
+            if s.strip() == "***":
+                turns.append("***")
+                continue
+            m = re.match(r"^\s{0,2}([A-ZÀ-Ÿ][A-Za-zÀ-ÿ' -]{1,22}?)\s{3,}(\S.*)$", s)
+            if m:
+                spk, utter = m.group(1).strip(), re.sub(r"\s+", " ", m.group(2).strip())
+                turns.append(f"{spk}: {utter}")
+            else:
+                txt_line = re.sub(r"\s+", " ", s.strip())
+                if turns and turns[-1] not in ("", "***") and (s.startswith("   ") or not turns[-1].startswith("Vous allez")):
+                    turns[-1] = turns[-1] + " " + txt_line
+                else:
+                    turns.append(txt_line)
+        cleaned = re.sub(r"\n{3,}", "\n\n", "\n".join(turns)).strip()
+        if cleaned:
+            out[lbl] = cleaned
     return out
 
 
@@ -443,6 +606,35 @@ def parse_english_ms_texttypes(txt: str) -> dict[int, str]:
         m = re.search(r"Text type\s*\n\s*\n?\s*(.+?)\s*\n", body)
         if m:
             out[n] = clean(m.group(1))
+    return out
+
+
+def parse_english_ms_notes(txt: str) -> dict[int, str]:
+    """Per-text 'Elements of the text significant for analysis' from P1 markscheme."""
+    lines = []
+    for l in txt.splitlines():
+        if re.match(r"^\s*[–-]\s*\d{1,2}\s*[–-]", l) or re.match(r"^\s*\d{4}\s*[–-]\s*\d{4}", l):
+            continue
+        lines.append(l)
+    joined = "\n".join(lines)
+    out = {}
+    parts = re.split(r"(?m)^\s*([12])\.\s*$", joined)
+    for i in range(1, len(parts) - 1, 2):
+        num = int(parts[i])
+        body = parts[i + 1]
+        bullets = []
+        for l in body.splitlines():
+            s = l.strip()
+            if not s or s in ("Text type", "Elements of the text significant for analysis"):
+                continue
+            if s.startswith("•"):
+                bullets.append("- " + re.sub(r"\s+", " ", s.lstrip("•").strip()))
+            elif bullets:
+                bullets[-1] = bullets[-1] + " " + re.sub(r"\s+", " ", s)
+            else:
+                bullets.append("Text type: " + s)
+        if bullets:
+            out[num] = "\n".join(bullets)
     return out
 
 
@@ -696,25 +888,28 @@ def build_records(facets: dict, dump: dict) -> list[dict]:
         lms = parts.get("listening_ms")
         if lb:
             ltxt = strip_ib_boilerplate(read(file_for(lb, lb["name"])), cut_disclaimer=True)
-            ms_answers = parse_reading_ms(read(file_for(lms, lms["name"]))) \
-                if lms else {}
+            lms_txt = read(file_for(lms, lms["name"])) if lms else ""
+            ms_answers = parse_reading_ms(lms_txt) if lms_txt else {}
+            transcripts = parse_listening_transcripts(lms_txt) if lms_txt else {}
             mm = RE_MAX_MARK.search(ltxt)
             expected_total = int(mm.group(1)) if mm else 25
             blocks = split_texts(ltxt)
             for idx, b in enumerate(blocks, 1):
                 context, qs = parse_listening_block(b)
                 label = b["label"]
+                transcript = transcripts.get(label, "")
                 key = facet_key(slug.upper().replace("-", ""), level, session,
                                 tz, "p2l", f"text{label}")
                 f = facets.get(key, {})
                 theme = f.get("theme", "X")
+                stem_val = f"[Audio Transcript]\n\n{transcript}" if transcript else (context or f"Audio text {label}")
                 rec = {
                     "id": f"{slug.upper().replace('-', '')}-{level}-{session}"
                           f"-{tz}-P2L-text{label}",
                     "subject": course, "course": level,
                     "era": ERA_LANG2020, "session": session, "tz": tz,
                     "paper": "2L", "q_no": f"text{label}",
-                    "stem_text": context or f"Audio text {label}",
+                    "stem_text": stem_val,
                     "parts": [{
                         "label": str(q["no"]),
                         "text": q["stem"] or "(gap-fill)",
@@ -738,7 +933,7 @@ def build_records(facets: dict, dump: dict) -> list[dict]:
                         "paper_url": lb["url"],
                         "ms_file": (lms["name"] + ".pdf") if lms else None,
                         "ms_url": lms["url"] if lms else None},
-                    "review_flags": ["audio_missing"],
+                    "review_flags": [] if transcript else ["audio_missing"],
                     "facets": {
                         "skill": "listening", "theme": theme,
                         "theme_label": B_AB_THEMES.get(theme),
@@ -759,8 +954,9 @@ def build_records(facets: dict, dump: dict) -> list[dict]:
         txt = read(file("english-ll", session, paper_t["name"]))
         ms_t = en_ms.get((session, tz, paper))
         if paper == "1":
-            ms_types = parse_english_ms_texttypes(
-                read(file("english-ll", session, ms_t["name"]))) if ms_t else {}
+            ms_raw = read(file("english-ll", session, ms_t["name"])) if ms_t else ""
+            ms_types = parse_english_ms_texttypes(ms_raw) if ms_raw else {}
+            ms_notes = parse_english_ms_notes(ms_raw) if ms_raw else {}
             texts = parse_english_p1(txt)
             for t in texts:
                 key = facet_key("ENLL", level, session, tz, "p1",
@@ -769,20 +965,23 @@ def build_records(facets: dict, dump: dict) -> list[dict]:
                 ttype = f.get("text_type", ms_types.get(t["n"], "unknown"))
                 if t.get("suppressed"):
                     if t["source_intro"] and t["source_intro"] != "Removed for copyright reasons":
-                        en_stem = f"{t['source_intro']}\n\n[Removed for copyright reasons]\n\nGuiding question: {t['guiding'] or '(none stated)'}"
+                        en_stem = f"{t['source_intro']}\n\n[Removed for copyright reasons]"
                     else:
-                        en_stem = f"{t['source_intro']} Guiding question: {t['guiding'] or '(none stated)'}"
+                        en_stem = t["source_intro"]
                 elif t.get("full_text"):
-                    en_stem = f"{t['source_intro']}\n\n{t['full_text']}\n\nGuiding question: {t['guiding'] or '(none stated)'}"
+                    en_stem = f"{t['source_intro']}\n\n{t['full_text']}"
                 else:
-                    en_stem = f"{t['source_intro']} Guiding question: {t['guiding'] or '(none stated)'}"
+                    en_stem = t["source_intro"]
+                guiding_clean = re.sub(r"^[–—-]\s*", "", (t.get("guiding") or "").strip()).strip()
+                part_prompt = guiding_clean or "Write a guided analysis of the text, choosing a formal or technical aspect on which to focus your analysis."
+                ms_note = ms_notes.get(t["n"], "")
                 rec = {
                     "id": f"ENLL-{level}-{session}-{tz}-P1-text{t['n']}",
                     "subject": "English A Lang & Lit", "course": level,
                     "era": era, "session": session, "tz": tz,
                     "paper": "1", "q_no": f"text{t['n']}",
                     "stem_text": en_stem,
-                    "parts": [],
+                    "parts": [{"label": "a", "text": part_prompt, "marks": 20, "command_term": "Analyse"}],
                     "total_marks": 20,
                     "topic_codes": [
                         f"en.all.{level.lower()}.p1."
@@ -791,7 +990,8 @@ def build_records(facets: dict, dump: dict) -> list[dict]:
                     "topic_confidence": f.get("confidence", "med"),
                     "difficulty_guess": "medium",
                     "markscheme": {
-                        "source_file": (ms_t["name"] + ".pdf") if ms_t else None},
+                        "source_file": (ms_t["name"] + ".pdf") if ms_t else None,
+                        **({"parts": {"a": ms_note}} if ms_note else {})},
                     "assets": [],
                     "source": {
                         "paper_file": paper_t["name"] + ".pdf",
@@ -835,14 +1035,15 @@ def build_records(facets: dict, dump: dict) -> list[dict]:
         else:  # P2 whole-question
             qs = parse_english_p2(txt)
             for q in qs:
+                p2_marks = 25 if era == ERA_ENG2026 else 30
                 rec = {
                     "id": f"ENLL-SLHL-{session}-{tz}-P2-Q{q['n']}",
                     "subject": "English A Lang & Lit", "course": "SLHL",
                     "era": era, "session": session, "tz": tz,
                     "paper": "2", "q_no": f"Q{q['n']}",
-                    "stem_text": q["stem"],
-                    "parts": [],
-                    "total_marks": 25 if era == ERA_ENG2026 else 30,
+                    "stem_text": "Answer one question. Compare and contrast two of the literary works you have studied.",
+                    "parts": [{"label": "a", "text": q["stem"], "marks": p2_marks, "command_term": None}],
+                    "total_marks": p2_marks,
                     "topic_codes": [f"en.all.sl.p2.q{q['n']}",
                                     f"en.all.hl.p2.q{q['n']}"],
                     "topic_confidence": "high",

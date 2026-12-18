@@ -432,6 +432,66 @@ def resolve_pdf(r, idx):
     return None, None
 
 
+def question_vertical_crop(page, qno):
+    """Crop strictly to question `qno` vertical y-bounds (`qno.` to before `next_qno.`)."""
+    if qno is None:
+        return None
+    pw, ph = page.rect.width, page.rect.height
+    words = page.get_text("words")
+    lines = {}
+    for w in words:
+        lines.setdefault((w[5], w[6]), []).append(w)
+    line_list = []
+    for ws in lines.values():
+        ws.sort(key=lambda x: x[0])
+        txt = " ".join(x[4] for x in ws)
+        line_list.append((min(x[1] for x in ws), min(x[0] for x in ws),
+                          max(x[3] for x in ws), max(x[2] for x in ws), txt))
+    line_list.sort()
+    q_y0 = next_y0 = None
+    for y0, x0, y1, x1, txt in line_list:
+        if y0 < 40 or y0 > ph - 35:
+            continue
+        m = re.match(r"^(\d{1,2})\.(?:\s|$)", txt.strip())
+        if m and x0 < 115:
+            num = int(m.group(1))
+            if num == qno and q_y0 is None:
+                q_y0 = y0
+            elif q_y0 is not None and num > qno and y0 > q_y0 + 12:
+                next_y0 = y0
+                break
+            elif q_y0 is None and num > qno:
+                next_y0 = y0
+                break
+    if q_y0 is None and next_y0 is None:
+        return None
+    top = max(38.0, (q_y0 - 8.0) if q_y0 is not None else 42.0)
+    bot = min(ph - 38.0, (next_y0 - 10.0) if next_y0 is not None else ph - 42.0)
+    if bot - top < 40:
+        return None
+    content_y1 = top + 40
+    for y0, x0, y1, x1, txt in line_list:
+        if y0 >= top and y1 <= bot:
+            if re.match(r"^(?:Turn over|–\s*\d+\s*–|\d{4}\s*[–-]\s*\d{4})", txt.strip(), re.I):
+                continue
+            content_y1 = max(content_y1, y1)
+    for d in page.get_drawings():
+        rc = d["rect"]
+        if rc.width > 0.98 * pw and rc.height > 0.98 * ph:
+            continue
+        if rc.y0 >= top - 4 and rc.y1 <= bot + 4 and rc.height > 2:
+            content_y1 = max(content_y1, min(bot, rc.y1))
+    for img in page.get_images(full=True):
+        try:
+            for rc in page.get_image_bbox(img):
+                if rc.y0 >= top - 4 and rc.y1 <= bot + 4:
+                    content_y1 = max(content_y1, min(bot, rc.y1))
+        except Exception:
+            pass
+    bot = min(bot, content_y1 + 14.0)
+    return pymupdf.Rect(18.0, top, pw - 18.0, bot)
+
+
 def render_pdf(r, idx):
     """-> (assets, confidence, match_basis, reason_if_none)"""
     pdf_rel, how = resolve_pdf(r, idx)
@@ -455,6 +515,9 @@ def render_pdf(r, idx):
         return [], None, None, f"page_hint_p{pno}_beyond_pdf_pages_{doc.page_count}"
     page = doc[pno - 1]
     clip, mode = None, "full-page"
+    qno_raw = str(r.get("q_no") or "").strip()
+    qno_int = int(qno_raw) if qno_raw.isdigit() else None
+    q_clip = question_vertical_crop(page, qno_int)
     # (a) Figure caption band
     caps = page.search_for("Figure")
     cap_rects = []
@@ -463,28 +526,37 @@ def render_pdf(r, idx):
         for rect in caps:
             for b in blocks:
                 if abs(b[1] - rect.y0) < 6 and re.search(r"\bFigure\b", b[4]):
-                    cap_rects.append(pymupdf.Rect(b[0], b[1], b[2], b[3]))
+                    rc = pymupdf.Rect(b[0], b[1], b[2], b[3])
+                    if q_clip is None or (rc.y0 >= q_clip.y0 - 10 and rc.y1 <= q_clip.y1 + 10):
+                        cap_rects.append(rc)
                     break
     if cap_rects:
         y0 = max(page.rect.y0 + 12, min(c.y0 for c in cap_rects) - 340)
         y1 = min(page.rect.y1 - 12, max(c.y1 for c in cap_rects) + 16)
+        if q_clip is not None:
+            y0 = max(y0, q_clip.y0)
+            y1 = min(y1, q_clip.y1)
         clip = pymupdf.Rect(page.rect.x0 + 18, y0, page.rect.x1 - 18, y1)
         mode = "figure-caption-crop"
     else:
-        # (b) large raster image bbox (exclude header logos)
+        # (b) large raster image bbox (exclude header logos; restrict to question band if known)
         page_area = page.rect.width * page.rect.height
         cands = []
         for info in page.get_image_info(xrefs=True):
             bbox = pymupdf.Rect(info["bbox"])
             area = bbox.width * bbox.height
             if area >= 0.06 * page_area and bbox.height >= 50 and not (bbox.y0 < 70 and bbox.height < 45):
-                cands.append(bbox)
+                if q_clip is None or (bbox.y0 >= q_clip.y0 - 10 and bbox.y1 <= q_clip.y1 + 10):
+                    cands.append(bbox)
         if cands:
             clip = pymupdf.Rect(min(c.x0 for c in cands), min(c.y0 for c in cands),
                                 max(c.x1 for c in cands), max(c.y1 for c in cands))
             clip.x0 = max(page.rect.x0, clip.x0 - 12); clip.y0 = max(page.rect.y0, clip.y0 - 12)
             clip.x1 = min(page.rect.x1, clip.x1 + 12); clip.y1 = min(page.rect.y1, clip.y1 + 12)
             mode = "image-bbox-crop"
+        elif q_clip is not None:
+            clip = q_clip
+            mode = "question-vertical-crop"
     zoom = pymupdf.Matrix(DPI / 72, DPI / 72)
     pix = page.get_pixmap(matrix=zoom, clip=clip)
     name = f"{r['id']}-1.png"

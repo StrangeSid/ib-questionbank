@@ -338,11 +338,76 @@ def expand_with_text(page, rect, pad=44):
     return r
 
 
+def question_vertical_crop(page, qno):
+    """Crop strictly to question `qno` vertical y-bounds (`qno.` to before `next_qno.`)."""
+    if qno is None:
+        return None
+    pw, ph = page.rect.width, page.rect.height
+    words = page.get_text("words")
+    lines = {}
+    for w in words:
+        lines.setdefault((w[5], w[6]), []).append(w)
+    line_list = []
+    for ws in lines.values():
+        ws.sort(key=lambda x: x[0])
+        txt = " ".join(x[4] for x in ws)
+        line_list.append((min(x[1] for x in ws), min(x[0] for x in ws),
+                          max(x[3] for x in ws), max(x[2] for x in ws), txt))
+    line_list.sort()
+    q_y0 = next_y0 = None
+    for y0, x0, y1, x1, txt in line_list:
+        if y0 < 40 or y0 > ph - 35:
+            continue
+        m = re.match(r"^(\d{1,2})\.(?:\s|$)", txt.strip())
+        if m and x0 < 115:
+            num = int(m.group(1))
+            if num == qno and q_y0 is None:
+                q_y0 = y0
+            elif q_y0 is not None and num > qno and y0 > q_y0 + 12:
+                next_y0 = y0
+                break
+            elif q_y0 is None and num > qno:
+                next_y0 = y0
+                break
+    if q_y0 is None and next_y0 is None:
+        return None
+    top = max(38.0, (q_y0 - 8.0) if q_y0 is not None else 42.0)
+    bot = min(ph - 38.0, (next_y0 - 10.0) if next_y0 is not None else ph - 42.0)
+    if bot - top < 40:
+        return None
+    content_y1 = top + 40
+    for y0, x0, y1, x1, txt in line_list:
+        if y0 >= top and y1 <= bot:
+            if re.match(r"^(?:Turn over|–\s*\d+\s*–|\d{4}\s*[–-]\s*\d{4})", txt.strip(), re.I):
+                continue
+            content_y1 = max(content_y1, y1)
+    for d in page.get_drawings():
+        rc = d["rect"]
+        if rc.width > 0.98 * pw and rc.height > 0.98 * ph:
+            continue
+        if rc.y0 >= top - 4 and rc.y1 <= bot + 4 and rc.height > 2:
+            content_y1 = max(content_y1, min(bot, rc.y1))
+    for img in page.get_images(full=True):
+        try:
+            for rc in page.get_image_bbox(img):
+                if rc.y0 >= top - 4 and rc.y1 <= bot + 4:
+                    content_y1 = max(content_y1, min(bot, rc.y1))
+        except Exception:
+            pass
+    bot = min(bot, content_y1 + 14.0)
+    return pymupdf.Rect(18.0, top, pw - 18.0, bot)
+
+
 def crop_for_page(r, page):
     """Return (rect_or_None, method). None rect = full page."""
     pw, ph = page.rect.width, page.rect.height
+    qno_raw = str(r.get("q_no") or "").strip()
+    qno_int = int(qno_raw) if qno_raw.isdigit() else None
+    q_clip = question_vertical_crop(page, qno_int)
     clusters = substantive_clusters(page)
     if not clusters:
+        if q_clip is not None:
+            return q_clip, "question_vertical_crop"
         return None, "fullpage_nodrawings"
     # caption search: "Figure N" / "Fig. N" from stem+parts
     txt = record_text(r)
@@ -365,14 +430,22 @@ def crop_for_page(r, page):
                 u = u | crect
                 return expand_with_text(page, u, pad=22), f"caption_crop[{cap}]"
     if len(clusters) == 1:
-        return expand_with_text(page, clusters[0][0]), "cluster_crop"
+        rc = expand_with_text(page, clusters[0][0])
+        if q_clip is not None and rc.height > q_clip.height + 40:
+            return q_clip, "question_vertical_crop"
+        return rc, "cluster_crop"
     # multiple clusters: union of all substantive (e.g. MCQ option graphs)
     u = clusters[0][0]
     for c, _ in clusters[1:]:
         u = u | c
     if u.height > 0.78 * ph or u.width > 0.95 * pw:
+        if q_clip is not None:
+            return q_clip, "question_vertical_crop"
         return None, "fullpage_multicluster"
-    return expand_with_text(page, u), "multicluster_crop"
+    rc = expand_with_text(page, u)
+    if q_clip is not None and rc.height > q_clip.height + 40:
+        return q_clip, "question_vertical_crop"
+    return rc, "multicluster_crop"
 
 
 def render(path, page_no, rect, dest):

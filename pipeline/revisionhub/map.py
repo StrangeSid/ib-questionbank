@@ -169,38 +169,61 @@ def containment(a, b):
     return len(a & b) / min(len(a), len(b))
 
 IMG_RE = re.compile(r'!\[[^\]]*\]\(([^)\s]+)\)|<img[^>]+src="([^"]+)"')
+MD_HTTP_IMG_RE = re.compile(r'!\[[^\]]*\]\(https?://[^)\s]+\)')
+ROMAN_MULTI_RE = re.compile(r"^(?:ii|iii|iv|vi|vii|viii)$", re.I)
 PART_RE = re.compile(
-    r"(?:^|\n)\s*(?:[-*]\s*)?(?:\*\*)?\(([a-z])\)(?:\((i{1,3}|iv|v)\)|\*\*)?"
-    r"|(?:^|\n)\s*(?:[-*]\s*)?(?:\*\*)?\((i{1,3}|iv|v)\)(?:\*\*)?\s")
+    r"(?:^|\n)\s*(?:[-*]\s*)?(?:\*\*)?\(([a-z])\)(?:\((i{1,3}|iv|v|vi{1,3})\)|\*\*)?"
+    r"|(?:^|\n)\s*(?:[-*]\s*)?(?:\*\*)?\((i{1,3}|iv|v|vi{1,3})\)(?:\*\*)?(?=\s|$)")
 
 def parse_parts(md):
     """Split markdown into (preamble, [(label, chunk), ...])."""
     if not md:
         return "", []
-    matches = []
+    raw_matches = []
     for m in PART_RE.finditer(md):
         if m.group(1):
-            label = m.group(1)
-            if m.group(2):
-                label = f"{label}({m.group(2)})"
+            raw_matches.append((m.start(), m.end(), m.group(1), m.group(2)))
         else:
-            label = f"?({m.group(3)})"  # roman-only subpart; parent resolved below
-        matches.append((m.start(), m.end(), label))
-    if not matches:
+            raw_matches.append((m.start(), m.end(), None, m.group(3)))
+    if not raw_matches:
         return md, []
-    # resolve roman-only labels onto preceding letter part
+    # Resolve roman-only labels onto preceding letter part, treating (i)/(v)
+    # as roman subparts when a letter part is already open (except after h/u).
     parts, last_letter = [], None
-    for i, (s, e, label) in enumerate(matches):
-        end = matches[i + 1][0] if i + 1 < len(matches) else len(md)
+    for idx, (s, e, letter, roman) in enumerate(raw_matches):
+        end = raw_matches[idx + 1][0] if idx + 1 < len(raw_matches) else len(md)
         chunk = md[e:end].strip()
-        if label.startswith("?"):
-            roman = label[2:]
-            label = f"{last_letter}({roman})" if last_letter else f"?({roman})"
+        if letter is not None:
+            if roman:
+                last_letter = letter
+                label = f"{letter}({roman})"
+            elif letter in ("i", "v") and last_letter and not (
+                (letter == "i" and last_letter == "h") or (letter == "v" and last_letter == "u")
+            ):
+                label = f"{last_letter}({letter})"
+            else:
+                last_letter = letter
+                label = letter
         else:
-            last_letter = label.split("(")[0]
+            label = f"{last_letter}({roman})" if last_letter else f"({roman})"
         parts.append([label, chunk])
-    preamble = md[:matches[0][0]].strip()
+    preamble = md[:raw_matches[0][0]].strip()
     return preamble, parts
+
+def truncate_concatenated_ms(ans_md, qno_int):
+    """Cut off leaked subsequent questions (e.g. '2 **METHOD 1**', '2. (a)') in RH markschemes."""
+    if not ans_md or qno_int is None:
+        return ans_md
+    nxt = qno_int + 1
+    m = re.search(
+        rf"(?:^|\n)\s{{0,4}}{nxt}\.?\s+(?:\*\*)?(?:\([a-z]\)|METHOD\s+1|EITHER)",
+        ans_md,
+    )
+    if m and m.start() > 20:
+        tail = ans_md[m.start():m.start() + 60]
+        if not re.search(r"^\s*\d+\.\s*Max\b", tail, re.I):
+            return ans_md[:m.start()].rstrip()
+    return ans_md
 
 def part_marks(chunk):
     m = re.search(r"\[(\d+)\]\s*$", chunk.strip())
@@ -210,11 +233,17 @@ SHARED_PH_RE = re.compile(r"!\[\[shared-context:[^\]]+\]\]")
 
 def clean_part_text(chunk):
     t = SHARED_PH_RE.sub(" ", chunk).strip()
+    t = MD_HTTP_IMG_RE.sub("", t).strip()
     t = re.sub(r"\[(\d+)\]\s*$", "", t).strip()
     t = t.lstrip("-* ").strip()
     t = t.replace("**", "").strip()
     t = st.reflow_text(t)
     return t.strip()
+
+def clean_ms_text(chunk):
+    t = SHARED_PH_RE.sub(" ", chunk).strip()
+    t = MD_HTTP_IMG_RE.sub("", t).strip()
+    return st.clean_structured(t)
 
 def command_term_for(text, terms):
     low = text.lower().lstrip()
@@ -307,8 +336,7 @@ def map_question(q, subject, prefix, meta, dedup):
         flags.append("low_conf_topic")
     if unmapped:
         flags.append("topic_code_unmapped")
-    # stem (resolve BM shared context)
-    stem = q.get("questionText") or ""
+    # stem (use questionMarkdownText so LaTeX is preserved; resolve BM shared context)
     shared = q.get("sharedContextMap") or {}
     def resolve_shared_context(md):
         if not md or not shared:
@@ -322,27 +350,28 @@ def map_question(q, subject, prefix, meta, dedup):
         return re.sub(r"!\[\[shared-context:([^\]]+)\]\]", repl, md)
     if shared:
         flags.append("shared_context")
-        stem = resolve_shared_context(stem).strip()
-    stem = st.reflow_text(stem)
-    stem = re.sub(r"\n{3,}", "\n\n", stem).strip()
+    qmd_raw = q.get("questionMarkdownText") or q.get("questionText") or ""
+    qmd_resolved = resolve_shared_context(qmd_raw)
     # parts
     terms = [c.get("term") for c in (q.get("commandTerms") or []) if c.get("term")]
     ao_vals = sorted({c.get("ao") for c in (q.get("commandTerms") or []) if c.get("ao")})
     parts = []
     assets = []
     seen_urls = set()
-    def collect_assets(text, for_part):
+    def collect_assets(text, for_part, location="stem"):
+        is_ms = (location == "markscheme")
         for m in IMG_RE.finditer(text or ""):
             url = m.group(1) or m.group(2)
-            if url and url not in seen_urls:
-                seen_urls.add(url)
+            if url and (url, is_ms) not in seen_urls:
+                seen_urls.add((url, is_ms))
                 ctx = (text[max(0, m.start() - 100):m.start()]).lower()
                 kind = "diagram" if any(w in ctx for w in ("diagram", "figure", "graph", "shown", "shows")) else "image"
-                assets.append({"file": None, "url": url, "kind": kind, "for_part": for_part})
+                assets.append({"file": None, "url": url, "kind": kind, "for_part": for_part, "location": location})
     for ctx in shared.values():
         if isinstance(ctx, dict):
-            collect_assets(ctx.get("markdownContent") or "", None)
+            collect_assets(ctx.get("markdownContent") or "", None, location="stem")
     printed = q.get("printed") or []
+    stem_raw = qmd_resolved
     if subject == "Economics" and printed:
         for p in printed:
             if p.get("kind") in ("part", "parent"):
@@ -352,26 +381,32 @@ def map_question(q, subject, prefix, meta, dedup):
                 text = clean_part_text(p.get("markdown") or "")
                 parts.append({"label": label, "text": text, "marks": p.get("marks"),
                               "command_term": guess_command_term(text)})
-                collect_assets(p.get("markdown") or "", label)
+                collect_assets(p.get("markdown") or "", label, location="part")
             elif p.get("kind") == "content":
-                collect_assets(p.get("markdown") or "", None)
+                collect_assets(p.get("markdown") or "", None, location="stem")
     else:
         qmd = SHARED_PH_RE.sub(" ", q.get("questionMarkdownText") or "")
         preamble, raw_parts = parse_parts(qmd)
-        collect_assets(preamble, None)
+        collect_assets(preamble, None, location="stem")
+        if raw_parts:
+            pre_resolved, _ = parse_parts(qmd_resolved)
+            stem_raw = pre_resolved
         for label, chunk in raw_parts:
             text = clean_part_text(chunk)
             parts.append({"label": label, "text": text, "marks": part_marks(chunk),
                           "command_term": command_term_for(text, terms) or guess_command_term(text)})
-            collect_assets(chunk, label)
+            collect_assets(chunk, label, location="part")
         if q.get("questionType") in ("structured", "extended_response", "data_response") and not parts:
             whole = clean_part_text(qmd)
             parts = [{"label": "", "text": whole, "marks": q.get("marks"),
                       "command_term": (terms[0] if terms else guess_command_term(whole))}]
             flags.append("single_part_no_subparts")
-    ans_md = q.get("answerMarkdownText") or ""
+    stem = MD_HTTP_IMG_RE.sub("", stem_raw).strip()
+    stem = st.reflow_text(stem)
+    stem = re.sub(r"\n{3,}", "\n\n", stem).strip()
+    ans_md = truncate_concatenated_ms(q.get("answerMarkdownText") or "", qno_int)
     ans_resolved = resolve_shared_context(ans_md)
-    collect_assets(ans_resolved, None)
+    collect_assets(ans_resolved, None, location="markscheme")
     # total marks
     ans_single = normalize_mcq_answer(ans_md)
     is_mcq = q.get("questionType") == "mcq" or (
@@ -399,11 +434,12 @@ def map_question(q, subject, prefix, meta, dedup):
         if araw_parts:
             ms_parts = {}
             if ans_has_shared and ans_pre.strip():
-                ms_parts["markbands"] = ans_pre.strip()
+                ms_parts["markbands"] = clean_ms_text(ans_pre)
             for label, chunk in araw_parts:
-                ms_parts[label] = SHARED_PH_RE.sub(" ", chunk).strip()
+                if label not in ms_parts:
+                    ms_parts[label] = clean_ms_text(chunk)
         else:
-            ms_parts = {"all": ans_clean.strip()}
+            ms_parts = {"all": clean_ms_text(ans_clean)}
     if subject == "Chemistry" and year == 2025 and paper == "1B" and is_mcq:
         flags.append("rh_paper_label_suspect")
     if not ao_vals:

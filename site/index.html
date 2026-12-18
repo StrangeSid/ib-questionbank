@@ -968,7 +968,7 @@ const SUBJECTS = [
    subject (or on a deep-linked practice route), never all upfront. Subjects
    in the manifest are selectable regardless of the static catalogue below;
    subjects absent from the manifest keep the muted “later” rows. */
-const QB = {loaded:false, error:"", subjects:{}, booklets:{}, questions:[], manifestById:{}, manifestOrder:[], loading:{}, searchIdx:{}, searchLoading:{}};
+const QB = {loaded:false, error:"", subjects:{}, booklets:{}, questions:[], manifestById:{}, manifestOrder:[], topicAliases:{}, loading:{}, searchIdx:{}, searchLoading:{}};
 let searchGen = 0; /* stale-search abort generation */
 let searchShownCount = 60;
 async function ensureSearchIndex(id){
@@ -1007,7 +1007,7 @@ function recomputeTopicTotals(subj){
   subj.topics.forEach(t=>{ t.total = counts[t.code] || 0; });
 }
 function registerManifest(manifest){
-  QB.manifestById = {}; QB.manifestOrder = [];
+  QB.manifestById = {}; QB.manifestOrder = []; QB.topicAliases = manifest.topicAliases || {};
   for (const entry of (manifest.subjects || [])){
     QB.manifestById[entry.id] = entry;
     QB.manifestOrder.push(entry.id);
@@ -1086,8 +1086,22 @@ async function loadData(){
   QB.error = "unavailable";
 }
 
+function aliasTopicCode(subjectId, code){
+  const map = QB.topicAliases && QB.topicAliases[subjectId];
+  return (map && map[code]) ? map[code] : code;
+}
 function subjectById(id){ return SUBJECTS.find(s=>s.id===id); }
-function topicOf(subject, code){ return subject.topics.find(t=>t.code===code); }
+function topicOf(subject, code){
+  if (!subject) return undefined;
+  const resolved = aliasTopicCode(subject.id, code);
+  return subject.topics.find(t=>t.code===resolved);
+}
+function topicLabel(subject, codeOrTopic){
+  if (codeOrTopic && typeof codeOrTopic === "object") return codeOrTopic.displayCode || codeOrTopic.code || "";
+  const code = String(codeOrTopic || "");
+  const t = subject ? topicOf(subject, code) : null;
+  return (t && t.displayCode) || code;
+}
 function totalOf(subject){ return subject.topics.reduce((a,t)=>a+t.total,0); }
 
 /* progress figures per topic = stored base + the user's own marks */
@@ -1294,8 +1308,9 @@ function qrowHTML(q){
   const s = statusOf(q);
   const bm = state.bookmarks.includes(q.id);
   const preview = q.parts[0] ? q.parts[0][1] : q.stem;
+  const tdisp = topicLabel(subjectById(q.subject), q.topic);
   return '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+q.id+'" aria-label="Practise: '+esc(q.prov)+'">'
-    + '<span><span class="qprov">'+esc(q.prov)+' · <span class="tc">'+esc(q.topic)+'</span>'+(bm?' <span class="bmflag">★</span>':'')+'</span>'
+    + '<span><span class="qprov">'+esc(q.prov)+' · <span class="tc">'+esc(tdisp)+'</span>'+(bm?' <span class="bmflag">★</span>':'')+'</span>'
     + '<span class="qstem">'+previewRich(preview, 180, q.subject === "cs")+'</span>'
     + '<span class="qsub" style="display:block">'+(q.parts.length>1 ? (q.parts.length+' parts · ') : '')+'first part '+esc(q.parts[0]?q.parts[0][0]:"")+'</span></span>'
     + '<span class="qmeta"><span class="marks">'+q.total+(q.total===1?' mark':' marks')+'</span><br><span class="status '+s.cls+'" title="'+s.word+'">'+s.glyph+'</span> '+esc(s.word)+'<br><span style="font-style:italic;font-family:var(--serif);font-size:12px;text-transform:none;letter-spacing:0">'+esc(paperLabel(q))+' · '+esc(qtypeOf(q))+'<br>'+esc(diffLabel(diffOf(q)))+' · '+esc(aoShort(q))+'</span></span>'
@@ -1515,6 +1530,9 @@ function utDeriveUnits(sel, vis){
 }
 function utSyncState(subj, vis){
   if (!subj) return;
+  if (state.filters.topics.length){
+    state.filters.topics = [...new Set(state.filters.topics.map(c=>aliasTopicCode(subj.id, c)))];
+  }
   if (!state.filters.topics.length && state.filters.units.length){
     state.filters.topics = vis.filter(t=>state.filters.units.includes(unitOf(t))).map(t=>t.code);
   }
@@ -1571,7 +1589,7 @@ function utBuildPopup(subj, vis){
   list.innerHTML = groupKeys.map(gk=>{
     const ts = vis.filter(t=>naturalUnitGroupKey(t.code)===gk);
     let h = '<section class="ut-unit"><label class="ut-unitrow"><input type="checkbox" class="ut-unitcheck" data-unit="' + esc(gk) + '"><span class="ut-uname">Unit ' + esc(gk) + '</span><span class="ut-ucount"></span></label>';
-    h += ts.map(t=>'<label class="ut-topicrow"><input type="checkbox" class="ut-topiccheck" data-topic="' + esc(t.code) + '"'+(sel.has(t.code) ? " checked" : "")+'><span class="ut-tcode">' + esc(t.code) + '</span><span class="ut-ttitle">' + esc(t.title) + '</span><span class="ut-tcount">' + t.total + ' q</span></label>').join("");
+    h += ts.map(t=>'<label class="ut-topicrow"><input type="checkbox" class="ut-topiccheck" data-topic="' + esc(t.code) + '"'+(sel.has(t.code) ? " checked" : "")+'><span class="ut-tcode">' + esc(topicLabel(subj, t)) + '</span><span class="ut-ttitle">' + esc(t.title) + '</span><span class="ut-tcount">' + t.total + ' q</span></label>').join("");
     return h + "</section>";
   }).join("");
   utBuiltFor = subj.id + "|" + levelOf(subj);
@@ -1672,7 +1690,7 @@ function marginSubject(subject, level){
   })[0];
   let html = '<div class="sticky">'
     + '<div class="mnote"><h3>Level</h3><p class="stat">'+esc(level)+'</p></div>';
-  if (ordered) html += '<div class="mnote"><h3>Weakest topic</h3><p><a href="#/topic/'+subject.id+'/'+encodeURIComponent(ordered.code)+'">'+esc(ordered.code)+' · '+esc(ordered.title)+' →</a></p></div>';
+  if (ordered) html += '<div class="mnote"><h3>Weakest topic</h3><p><a href="#/topic/'+subject.id+'/'+encodeURIComponent(ordered.code)+'">'+esc(topicLabel(subject, ordered))+' · '+esc(ordered.title)+' →</a></p></div>';
   if (QB.booklets[subject.id]) html += '<div class="mnote"><h3>Formula booklet</h3><p><a href="#/booklet/'+subject.id+'">Open →</a></p></div>';
   html += '</div>';
   return html;
@@ -1680,7 +1698,7 @@ function marginSubject(subject, level){
 function marginTopic(subject, topic){
   const st = topicStats(subject, topic);
   return '<div class="sticky">'
-    + '<div class="mnote"><h3>'+esc(topic.code)+'</h3>'
+    + '<div class="mnote"><h3>'+esc(topicLabel(subject, topic))+'</h3>'
     + '<p class="stat">'+st.attempted+' answered · '+st.secure+' right · '+st.missed+' wrong</p>'
     + '<p>'+esc(markerWord(st))+'</p></div>'
     + '</div>';
@@ -1689,7 +1707,7 @@ function marginProgress(){
   const weak = weakestTopics(3);
   if (!weak.length) return '<div class="sticky"></div>';
   return '<div class="sticky"><div class="mnote"><h3>Weakest topics</h3>'
-    + weak.map(w=>'<p><a href="#/topic/'+w.subject.id+'/'+encodeURIComponent(w.topic.code)+'">'+esc(w.subject.name)+' '+esc(w.topic.code)+' →</a></p>').join("")
+    + weak.map(w=>'<p><a href="#/topic/'+w.subject.id+'/'+encodeURIComponent(w.topic.code)+'">'+esc(w.subject.name)+' '+esc(topicLabel(w.subject, w.topic))+' →</a></p>').join("")
     + '</div></div>';
 }
 
@@ -1733,7 +1751,7 @@ function renderHome(){
     for (const qq of qMatches){
       const s = subjectById(qq.subject);
       html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+qq.id+'">'
-        + '<span><span class="qprov">'+esc(qq.prov)+' · <span class="tc">'+esc(qq.topic)+'</span> · '+esc(s?s.name:"")+'</span>'
+        + '<span><span class="qprov">'+esc(qq.prov)+' · <span class="tc">'+esc(topicLabel(s, qq.topic))+'</span> · '+esc(s?s.name:"")+'</span>'
         + '<span class="qstem">'+previewRich(qq.parts[0]?qq.parts[0][1]:"", 180, qq.subject === "cs")+'</span></span>'
         + '<span class="qmeta"><span class="marks">'+qq.total+(qq.total===1?' mark':' marks')+'</span><br>'+esc(paperLabel(qq))+' · '+esc(qtypeOf(qq))+'</span>'
         + '</button></li>';
@@ -1846,8 +1864,9 @@ function renderSubject(subjectId){
   html += '</div><ul class="contents" style="margin-top:6px">';
   for (const r of visibleRows){
     const t = r.t, st = r.st;
-    html += '<li><button type="button" class="crow" data-goto="topic" data-subject="'+subject.id+'" data-topic="'+esc(t.code)+'" aria-label="Open topic '+esc(t.code)+' '+esc(t.title)+'">'
-      + '<span class="tcode'+(t.hl?" hl":"")+'">'+esc(t.code)+'</span>'
+    const tdisp = topicLabel(subject, t);
+    html += '<li><button type="button" class="crow" data-goto="topic" data-subject="'+subject.id+'" data-topic="'+esc(t.code)+'" aria-label="Open topic '+esc(tdisp)+' '+esc(t.title)+'">'
+      + '<span class="tcode'+(t.hl?" hl":"")+'">'+esc(tdisp)+'</span>'
       + '<span class="ctitle">'+esc(t.title)+'</span>'
       + '<span class="leader"></span>'
       + dotsHTML(st)
@@ -1938,8 +1957,8 @@ function renderTopic(subjectId, topicCode){
 
   let html = '<div class="view-enter">'
     + '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">›</span> '
-    + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">›</span> <span class="here">'+esc(topic.code)+' · '+esc(topic.title)+'</span></p>'
-    + '<p class="eyebrow">Topic '+esc(topic.code)+'<span class="sep">·</span>'+esc(level)+'</p>'
+    + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">›</span> <span class="here">'+esc(topicLabel(subject, topic))+' · '+esc(topic.title)+'</span></p>'
+    + '<p class="eyebrow">Topic '+esc(topicLabel(subject, topic))+'<span class="sep">·</span>'+esc(level)+'</p>'
     + '<h2>'+esc(topic.title)+'</h2>'
     + '<p class="lede">'+list.length+' of '+allInTopic.length+' shown · '+topic.total+' questions · '+st.attempted+' answered · '+st.secure+' right · '+st.missed+' wrong</p>'
     + (activeLabels.length ? '<p class="filtersummary">Finding: '+esc(activeLabels.join(" · "))+' — <button type="button" data-clear="all">clear finding</button></p>' : '')
@@ -2071,7 +2090,7 @@ function texifyLine(line){
   while (i < toks.length){
     const t = toks[i];
     if (t.space){ out += t.text; i++; continue; }
-    if (!t.math){ out += esc(t.text); i++; continue; }
+    if (!t.math){ out += esc(t.text.replace(/\\\$/g, "$")); i++; continue; }
     const segToks = [];
     let j = i;
     while (j < toks.length){
@@ -2406,9 +2425,10 @@ function renderPractice(qid){
   const normCmp = s => String(s || "").replace(/\s+/g, " ").trim();
   const suppressSinglePartText = split && q.parts.length === 1 && normCmp(q.parts[0][1]) === normCmp(q.stem);
 
+  const tdisp = topicLabel(subject, topic || q.topic);
   const crumbsHTML = '<p class="crumbs"><button type="button" data-goto="home">Contents</button> <span aria-hidden="true">›</span> '
     + '<button type="button" data-goto="subject" data-subject="'+subject.id+'">'+esc(subject.name)+'</button> <span aria-hidden="true">›</span> '
-    + '<button type="button" data-goto="topic" data-subject="'+subject.id+'" data-topic="'+esc(q.topic)+'">'+esc(q.topic)+'</button> <span aria-hidden="true">›</span> <span class="here">Practice</span></p>';
+    + '<button type="button" data-goto="topic" data-subject="'+subject.id+'" data-topic="'+esc(q.topic)+'">'+esc(tdisp)+'</button> <span aria-hidden="true">›</span> <span class="here">Practice</span></p>';
 
   const toolbarActions = (split ? '<button type="button" class="ptool-btn" data-toggle-stimulus aria-pressed="'+stimulusHidden+'">'+(stimulusHidden ? "Show stimulus" : "Hide stimulus")+'</button>' : '')
     + (QB.booklets[subject.id] ? '<button type="button" class="ptool-btn" data-goto="booklet" data-subject="'+subject.id+'">Formula booklet →</button>' : '');
@@ -2432,7 +2452,7 @@ function renderPractice(qid){
     + '<span class="sr">'+esc(qtypeOf(q))+'</span>'
     + '</div>';
 
-  const leftTopicHTML = '<p class="eyebrow ctx-topic">'+esc(subject.name)+'<span class="sep">·</span>'+esc(q.topic)+'</p>'
+  const leftTopicHTML = '<p class="eyebrow ctx-topic">'+esc(subject.name)+'<span class="sep">·</span>'+esc(tdisp)+'</p>'
     + (topic && topic.title && topic.title !== q.topic ? '<h2 class="ctx-title">'+esc(topic.title)+'</h2>' : '');
 
   let stemHTML = '';
@@ -2588,7 +2608,7 @@ function renderProgress(){
     weak.forEach((w,i)=>{
       const securePct = w.st.attempted? Math.round(100*w.st.secure/w.st.attempted):0;
       html += '<li><button type="button" class="weakrow" data-goto="topic" data-subject="'+w.subject.id+'" data-topic="'+esc(w.topic.code)+'" aria-label="Open '+esc(w.topic.title)+'">'
-        + '<span class="tcode">'+esc(w.topic.code)+'</span>'
+        + '<span class="tcode">'+esc(topicLabel(w.subject, w.topic))+'</span>'
         + '<span class="ctitle">'+esc(w.topic.title)+'</span>'
         + '<span class="leader"></span>'
         + '<span class="cright">'+esc(w.subject.name)+'</span></button>'
@@ -2606,7 +2626,7 @@ function renderProgress(){
     html += '<ul class="qlist">';
     for (const r of rev){
       html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+r.q.id+'">'
-        + '<span><span class="qprov">'+esc(r.q.prov)+' · <span class="tc">'+esc(r.q.topic)+'</span> · '+esc(r.subject.name)+'</span>'
+        + '<span><span class="qprov">'+esc(r.q.prov)+' · <span class="tc">'+esc(topicLabel(r.subject, r.q.topic))+'</span> · '+esc(r.subject.name)+'</span>'
         + '<span class="qstem">'+previewRich(r.q.parts[0]?r.q.parts[0][1]:"", 180, r.q.subject === "cs")+'</span></span>'
         + '<span class="qmeta"><span class="marks">'+r.q.total+(r.q.total===1?' mark':' marks')+'</span><br>'
         + (r.missed?'<span class="status missed"><svg class="ux-ic" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5"/></svg></span> got it wrong':'')+(r.missed&&r.bm?' · ':'')+(r.bm?'<span class="bmflag">★</span>':'')
@@ -2967,7 +2987,7 @@ async function renderSearchPrebuilt(qraw, interp, shownCount){
     const st = statusOf(qq);
     const preview = rq ? (rq.parts[0]?rq.parts[0][1]:"") : it.preview;
     html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+qq.id+'" aria-label="Practise: '+esc(qq.prov)+'">'
-      + '<span><span class="qprov">'+esc(qq.prov)+' · <span class="tc">'+esc(qq.topic)+'</span> · '+esc(s?s.name:"")+(state.bookmarks.includes(qq.id)?' <span class="bmflag">★</span>':'')+'</span>'
+      + '<span><span class="qprov">'+esc(qq.prov)+' · <span class="tc">'+esc(topicLabel(s, qq.topic))+'</span> · '+esc(s?s.name:"")+(state.bookmarks.includes(qq.id)?' <span class="bmflag">★</span>':'')+'</span>'
       + '<span class="qstem">'+previewRich(preview, 180, it.sid === "cs")+'</span></span>'
       + '<span class="qmeta"><span class="marks">'+qq.total+(qq.total===1?' mark':' marks')+'</span><br><span class="status '+st.cls+'" title="'+st.word+'">'+st.glyph+'</span> '+esc(st.word)+'<br><span style="font-style:italic;font-family:var(--serif);font-size:12px;text-transform:none;letter-spacing:0">'+esc(paperLabel(qq))+' · '+esc(qtypeOf(qq))+'<br>'+esc(diffLabel(diffOf(qq)))+' · '+esc(aoShort(qq))+'</span></span>'
       + '</button></li>';
@@ -3061,7 +3081,7 @@ function renderSearchLegacy(qraw, interpIn, shownCount){
     const s = subjectById(qq.subject);
     const st = statusOf(qq);
     html += '<li><button type="button" class="qrow" data-goto="practice" data-qid="'+qq.id+'" aria-label="Practise: '+esc(qq.prov)+'">'
-      + '<span><span class="qprov">'+esc(qq.prov)+' · <span class="tc">'+esc(qq.topic)+'</span> · '+esc(s?s.name:"")+(state.bookmarks.includes(qq.id)?' <span class="bmflag">★</span>':'')+'</span>'
+      + '<span><span class="qprov">'+esc(qq.prov)+' · <span class="tc">'+esc(topicLabel(s, qq.topic))+'</span> · '+esc(s?s.name:"")+(state.bookmarks.includes(qq.id)?' <span class="bmflag">★</span>':'')+'</span>'
       + '<span class="qstem">'+previewRich(qq.parts[0]?qq.parts[0][1]:"", 180, qq.subject === "cs")+'</span></span>'
       + '<span class="qmeta"><span class="marks">'+qq.total+(qq.total===1?' mark':' marks')+'</span><br><span class="status '+st.cls+'" title="'+st.word+'">'+st.glyph+'</span> '+esc(st.word)+'<br><span style="font-style:italic;font-family:var(--serif);font-size:12px;text-transform:none;letter-spacing:0">'+esc(paperLabel(qq))+' · '+esc(qtypeOf(qq))+'<br>'+esc(diffLabel(diffOf(qq)))+' · '+esc(aoShort(qq))+'</span></span>'
       + '</button></li>';

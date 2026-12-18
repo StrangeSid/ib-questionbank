@@ -56,6 +56,11 @@ spec = importlib.util.spec_from_file_location(
 cs = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cs)
 
+spec_tc = importlib.util.spec_from_file_location(
+    "topic_codes", SITE / "tools" / "topic_codes.py")
+tc = importlib.util.module_from_spec(spec_tc)
+spec_tc.loader.exec_module(tc)
+
 MiB = 1024 * 1024
 MAX_GROUP_BYTES = 18 * MiB     # split a (subject, era, paper) group above this
 MAX_PACK_BYTES = 15 * MiB      # sequential pack target when splitting
@@ -357,30 +362,17 @@ def convert_record(rec, sid, family):
     return q
 
 
-def topic_entry(sid, code, subject_name=None):
-    if code == "—":
-        return {"code": code, "title": "Unmapped", "hl": False}
-    if sid == "economics":
-        hl = code in cs.ECO_HL_ONLY
-        fallback = cs.ECO_TITLES.get(code, "Topic %s" % code)
-    elif sid.startswith("maths"):
-        m = re.search(r"(?:SL|AHL)\s*([1-5])", code) or re.search(r"([1-5])", code)
-        unit = m.group(1) if m else ""
-        hl = code.upper().startswith("AHL")
-        fallback = cs.MATHS_UNIT_TITLES.get(unit, code)
-    else:
-        hl = False
-        fallback = code
+def raw_title_for(sid, raw_code, subject_name=None):
     title = None
     if subject_name:
-        title = TOPIC_TITLES.get(subject_name, {}).get(code)
+        title = TOPIC_TITLES.get(subject_name, {}).get(raw_code)
     if not title:
-        title = TOPIC_TITLES_BY_SID.get(sid, {}).get(code)
+        title = TOPIC_TITLES_BY_SID.get(sid, {}).get(raw_code)
     if not title:
         # Sibling-sequence derivation (English text-type codes): the
         # lane titles cover e.g. ...review.01 "… — Text 1" but not the
         # renumbered ...review.02; derive it by the same Text-N pattern.
-        m = re.match(r"^(.*)\.(\d+)$", code)
+        m = re.match(r"^(.*)\.(\d+)$", raw_code)
         if m:
             base, seq = m.group(1), int(m.group(2))
             pool = TOPIC_TITLES_BY_SID.get(sid, {})
@@ -391,14 +383,43 @@ def topic_entry(sid, code, subject_name=None):
                 if sib and re.search(r"Text \d+$", sib):
                     title = re.sub(r"Text \d+$", "Text %d" % seq, sib)
                     break
-    return {"code": code, "title": title or fallback, "hl": hl}
+    return tc.clean_topic_title(title) if title else None
 
 
-def topics_with_counts(sid, questions, subject_name=None):
+def topic_entry(sid, code, subject_name=None, meta=None):
+    if code == "—":
+        return {"code": code, "displayCode": code, "title": "Unmapped", "hl": False}
+    info = (meta or {}).get(code)
+    raw_code = info["raw"] if info else code
+    display_code = info["display"] if info else code
+    hl_override = info["hl"] if info else None
+
+    if sid == "economics":
+        hl = code in cs.ECO_HL_ONLY
+        fallback = cs.ECO_TITLES.get(code, "Topic %s" % code)
+    elif sid.startswith("maths"):
+        m = re.search(r"(?:SL|AHL)\s*([1-5])", code) or re.search(r"([1-5])", code)
+        unit = m.group(1) if m else ""
+        hl = code.upper().startswith("AHL")
+        fallback = cs.MATHS_UNIT_TITLES.get(unit, code)
+    else:
+        hl = bool(hl_override) if hl_override is not None else False
+        fallback = display_code
+
+    title = raw_title_for(sid, raw_code, subject_name) or raw_title_for(sid, code, subject_name)
+    return {
+        "code": code,
+        "displayCode": display_code,
+        "title": title or fallback,
+        "hl": hl,
+    }
+
+
+def topics_with_counts(sid, questions, subject_name=None, meta=None):
     counts = Counter(q["topic"] for q in questions)
     out = []
     for code in sorted(counts, key=lambda c: (c == "—", c)):
-        t = topic_entry(sid, code, subject_name)
+        t = topic_entry(sid, code, subject_name, meta=meta)
         t["total"] = counts[code]
         out.append(t)
     return out
@@ -462,7 +483,21 @@ def main():
                     key=lambda s: by_sid[s][0] and SUBJECT_MAP[
                         [k for k, v in SUBJECT_MAP.items() if v[0] == s][0]][1])
 
+    # Pre-scan French multi-item themes so single-text skills show "P2 · List D"
+    # while multi-text skills show "P2 · List D (1)", "P2 · List D (2)".
+    fr_theme_nums = defaultdict(set)
+    for r in rows:
+        sid = SUBJECT_MAP[(r.get("subject") or "").strip()][0]
+        for raw_c in (r.get("topic_codes") or []):
+            m = re.match(r"^fr\.(b|ab)\.(hl|sl)\.p([12])\.(lis|read)\.([A-EX]\d?)\.0*(\d+)$", str(raw_c).strip())
+            if m:
+                fr_theme_nums[(sid, m.group(1), m.group(2), m.group(3), m.group(4), m.group(5))].add(int(m.group(6)))
+    fr_multi_keys = {k for k, nums in fr_theme_nums.items() if len(nums) > 1}
+
     manifest_subjects = []
+    topic_aliases = {}
+    topic_meta_by_sid = {}
+    subject_name_by_sid = {}
     chunk_inventory = []          # (sid, file, questions, bytes)
     fallback_chunks = {}
     fallback_meta = {}
@@ -472,6 +507,8 @@ def main():
         family = SUBJECT_MAP[[k for k, v in SUBJECT_MAP.items() if v[0] == sid][0]][2]
         recs = by_sid[sid]
         levels = levels_for(recs)
+        topic_meta = {}
+        sid_aliases = {}
 
         # group by (era, paper); era desc, paper asc
         groups = defaultdict(list)
@@ -487,11 +524,35 @@ def main():
         for gk in group_keys:
             for r in sort_records(groups[gk]):
                 q = convert_record(r, sid, family)
+                norm_codes = []
+                for raw_c in q.get("topicCodes") or []:
+                    clean_c, disp_c, hl_ov = tc.normalize_topic_code(sid, raw_c, fr_multi_keys)
+                    if clean_c not in topic_meta:
+                        topic_meta[clean_c] = {"raw": raw_c, "display": disp_c, "hl": hl_ov}
+                    if clean_c != raw_c:
+                        sid_aliases[raw_c] = clean_c
+                    if clean_c not in norm_codes:
+                        norm_codes.append(clean_c)
+                if norm_codes:
+                    q["topicCodes"] = norm_codes
+                    q["topic"] = norm_codes[0]
+                elif q.get("topic") and q["topic"] != "—":
+                    clean_c, disp_c, hl_ov = tc.normalize_topic_code(sid, q["topic"], fr_multi_keys)
+                    if clean_c not in topic_meta:
+                        topic_meta[clean_c] = {"raw": q["topic"], "display": disp_c, "hl": hl_ov}
+                    if clean_c != q["topic"]:
+                        sid_aliases[q["topic"]] = clean_c
+                    q["topic"] = clean_c
                 seen_ids[q["id"]] += 1
                 if seen_ids[q["id"]] > 1:
                     q["id"] = "%s__dup%d" % (q["id"], seen_ids[q["id"]])
                 ordered_pairs.append((gk, r, q))
                 converted[id(r)] = q
+
+        if sid_aliases:
+            topic_aliases[sid] = dict(sorted(sid_aliases.items()))
+        topic_meta_by_sid[sid] = topic_meta
+        subject_name_by_sid[sid] = name
 
         all_qs = [q for _, _, q in ordered_pairs]
         assert len(all_qs) == master_counts[sid], (sid, len(all_qs), master_counts[sid])
@@ -509,7 +570,7 @@ def main():
             def make_chunk(qs):
                 return {"subject": sid, "name": name, "levels": levels,
                         "era": gk[0] or "", "paper": gk[1],
-                        "topics": topics_with_counts(sid, qs, name), "questions": qs}
+                        "topics": topics_with_counts(sid, qs, name, meta=topic_meta), "questions": qs}
 
             whole = make_chunk(gqs)
             whole_bytes = len(dump(whole).encode("utf-8"))
@@ -544,7 +605,7 @@ def main():
         manifest_subjects.append({
             "id": sid, "name": name, "levels": levels,
             "questions": len(all_qs),
-            "topics": topics_with_counts(sid, all_qs, name),
+            "topics": topics_with_counts(sid, all_qs, name, meta=topic_meta),
             "chunks": subj_chunks,
         })
 
@@ -562,11 +623,12 @@ def main():
             fallback_meta[sid] = {"name": name, "levels": levels}
             fallback_chunks[sid] = {"subject": sid, "name": name,
                                     "levels": levels,
-                                    "topics": topics_with_counts(sid, picked),
+                                    "topics": topics_with_counts(sid, picked, name, meta=topic_meta),
                                     "questions": picked}
 
     manifest = {"version": 2, "generatedBy": "site/tools/convert_master.py",
-                "subjects": manifest_subjects, "booklets": {}}
+                "subjects": manifest_subjects, "booklets": {},
+                "topicAliases": topic_aliases}
     (OUT / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
 
@@ -580,7 +642,8 @@ def main():
                                      "chunks": []}
                                     for s in manifest_subjects
                                     if s["id"] in fallback_chunks],
-                       "booklets": {}}
+                       "booklets": {},
+                       "topicAliases": topic_aliases}
         return {"manifest": fb_manifest, "chunks": fallback_chunks, "booklets": {}}
 
     while True:
@@ -595,7 +658,8 @@ def main():
         qs = fallback_chunks[victim]["questions"]
         qs.pop()
         if qs:
-            fallback_chunks[victim]["topics"] = topics_with_counts(victim, qs)
+            fallback_chunks[victim]["topics"] = topics_with_counts(
+                victim, qs, subject_name_by_sid.get(victim), meta=topic_meta_by_sid.get(victim))
         else:
             del fallback_chunks[victim]
     (OUT / "sample-fallback.js").write_text(text, encoding="utf-8")
